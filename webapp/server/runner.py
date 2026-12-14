@@ -23,7 +23,7 @@ from auralis.engine import speech                                # noqa: E402
 from auralis.engine.parameters import (band63_levels, clean, decay_reached,  # noqa: E402,F401
                                        extra_metrics, ir_decay_reached, pair_parameters,
                                        part_metrics, short_decay_bands)
-from auralis.engine.pipeline import (ReceiverDef, SourceDef, bake_pair,  # noqa: E402
+from auralis.engine.pipeline import (PairResources, ReceiverDef, SourceDef, bake_pair,  # noqa: E402
                                      ensemble_low_bands, gpu_available, source_low_bands,
                                      wave_plan)
 from auralis.engine.project import build_config, build_scene     # noqa: E402
@@ -272,7 +272,8 @@ def grid_params():
     return PARAMS + SINGLE
 
 
-def measure_pair(scene, cfg, s, r, low, radius, eq, label, settings, tmp, progress=None):
+def measure_pair(scene, cfg, s, r, low, radius, eq, label, settings, tmp, progress=None,
+                 resources=None):
     """Bakes one pair, saves its responses in tmp/irs and measures them. Returns
     (pair entry, peak of the binaural IR, engine used). Runs in the runner, or in a
     worker of PairPool."""
@@ -280,7 +281,7 @@ def measure_pair(scene, cfg, s, r, low, radius, eq, label, settings, tmp, progre
     # no precomputed wave band: geometrical solver only (bake would otherwise
     # run its own FDTD pass, the one that just failed)
     res = bake_pair(scene, s, r, cfg, low, rcv_radius=radius,
-                    own_wave_pass=False, progress=progress)
+                    own_wave_pass=False, progress=progress, resources=resources)
     if eq:                                  # per-octave source EQ (sourceeq)
         sourceeq.apply_to_result(res, eq)
     ir = np.asarray(res.ir, dtype=np.float32)
@@ -318,13 +319,16 @@ def _pair_worker_init(payload):
         ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, int(signal.SIGKILL))
     except Exception:
         pass
+    import atexit
+    _WORKER["resources"] = PairResources()
+    atexit.register(_WORKER["resources"].close)
     _WORKER.update(zip(("scene", "cfg", "settings", "tmp"), pickle.loads(payload)))
 
 
 def _pair_worker_run(s, r, low, radius, eq, label):
     w = _WORKER
     return measure_pair(w["scene"], w["cfg"], s, r, low, radius, eq, label, w["settings"],
-                        w["tmp"])
+                        w["tmp"], resources=w["resources"])
 
 
 def pair_workers(n_pairs, cfg):
@@ -485,7 +489,10 @@ def run(store_root, mid):
                 for _nm, (_ir, _finfo, fc) in low.items():
                     fc_used = float(fc)
                 missing = [r.name for r in rcvs if r.name not in low]
-                if missing and low:
+                if missing and not err:
+                    if not low:
+                        msg = "no wave band for receivers " + ", ".join(missing)
+                        wave_failed.append({"source_id": s.name, "error": msg})
                     print("[Auralis] WARNING: wave band failed for %s -> %s: those pairs use "
                           "the geometrical solver only." % (label, ", ".join(missing)), flush=True)
                 prog[s.name] = share
@@ -503,7 +510,7 @@ def run(store_root, mid):
                     report("%s - %s" % (label, stage))
                 pair_finished(s.name, label, *measure_pair(scene, cfg, s, r, lr, radii[r.name],
                                                            eqs.get(s.name), label,
-                                                           sim["settings"], tmp, cb))
+                                                           sim["settings"], tmp, cb, resources))
 
     ensemble = {}
     todo_src = [s for s in srcs if s.name not in ck.data["sources"]]
@@ -531,12 +538,14 @@ def run(store_root, mid):
     if pool is not None:
         print("[Auralis] %d pairs on %d worker processes (AURALIS_PAIR_WORKERS=1: one at a "
               "time in the runner)." % (todo, n_workers), flush=True)
+    resources = PairResources()
     try:
         run_sources(srcs if rcvs else [], pool)
         while pool is not None and pool.futs:
             for tag, out in pool.finished(block=True):
                 pair_finished(*tag, *out)
     finally:
+        resources.close()
         if pool is not None:
             pool.close()
     pairs = [results[(s.name, r.name)] for s in srcs for r in rcvs]

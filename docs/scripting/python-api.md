@@ -225,6 +225,13 @@ or use `auralis run --gpus` (see {doc}`cli`).
 function receives `(fraction, stage)`. Without a usable GPU, Auralis says so
 and runs on the CPU.
 
+The estimate uses the requested grid resolution (`fdtd_ppw`) and stencil
+order. After a run, `results.meta["wave_precompute_s"]` gives the elapsed
+seconds spent computing the shared wave bands, including failed attempts.
+The pair timer `fdtd_s` only covers the final processing of a precomputed
+band. Check `results.meta["wave_failed"]` for missing bands before comparing
+hybrid results.
+
 ### From a manifest or from the web app
 
 ```python

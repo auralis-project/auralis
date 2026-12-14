@@ -71,3 +71,39 @@ def test_second_order_head_encodes_a_plane_wave_as_its_harmonics():
         want = sh_sn3d(u[None, :], 2)[0]
         got = np.real(A[k] / A[k, :1]).mean(axis=0)          # each channel over W
         assert np.abs(got - want).max() < 0.06, (u, np.round(got, 3), np.round(want, 3))
+
+
+@pytest.mark.parametrize("order", [1, 2])
+@pytest.mark.parametrize("head", ["ears", "hrtf", "hrtf2"])
+def test_world_wave_channels_ignore_head_rotation(order, head):
+    from auralis.engine.pipeline import (ReceiverDef, _decode_probes, _fuse_ambi_w,
+                                         wave_probes)
+    from auralis.engine.ir_synthesis import sh_sn3d
+    cfg = BakeConfig(fs=FS, wave_head=head, ambisonic_order=2, wave_ambi_order=order)
+    direction = np.array([0.6, 0.8, 0])
+    expected = sh_sn3d(direction, order)[0]
+    for forward in ([1, 0, 0], [0, -1, 0]):
+        r = ReceiverDef("r", [0, 0, 0], forward=forward)
+        signals = _plane_wave(direction, wave_probes(r, cfg, FC, C))
+        out = _decode_probes(signals, cfg, FC, C)
+        geo = np.zeros((len(out), 9))
+        ambi = _fuse_ambi_w(geo, out, FC, FS)
+        reference = _fuse_ambi_w(geo, out[:, :3], FC, FS)
+        assert np.array_equal(ambi[:, 0], reference[:, 0])
+        x = np.fft.rfft(ambi, axis=0)
+        k = round(300 * len(out) / FS)
+        assert np.allclose(x[k, :len(expected)] / x[k, 0], expected, atol=.03)
+        assert not ambi[:, len(expected):].any()
+
+
+@pytest.mark.parametrize("order, extra", [(1, 6), (2, 18)])
+def test_air_filter_preserves_head_batch_with_extra_probes(order, extra):
+    from auralis.engine.pipeline import SourceDef, _probe_spectrum, _wave_spectrum
+
+    src = SourceDef("source", [1, 2, 3])
+    cfg = BakeConfig(fs=FS, wave_air=True, wave_ambi_order=order)
+    cols = np.random.default_rng(16).normal(size=(3011, 3 * (3 + extra)))
+    keep = np.tile(np.arange(3 + extra) < 3, 3)
+    expected = _wave_spectrum(cols[:, keep].copy(), src, cfg, FC)
+    actual = _probe_spectrum(cols, src, cfg, FC, receivers=3)
+    np.testing.assert_array_equal(expected, actual[:, keep])

@@ -21,6 +21,23 @@ an exact specular reflection with its arrival time and direction.
   coefficient of a point source. This gives the ground effect outdoors. See
   {doc}`outdoor-ground`.
 
+### First reflections from small surfaces
+
+By default the image source search keeps the 48 largest plane groups
+(`max_planes`). A small reflector can be close to the listener. If it falls
+outside this list, its specular first reflection is missing. The ray tracer
+leaves low orders to image sources.
+
+Set `engine={"all_first_order": True}` in a Python simulation to search
+every plane group for first reflections. This option is off by default.
+It requires `ism_order` of at least one. Orders two and above still use
+`max_planes`. Searching all groups adds work for every receiver, especially
+on detailed meshes. It does not change the diffraction edge limit.
+
+To compare the path count and C50 against the archived measurements, run
+`python tools/first_order_check.py CR4` from the repository root. The check
+uses Survey mode and the six octaves from 125 Hz to 4 kHz.
+
 ## Edge diffraction
 
 Sound bends around edges. Auralis computes first-order diffraction with the

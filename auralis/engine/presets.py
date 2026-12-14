@@ -327,14 +327,15 @@ def pair_seconds(eng, duration, gpu):
             + COST["ambi_channel_s"] * (n_ambi - ambi_channels(2)) * (duration or 0.0))
 
 
-def wave_gcells(volume_m3, duration, c, fc):
+def wave_gcells(volume_m3, duration, c, fc, ppw=9.0, order=4):
     """Cell updates, in billions, of one wave run.
 
     From the air volume, the IR length in s, the speed of sound in m/s and the transition in
     Hz, plus 30 % for the absorbing layer and the walls."""
-    from .fdtd import _LAMBDA4
-    h = c / (13.5 * float(fc))
-    return 1.3 * volume_m3 * duration * c / (_LAMBDA4 * h ** 4) / 1e9
+    from .fdtd import _LAMBDA, _LAMBDA4, wave_dx
+    h = wave_dx(fc, c, ppw)
+    lam = _LAMBDA4 if order == 4 else _LAMBDA
+    return 1.3 * volume_m3 * duration * c / (lam * h ** 4) / 1e9
 
 
 def wave_runs_of(directivity, fc):
@@ -366,7 +367,8 @@ def wave_memory_estimate(mesh, fc, c, duration, eng, open_scene, volume_m3, gpu,
     order = int(eng.get("fdtd_order", 4))
     request = gpuplan.parse_request(gpus)
     counts = mem.mesh_counts(np.asarray(mesh[0])[np.asarray(mesh[1])], fc, c,
-                             is_open=open_scene, volume_m3=volume_m3)
+                             ppw=eng.get("fdtd_ppw", 9.0), is_open=open_scene,
+                             volume_m3=volume_m3, domain_box=eng.get("fdtd_box"))
     lam = _LAMBDA4 if order == 4 else _LAMBDA
     n_steps = int(float(duration or 1.0) * c / (lam * counts["dx"])) + 8
 

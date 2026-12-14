@@ -304,3 +304,62 @@ def test_plot_needs_matplotlib():
     assert res.plot("T30") is not None and res[0].plot("decay") is not None
     with pytest.raises(ValueError):
         res.plot("STI")
+
+
+def test_estimate_grid_resolution():
+    from auralis.engine.presets import wave_gcells
+
+    def estimate(ppw):
+        sim = auralis.Simulation(_small_room(), [auralis.Source([1, 1, 1])],
+                                 [auralis.Receiver([2, 1, 1])], mode="advanced",
+                                 transition_hz=250, ir_length=1.5, engine={"fdtd_ppw": ppw})
+        return sim.estimate(gpu=False)
+
+    coarse, fine = estimate(9), estimate(12)
+    assert fine["memory"]["air_cells"] > 2 * coarse["memory"]["air_cells"]
+    assert fine["wave_s"] > coarse["wave_s"]
+    base = wave_gcells(100, 1, 343, 250)
+    assert wave_gcells(100, 1, 343, 250, 12) / base == pytest.approx((12 / 9) ** 4)
+    assert wave_gcells(100, 1, 343, 250, order=2) < base
+
+
+def test_wave_refusal_in_results():
+    sim = auralis.Simulation(_small_room(), [auralis.Source([1, 1, 1], name="speaker")],
+                             [auralis.Receiver([2, 1, 1], name="listener")],
+                             engine=dict(FAST, fdtd_fcross=150, fdtd_max_cells=1, max_time=0.3))
+    results = sim.run(progress=False)
+    assert results.meta["wave_precompute_s"] > 0
+    assert results.meta["wave_failed"] == [
+        {"source": "speaker", "error": "no wave band for receivers listener"}]
+    assert results[0].transition_hz is None
+
+
+@pytest.mark.parametrize("options, field", [
+    (dict(fdtd_refine_openings=True, fdtd_refine_max_cells=0), "fdtd_refine_max_cells"),
+    (dict(fdtd_wall_frame=True, fdtd_align=True), "fdtd_wall_frame"),
+    (dict(wave_ambi_order=3), "wave_ambi_order"),
+])
+def test_invalid_wave_options(options, field):
+    sim = auralis.Simulation(_small_room(), [auralis.Source([1, 1, 1])],
+                             [auralis.Receiver([2, 1, 1])], engine=options)
+    with pytest.raises(ValueError, match=field):
+        sim.estimate(gpu=False)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_directional_wave_preserves_ears_and_w(reverse):
+    def compute(order):
+        sim = auralis.Simulation(
+            _small_room(), [auralis.Source([1, 1, 1])], [auralis.Receiver([2, 1.5, 1.2])],
+            engine=dict(FAST, fdtd_fcross=150, max_time=.25, wave_reciprocal=reverse,
+                        wave_ambi_order=order))
+        res = sim.run(progress=False, keep_bake_results=True)
+        assert not res.meta["wave_failed"] and res[0].transition_hz == 150
+        return res[0].bake_result
+
+    ref, directional = compute(0), compute(1)
+    np.testing.assert_array_equal(ref.ir, directional.ir)
+    np.testing.assert_array_equal(ref.ambi[:, 0], directional.ambi[:, 0])
+    np.testing.assert_array_equal(ref.ambi[:, 4:], directional.ambi[:, 4:])
+    assert np.isfinite(directional.ambi).all()
+    assert not np.array_equal(ref.ambi[:, 1:4], directional.ambi[:, 1:4])

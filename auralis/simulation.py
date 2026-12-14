@@ -380,6 +380,16 @@ class Simulation:
             print("[Auralis] ambisonic_order 0 -> 2: the parameters are measured on the omni "
                   "(ambisonic W) response.", flush=True)
             cfg.ambisonic_order = 2
+        if cfg.fdtd_wall_frame and (cfg.fdtd_box is not None or cfg.fdtd_align
+                                    or not cfg.fdtd_conformal):
+            raise ValueError("fdtd_wall_frame needs conformal walls and free grid orientation")
+        if cfg.fdtd_refine_openings and cfg.fdtd_refine_max_cells <= 0:
+            raise ValueError("fdtd_refine_max_cells must be positive")
+        if cfg.wave_ambi_order:
+            if (cfg.wave_ambi_order not in (1, 2) or not cfg.fdtd
+                    or cfg.output_layout == "stereo"
+                    or cfg.wave_ambi_order > min(cfg.ambisonic_order, self._saved_ambi_order(cfg))):
+                raise ValueError("wave_ambi_order needs FDTD, binaural probes and matching order")
         return cfg
 
     @property
@@ -424,7 +434,8 @@ class Simulation:
         eng = {"n_rays": cfg.n_rays, "ism_order": cfg.ism_order,
                "ambisonic_order": cfg.ambisonic_order, "fdtd": cfg.fdtd,
                "wave_only": cfg.wave_only, "fdtd_order": cfg.fdtd_order,
-               "fdtd_conformal_aniso": cfg.fdtd_conformal_aniso,
+               "fdtd_conformal_aniso": cfg.fdtd_conformal_aniso or cfg.fdtd_wall_frame,
+               "fdtd_ppw": cfg.fdtd_ppw, "fdtd_box": cfg.fdtd_box,
                "fdtd_max_cells": cfg.fdtd_max_cells}
         pairs = self._pairs()
         out = {"n_pairs": len(pairs), "pairs_s": len(pairs) * presets.pair_seconds(eng, dur, gpu),
@@ -435,8 +446,18 @@ class Simulation:
             rcvs = [r.engine_def() for r in self.receivers]
             c, duration, fc = low_band_setup(scene, cfg)
             plan = wave_plan(scene, srcs, rcvs, cfg)
-            V = self.room.volume or float(np.prod(np.ptp(self.room.vertices, axis=0)))
-            g = presets.wave_gcells(V, duration, c, fc)
+            vertices = self.room.vertices
+            if cfg.fdtd_wall_frame:
+                from .engine.fdtd import wall_frame_angle
+                th = wall_frame_angle(scene)
+                co, si = np.cos(th), np.sin(th)
+                vertices = vertices @ np.array([[co, si, 0], [-si, co, 0], [0, 0, 1]])
+            V = self.room.volume or float(np.prod(np.ptp(vertices, axis=0)))
+            volume = self.room.volume
+            if cfg.fdtd_box is not None:
+                lo, hi = np.asarray(cfg.fdtd_box, dtype=float)
+                volume = V = float(np.prod(hi - lo))
+            g = presets.wave_gcells(V, duration, c, fc, cfg.fdtd_ppw, cfg.fdtd_order)
             rate = presets.COST["fdtd_gcell_per_s_gpu" if gpu else "fdtd_gcell_per_s_cpu"]
             setup = presets.COST["fdtd_setup_s"]
             if plan["path"] == "reciprocal":
@@ -445,10 +466,17 @@ class Simulation:
                 wave_t = (len(srcs) * setup, plan["direct"] * g / rate)
             out["transition_hz"] = round(float(fc), 1)
             out["wave_runs"] = {k: plan[k] for k in ("direct", "reciprocal", "path")}
+            from .engine.pipeline import wave_probes
+            probes = sum(len(wave_probes(r, cfg, fc, c)) for r in rcvs)
+            if plan["path"] == "reciprocal":
+                points = sum(not s.surface for s in srcs)
+                # A directional source records the centre and two dipole taps in reverse.
+                directional = plan["direct"] - len(srcs)
+                probes = max(points + 2 * directional, probes if points < len(srcs) else 0)
             out["memory"] = presets.wave_memory_estimate(
-                (self.room.vertices, self.room.faces), fc, c, duration, eng,
+                (vertices, self.room.faces), fc, c, duration, eng,
                 self._open() if self._raw is None else not self.room.is_closed,
-                self.room.volume, gpu, 2 * max(len(rcvs), 1), gpus=gpus, wave_time=wave_t)
+                volume, gpu, probes, gpus=gpus, wave_time=wave_t)
             speed = 1.0
             if out["memory"].get("gpu_plan"):
                 from .engine.gpuplan import split_speedup
@@ -472,6 +500,14 @@ class Simulation:
         in the app. progress: True prints the stages, False is quiet, a callable gets
         (fraction 0-1, stage text). keep_bake_results keeps each pair's BakeResult
         (echograms, events) in PairResult.bake_result."""
+        from .engine.pipeline import PairResources
+        resources = PairResources()
+        try:
+            return self._run(progress, keep_bake_results, resources)
+        finally:
+            resources.close()
+
+    def _run(self, progress, keep_bake_results, resources):
         from .engine import parameters as P
         from .engine import presets
         from .engine.pipeline import (bake_pair, ensemble_low_bands, source_low_bands,
@@ -503,6 +539,7 @@ class Simulation:
         n_ch = presets.ambi_channels(self._saved_ambi_order(cfg))
         want = {(s.id, r.id) for s, r in todo}
         results, wave_failed, fc_used, engines = {}, [], None, []
+        wave_seconds = 0.0
         n_done, n_all = 0, len(todo)
         for path, g_rcvs in groups.items():
             gcfg = cfg if path == cfg.hrtf_path else dataclasses.replace(cfg, hrtf_path=path)
@@ -512,8 +549,10 @@ class Simulation:
                 if plan["path"] == "reciprocal":
                     report(n_done / n_all, "wave band (FDTD) by reciprocity, %d runs for %d "
                            "sources" % (plan["reciprocal"], len(sdefs)))
+                    start = time.perf_counter()
                     ensemble = ensemble_low_bands(scene, sdefs, g_rcvs, gcfg, fallback=True,
                                                   domain_sources=sdefs)
+                    wave_seconds += time.perf_counter() - start
             for sd in sdefs:
                 s = src_of[sd.name]
                 rcvs = [rd for rd in g_rcvs if (sd.name, rd.name) in want]
@@ -525,7 +564,9 @@ class Simulation:
                         low, err = ensemble[sd.name]
                     else:
                         report(n_done / n_all, "wave band (FDTD) - %s" % s.name)
+                        start = time.perf_counter()
                         low, err = source_low_bands(scene, sd, rcvs, gcfg, fallback=True)
+                        wave_seconds += time.perf_counter() - start
                     if err:
                         print("[Auralis] WARNING: wave band FAILED for %s (%s): this source "
                               "uses the geometrical solver only." % (s.name, err), flush=True)
@@ -533,7 +574,9 @@ class Simulation:
                     for _nm, (_ir, _finfo, fc) in low.items():
                         fc_used = float(fc)
                     missing = [rcv_of[rd.name].name for rd in rcvs if rd.name not in low]
-                    if missing and low:
+                    if missing and not err:
+                        msg = "no wave band for receivers " + ", ".join(missing)
+                        wave_failed.append({"source": s.name, "error": msg})
                         print("[Auralis] WARNING: wave band failed for %s -> %s: those pairs "
                               "use the geometrical solver only." % (s.name, ", ".join(missing)),
                               flush=True)
@@ -544,7 +587,7 @@ class Simulation:
                     def cb(frac, stage, _k=n_done, _l="%s -> %s" % (s.name, r.name)):
                         report((_k + float(frac)) / n_all, "%s: %s" % (_l, stage))
                     res = bake_pair(scene, sd, rd, gcfg, lr, rcv_radius=radii[rd.name],
-                                    own_wave_pass=False, progress=cb)
+                                    own_wave_pass=False, progress=cb, resources=resources)
                     if s._eq:
                         _app_modules()["sourceeq"].apply_to_result(res, s._eq)
                     met = P.pair_parameters(res, self.settings, sd, rd)
@@ -575,7 +618,7 @@ class Simulation:
                 "engine_used": engines[-1] if engines else None,
                 "settings": (dict(self.settings) if self._raw is None
                              else {"engine": dict(self._raw["engine"])}),
-                "wave_failed": wave_failed,
+                "wave_failed": wave_failed, "wave_precompute_s": wave_seconds,
                 "duration_s": round(time.time() - t_start, 1)}
         return Results(pairs, meta)
 

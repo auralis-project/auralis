@@ -216,6 +216,14 @@ class BakeConfig:
     # and every source position recorded. None: the path with fewer runs (the direct one on a
     # tie). True / False: reciprocal / direct.
     wave_reciprocal: Optional[bool] = None
+    fdtd_wall_frame: bool = False
+    fdtd_refine_openings: bool = False
+    fdtd_refine_max_cells: int = 120_000_000
+    wave_ambi_order: int = 0  # world-frame pressure derivatives for the low band
+    hrtf_smooth: bool = False
+    hrtf_late_power: bool = False
+    hrtf_spectral_coherence: bool = False
+    all_first_order: bool = False  # keep small reflectors for the first bounce
 
 
 @dataclass
@@ -493,10 +501,36 @@ def tail_match_mode(cfg) -> str:
     return mode
 
 
+class PairResources:
+    """One immutable scene per worker, with lazy native geometry reused across listeners."""
+
+    def __init__(self):
+        self.scene = self.mode = self.selected = None
+        self.planes = {}
+
+    def select(self, scene, mode):
+        if self.scene is not scene or self.mode != mode:
+            self.close()
+            self.selected = _select_engine(scene, mode)
+            self.scene, self.mode = scene, mode
+        return self.selected
+
+    def patches(self, limit):
+        if limit not in self.planes:
+            self.planes[limit] = extract_planes(self.scene, limit)
+        return self.planes[limit]
+
+    def close(self):
+        if self.selected is not None and self.selected[1] is not None:
+            self.selected[1].close()
+        self.scene = self.mode = self.selected = None
+        self.planes.clear()
+
+
 def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
          config: BakeConfig = None,
          progress: Optional[Callable[[float, str], Optional[bool]]] = None,
-         low_band=None) -> BakeResult:
+         low_band=None, resources=None) -> BakeResult:
     """Simulate one source-receiver pair.
 
     progress(frac, stage) is called as the bake runs; returning False cancels it with
@@ -517,7 +551,8 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
     max_time = cfg.max_time or estimate_max_time(scene, c)
     n_bins = max(8, int(np.ceil(max_time / cfg.bin_dt)))
 
-    engine_name, engine, tracer = _select_engine(scene, cfg.engine)
+    select = resources.select if resources is not None else _select_engine
+    engine_name, engine, tracer = select(scene, cfg.engine)
     timings["setup_s"] = _time.time() - t0
     tick(0.02, "geometry")
 
@@ -540,12 +575,14 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
         compute_direct(scene, tracer, src, rcv, air, c)]
     # the direct sound interferes with the spherical-wave reflections: same precision
     events[0].exact = bool(sph and adm_table is not None)
-    planes, tri_plane = extract_planes(scene, cfg.max_planes)
+    planes, tri_plane = (resources.patches(cfg.max_planes) if resources is not None
+                         else extract_planes(scene, cfg.max_planes))
     if cfg.ism_order > 0:
         events += compute_image_sources(scene, planes, tri_plane, tracer,
                                         src, rcv, cfg.ism_order, air, c,
                                         adm_table=adm_table,
-                                        spherical=sph)
+                                        spherical=sph,
+                                        all_first_order=cfg.all_first_order)
     n_edges = 0
     if cfg.diffraction:
         edges = list(scene_cached(scene, extract_edges, max_edges=cfg.max_edges))
@@ -700,6 +737,11 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
     syn_seed = synthesis_seed(cfg, src, rcv)
     match = tail_match_mode(cfg)
     air_model = synthesis_air_model(cfg, c)
+    if cfg.hrtf_smooth or cfg.hrtf_late_power or cfg.hrtf_spectral_coherence:
+        if cfg.output_layout == "stereo" or not cfg.hrtf_path:
+            print("[Auralis] WARNING: HRTF options require binaural audio and a measured head")
+        elif cfg.hrtf_late_power and late_coef is None:
+            print("[Auralis] WARNING: hrtf_late_power requires late directional moments")
     if cfg.output_layout == "stereo":
         tick(0.72, "stereo loudspeaker synthesis")
         ir, info = synthesize_stereo(
@@ -713,7 +755,7 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
         if cfg.hrtf_path:
             try:
                 from .hrtf_sofa import load_hrtf
-                hset = load_hrtf(cfg.hrtf_path, cfg.fs)
+                hset = load_hrtf(cfg.hrtf_path, cfg.fs, cfg.hrtf_smooth)
             except Exception as exc:
                 print("[Auralis] HRTF ignored (%s), parametric model"
                       % exc)
@@ -725,7 +767,9 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
             seed=syn_seed,
             # normalized once, below
             normalize=False, adm_table=adm_table, hrtf_set=hset, match=match,
-            air_model=air_model, late_coef=late_coef)
+            air_model=air_model, late_coef=late_coef,
+            hrtf_late_power=cfg.hrtf_late_power,
+            hrtf_spectral_coherence=cfg.hrtf_spectral_coherence)
     ambi = None
     omni_parts = None
     if int(cfg.ambisonic_order) > 0:
@@ -775,7 +819,7 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
                 ambi = _fuse_ambi_w(ambi, ir_low, fc, cfg.fs)
             wave_omni = _omni_low(ir_low, len(ir))     # centre probe, else the ears
             wave_fc = fc
-            if ir_low.ndim == 2 and ir_low.shape[1] == 3:
+            if ir_low.ndim == 2 and ir_low.shape[1] >= 3:
                 ir_low = ir_low[:, :2]           # centre probe: W only
             ir = fuse_low_high(ir, ir_low, fc, cfg.fs)
             stats.update({"fdtd_fc": fc, "fdtd_cells": float(finfo.n_air),
@@ -824,6 +868,8 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
                             rcv_arg.append(pos)
                         if _wave_head_on(cfg):
                             rcv_arg = wave_head_probes(pos, fwd, upv, fc, c, _head_order(cfg))
+                if cfg.wave_ambi_order:
+                    rcv_arg = wave_probes(receiver, cfg, fc, c)
                 try:
                     try:
                         ir_low, finfo = run_low_band(
@@ -836,8 +882,11 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
                             order=int(cfg.fdtd_order),
                             boundary_absorber=cfg.fdtd_absorber,
                             conformal=bool(cfg.fdtd_conformal),
-                                conformal_aniso=bool(cfg.fdtd_conformal_aniso),
-                                align_grid=bool(cfg.fdtd_align), domain_box=cfg.fdtd_box,
+                            conformal_aniso=bool(cfg.fdtd_conformal_aniso),
+                            wall_frame=cfg.fdtd_wall_frame,
+                            refine_openings=cfg.fdtd_refine_openings,
+                            refine_max_cells=cfg.fdtd_refine_max_cells,
+                            align_grid=bool(cfg.fdtd_align), domain_box=cfg.fdtd_box,
                             ppw=float(cfg.fdtd_ppw), wall_order4=cfg.fdtd_wall_order4,
                             src_axis=wave_axis, src_first_order=wave_a,
                             src_surface=source.surface or None)
@@ -854,15 +903,17 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
                                 boundary_absorber=cfg.fdtd_absorber,
                                 conformal=bool(cfg.fdtd_conformal),
                                 conformal_aniso=bool(cfg.fdtd_conformal_aniso),
+                                wall_frame=cfg.fdtd_wall_frame,
+                                refine_openings=cfg.fdtd_refine_openings,
+                                refine_max_cells=cfg.fdtd_refine_max_cells,
                                 align_grid=bool(cfg.fdtd_align), domain_box=cfg.fdtd_box,
-                            ppw=float(cfg.fdtd_ppw), wall_order4=cfg.fdtd_wall_order4,
+                                ppw=float(cfg.fdtd_ppw), wall_order4=cfg.fdtd_wall_order4,
                                 src_axis=wave_axis, src_first_order=wave_a,
                                 src_surface=source.surface or None)
                         else:
                             raise
-                    ir_low = _wave_spectrum(ir_low, source, cfg, fc)
-                    if np.ndim(ir_low) == 2 and np.shape(ir_low)[1] in HEAD_PROBES:
-                        ir_low = wave_head_decode(ir_low, cfg, fc, c)
+                    ir_low = _probe_spectrum(ir_low, source, cfg, fc)
+                    ir_low = _decode_probes(ir_low, cfg, fc, c)
                     if g != 1.0:
                         ir_low = ir_low * g
                     if not np.isfinite(ir_low).all():
@@ -950,7 +1001,7 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
                                                    len(ir)), cfg.fs, wave_fc, metrics))
     timings["metrics_s"] = _time.time() - t0
 
-    if engine is not None:
+    if resources is None and engine is not None:
         engine.close()
     tick(1.0, "done")
     if not np.isfinite(ir).all():
@@ -1178,18 +1229,24 @@ def _omni_low(ir_low, n):
     """Centre pressure of a low band (3 columns), else the mean of the ears / mono."""
     lo = np.asarray(ir_low, dtype=np.float64)
     if lo.ndim == 2:
-        lo = lo[:, 2] if lo.shape[1] == 3 else lo.mean(axis=1)
+        lo = lo[:, 2] if lo.shape[1] >= 3 else lo.mean(axis=1)
     return np.pad(lo, (0, max(0, n - len(lo))))[:n]
 
 
 def _fuse_ambi_w(ambi, ir_low, fc, fs):
-    """Wave band into W only: the centre probe (3-column low band), else the mean
-    of the ears (approximation), else the mono probe. Higher orders keep the
-    geometrical solver's directions over the whole band."""
+    """Fuse W and available world-frame channels. Other orders keep their geometric IR."""
     from .fdtd import fuse_low_high
     lo = np.asarray(ir_low, dtype=np.float64)
+    if lo.ndim == 2 and lo.shape[1] in (6, 11):
+        width = min(ambi.shape[1], lo.shape[1] - 2)
+        out = ambi.copy()
+        low = lo[:, 2:2 + width]
+        if len(low) < len(out):
+            low = np.pad(low, ((0, len(out) - len(low)), (0, 0)))
+        out[:, :width] = fuse_low_high(ambi[:, :width], low[:len(out)], fc, fs)
+        return out
     if lo.ndim == 2:
-        lo = lo[:, 2] if lo.shape[1] == 3 else lo.mean(axis=1)
+        lo = lo[:, 2] if lo.shape[1] >= 3 else lo.mean(axis=1)
     n = ambi.shape[0]
     if len(lo) < n:
         lo = np.pad(lo, (0, n - len(lo)))
@@ -1274,7 +1331,48 @@ def _wave_spectrum(ir_low, source: SourceDef, cfg: BakeConfig, fc: float):
     return filter_ir(np.asarray(ir_low, dtype=np.float64), octave_fir(g, cfg.fs))
 
 
-def wave_probes(rcv: ReceiverDef, cfg: BakeConfig, fc: float, c: float) -> list:
+def _probe_spectrum(cols, source, cfg, fc, receivers=1):
+    """Filter the head and world probes in separate batches to preserve W and the ears."""
+    if not cfg.wave_ambi_order or cols.ndim == 1 or cols.shape[1] == 1:
+        return _wave_spectrum(cols, source, cfg, fc)
+    # The FFT may vectorize across channels. Keep the original batch size and order
+    # for the head probes so adding a directional channel cannot change rounding.
+    width = cols.shape[1] // receivers
+    extra = {1: 6, 2: 18}[cfg.wave_ambi_order]
+    head = np.tile(np.arange(width) < width - extra, receivers)
+    out = np.empty_like(cols, dtype=np.float64)
+    for mask in (head, ~head):
+        out[:, mask] = _wave_spectrum(cols[:, mask], source, cfg, fc)
+    return out
+
+
+def wave_probes(rcv, cfg, fc, c):
+    """Head probes followed by world-axis offsets, sharing the centre pressure."""
+    base = _ear_probes(rcv, cfg, fc, c)
+    order = cfg.wave_ambi_order
+    if not order:
+        return base
+    if order not in (1, 2) or cfg.ambisonic_order < order or len(base) < 3:
+        raise ValueError("wave_ambi_order needs binaural probes and matching Ambisonic order")
+    world = wave_head_probes(rcv.position, [1, 0, 0], [0, 0, 1], fc, c, order)
+    return base + world[1:]
+
+
+def _decode_probes(cols, cfg, fc, c):
+    """Pack the ears and W, then directional channels in world ACN/SN3D order."""
+    if cols.ndim == 1 or cols.shape[1] == 1:
+        return cols
+    n = {0: 0, 1: 6, 2: 18}[cfg.wave_ambi_order]
+    head = cols[:, :-n] if n else cols
+    if head.shape[1] in HEAD_PROBES:
+        head = wave_head_decode(head, cfg, fc, c)
+    if not n:
+        return head
+    probes = np.column_stack([head[:, 2], cols[:, -n:]])
+    return np.column_stack([head[:, :2], wave_head_ambi(probes, cfg.fs, fc, c)])
+
+
+def _ear_probes(rcv: ReceiverDef, cfg: BakeConfig, fc: float, c: float) -> list:
     """The wave band's probes of a receiver: its position (stereo), the two ears (plus the
     centre for ambisonic W), or the 7 / 19 probes of an 'hrtf' / 'hrtf2' wave head."""
     pos = np.asarray(rcv.position, dtype=np.float64)
@@ -1318,7 +1416,7 @@ def precompute_low_bands(scene: SceneData, source: SourceDef,
               "a = %s (125 Hz-1 kHz), 2 FDTD runs"
               % (source.name, np.round(a_bands[:4], 2).tolist()))
 
-    def run_probes(plist):
+    def run_probes(plist, n_rcv=1):
         p_lo = (source.position_low if source.position_low is not None
                 else source.position)
         ir_p, info_p = run_low_band(scene, p_lo, plist, fs=cfg.fs,
@@ -1329,18 +1427,21 @@ def precompute_low_bands(scene: SceneData, source: SourceDef,
                                     boundary_absorber=cfg.fdtd_absorber,
                                     conformal=bool(cfg.fdtd_conformal),
                                     conformal_aniso=bool(cfg.fdtd_conformal_aniso),
+                                    wall_frame=cfg.fdtd_wall_frame,
+                                    refine_openings=cfg.fdtd_refine_openings,
+                                    refine_max_cells=cfg.fdtd_refine_max_cells,
                                     align_grid=bool(cfg.fdtd_align), domain_box=cfg.fdtd_box,
-                        ppw=float(cfg.fdtd_ppw), wall_order4=cfg.fdtd_wall_order4,
+                                    ppw=float(cfg.fdtd_ppw), wall_order4=cfg.fdtd_wall_order4,
                                     src_axis=axis, src_first_order=a_bands,
                                     src_surface=source.surface or None)
-        return _wave_spectrum(ir_p, source, cfg, fc), info_p
+        return _probe_spectrum(ir_p, source, cfg, fc, n_rcv), info_p
 
     t0 = _time.time()
     plan = [(r, probes_of(r)) for r in receivers]
     flat = [p for _, ps in plan for p in ps]
     out = {}
     try:
-        ir_all, finfo = run_probes(flat)
+        ir_all, finfo = run_probes(flat, len(plan))
         ir_all = np.atleast_2d(np.asarray(ir_all, dtype=np.float64))
         if ir_all.shape[0] == len(flat) and ir_all.shape[1] != len(flat):
             ir_all = ir_all.T
@@ -1348,8 +1449,7 @@ def precompute_low_bands(scene: SceneData, source: SourceDef,
         for rcv, ps in plan:
             cols = ir_all[:, off:off + len(ps)]
             off += len(ps)
-            if len(ps) in HEAD_PROBES:
-                cols = wave_head_decode(cols, cfg, fc, c)
+            cols = _decode_probes(cols, cfg, fc, c)
             out[rcv.name] = (cols if len(ps) > 1 else cols[:, 0],
                              finfo, fc)
         print("[Auralis] low band precomputed: source '%s', "
@@ -1374,8 +1474,7 @@ def precompute_low_bands(scene: SceneData, source: SourceDef,
     for rcv, ps in plan:
         try:
             ir_low, finfo = run_probes(ps)
-            if len(ps) in HEAD_PROBES:
-                ir_low = wave_head_decode(np.atleast_2d(np.asarray(ir_low).T).T, cfg, fc, c)
+            ir_low = _decode_probes(ir_low, cfg, fc, c)
             out[rcv.name] = (ir_low, finfo, fc)
         except ValueError as exc:
             try:
@@ -1495,6 +1594,9 @@ def reciprocal_low_bands(scene: SceneData, sources: List[SourceDef],
                     order=int(cfg.fdtd_order), boundary_absorber=cfg.fdtd_absorber,
                     conformal=bool(cfg.fdtd_conformal),
                     conformal_aniso=bool(cfg.fdtd_conformal_aniso),
+                    wall_frame=cfg.fdtd_wall_frame,
+                    refine_openings=cfg.fdtd_refine_openings,
+                    refine_max_cells=cfg.fdtd_refine_max_cells,
                     align_grid=bool(cfg.fdtd_align), domain_box=cfg.fdtd_box,
                     ppw=float(cfg.fdtd_ppw), rcv_patterns=pats, missing_rcv_ok=True,
                     domain_points=dom)
@@ -1510,9 +1612,8 @@ def reciprocal_low_bands(scene: SceneData, sources: List[SourceDef],
             continue
         low = {}
         for (rcv, ps), per in zip(plan, cols):
-            ir_r = _wave_spectrum(np.stack([p_[:, j] for p_ in per], axis=1), s, cfg, fc)
-            if len(ps) in HEAD_PROBES:
-                ir_r = wave_head_decode(ir_r, cfg, fc, c)
+            ir_r = _probe_spectrum(np.stack([p_[:, j] for p_ in per], axis=1), s, cfg, fc)
+            ir_r = _decode_probes(ir_r, cfg, fc, c)
             low[rcv.name] = (ir_r if len(ps) > 1 else ir_r[:, 0], finfo, fc)
         out[s.name] = low
     print("[Auralis] low band by RECIPROCITY: %d sources, %d receivers, %d runs (one per "
@@ -1564,8 +1665,8 @@ def ensemble_low_bands(scene: SceneData, sources: List[SourceDef],
 def bake_pair(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
               config: BakeConfig = None, low: Optional[dict] = None,
               rcv_radius: Optional[float] = None, own_wave_pass: bool = True,
-              progress: Optional[Callable[[float, str], Optional[bool]]] = None
-              ) -> BakeResult:
+              progress: Optional[Callable[[float, str], Optional[bool]]] = None,
+              resources=None) -> BakeResult:
     """One pair with its source's precomputed wave band `low` (the dict of
     source_low_bands). A pair whose wave band is missing runs bake()'s own FDTD
     pass, or with own_wave_pass=False the geometrical solver alone (the app:
@@ -1580,7 +1681,10 @@ def bake_pair(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
         cfg = replace(cfg, fdtd=False)
     if rcv_radius is not None and rcv_radius != cfg.rcv_radius:
         cfg = replace(cfg, rcv_radius=rcv_radius)
-    return bake(scene, source, receiver, cfg, progress=progress, low_band=lb)
+    if resources is None:
+        return bake(scene, source, receiver, cfg, progress=progress, low_band=lb)
+    return bake(scene, source, receiver, cfg, progress=progress, low_band=lb,
+                resources=resources)
 
 
 def apply_source_directivity(events: List[AcousticEvent],

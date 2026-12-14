@@ -280,7 +280,7 @@ def render_moving(scene: SceneData, source, receiver, dry: np.ndarray,
     if not stereo_out and getattr(cfg, "hrtf_path", ""):
         try:
             from .hrtf_sofa import load_hrtf
-            hset = load_hrtf(cfg.hrtf_path, fs)
+            hset = load_hrtf(cfg.hrtf_path, fs, cfg.hrtf_smooth)
         except Exception as exc:
             print("[Auralis] HRTFs ignored (%s), parametric model" % exc)
     n_taps_ev = (FIR_TAPS if hset is None
@@ -403,7 +403,8 @@ def render_moving(scene: SceneData, source, receiver, dry: np.ndarray,
             events += compute_image_sources(scene, planes, tri_plane, tracer,
                                             ps, pr, cfg.ism_order, air, c,
                                             adm_table=adm,
-                                            spherical=sph)
+                                            spherical=sph,
+                                            all_first_order=cfg.all_first_order)
         if edges:
             events += compute_diffraction(scene, tracer, edges, ps, pr,
                                           air, c, refl_amp=refl_a,
@@ -722,6 +723,9 @@ def _wave_band_keys(scene, sources, receiver, mc: MotionConfig, durations,
               order=int(cfg.fdtd_order), boundary_absorber=cfg.fdtd_absorber,
               conformal=bool(cfg.fdtd_conformal),
               conformal_aniso=bool(cfg.fdtd_conformal_aniso),
+              wall_frame=cfg.fdtd_wall_frame,
+              refine_openings=cfg.fdtd_refine_openings,
+              refine_max_cells=cfg.fdtd_refine_max_cells,
               align_grid=bool(getattr(cfg, "fdtd_align", False)),
               domain_box=getattr(cfg, "fdtd_box", None),
               ppw=float(getattr(cfg, "fdtd_ppw", 9.0)),

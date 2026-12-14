@@ -96,6 +96,9 @@ def wave_band_points(scene, source: SourceDef, points, cfg: BakeConfig):
                                 boundary_absorber=cfg.fdtd_absorber,
                                 conformal=bool(cfg.fdtd_conformal),
                                 conformal_aniso=bool(cfg.fdtd_conformal_aniso),
+                                wall_frame=cfg.fdtd_wall_frame,
+                                refine_openings=cfg.fdtd_refine_openings,
+                                refine_max_cells=cfg.fdtd_refine_max_cells,
                                 align_grid=bool(cfg.fdtd_align), domain_box=cfg.fdtd_box,
                                 ppw=float(cfg.fdtd_ppw),
                                 wall_order4=cfg.fdtd_wall_order4,
@@ -195,7 +198,8 @@ def grid_metrics(scene, source: SourceDef, points, cfg: BakeConfig = None,
             if cfg.ism_order > 0:
                 events += compute_image_sources(scene, planes, tri_plane, tracer, src, rcv,
                                                 cfg.ism_order, air, c, adm_table=adm,
-                                                spherical=sph)
+                                                spherical=sph,
+                                                all_first_order=cfg.all_first_order)
             if edges:
                 events += compute_diffraction(scene, tracer, edges, src, rcv, air, c,
                                               refl_amp=refl_a,
