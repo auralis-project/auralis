@@ -29,28 +29,31 @@ def clean(v):
     return round(v, 6) if np.isfinite(v) else None
 
 
-def iso3382(ir, fs):
+def iso3382(ir, fs, filtered=None):
     """ISO 3382 parameters of an impulse response in true octaves, 125 Hz - 8 kHz: T20, T30,
     EDT (s), C50, C80 (dB), D50 (0-1), Ts_ms (ms). One value or None per octave. The IR is
     taken in its own precision (float32 or float64)."""
-    m = rm.band_metrics(ir, fs)
+    m = (rm.band_metrics(ir, fs) if filtered is None
+         else rm.metrics_from_bands(ir, fs, filtered))
     out = {k: [clean(x) for x in m[k]] for k in ISO_KEYS}
     out["Ts_ms"] = [clean(x) for x in m["Ts"]]
     return out
 
 
-def part_metrics(ir, fs, f_max=None, ref_ir=None, ref_g=None, ref_spl=None):
+def part_metrics(ir, fs, f_max=None, ref_ir=None, ref_g=None, ref_spl=None, ref_energy=None):
     """ISO 3382 parameters of one solver's omni IR; bands whose upper edge is above
     f_max (the wave band's transition) are None. G and SPL follow the hybrid's by the
     band-energy ratio of the two omni IRs (same scale, same source)."""
     ir = np.asarray(ir, dtype=np.float64)
-    m = rm.band_metrics(ir, fs)
+    filtered = rm.octave_split(ir, fs, OCTAVES_HZ)
+    m = rm.metrics_from_bands(ir, fs, filtered)
     out = {k: [clean(x) for x in m[k]] for k in ISO_KEYS}
     out["Ts_ms"] = [clean(x) for x in m["Ts"]]
     if ref_ir is not None and ref_g is not None:
-        bands = OCTAVES_HZ                                    # true octaves, as G
-        e = (rm.octave_split(ir, fs, bands) ** 2).sum(axis=1)
-        e_ref = (rm.octave_split(np.asarray(ref_ir, dtype=np.float64), fs, bands) ** 2).sum(axis=1)
+        e = (filtered ** 2).sum(axis=1)
+        e_ref = ref_energy
+        if e_ref is None:
+            e_ref = (rm.octave_split(ref_ir, fs, OCTAVES_HZ) ** 2).sum(axis=1)
         delta = 10.0 * np.log10(np.maximum(e, 1e-300) / np.maximum(e_ref, 1e-300))
         out["G_db"] = [clean(g + d) for g, d in zip(ref_g, delta)]
         if ref_spl is not None:
@@ -175,14 +178,17 @@ def pair_parameters(res, settings, src, rcv):
     omni = omni_ir(res)
     parts = {}
     only_wave = bool(res.metrics.get("wave_only"))
+    filtered = None
     if res.omni_parts is not None and not only_wave:
+        filtered = rm.octave_split(omni, res.fs, OCTAVES_HZ)
+        ref_energy = (filtered ** 2).sum(axis=1)
         for part in ("geo", "wave"):
             parts[part] = part_metrics(res.omni_parts[part], res.fs,
                                        res.omni_parts["fc"] if part == "wave" else None,
-                                       ref_ir=res.ambi[:, 0],
+                                       ref_ir=res.ambi[:, 0], ref_energy=ref_energy,
                                        ref_g=res.metrics.get("g_bands"),
                                        ref_spl=res.metrics.get("spl_bands"))
-    met = iso3382(omni, res.fs)
+    met = iso3382(omni, res.fs, filtered)
     met["SPL_db"] = [clean(x) for x in res.metrics.get("spl_bands", [None] * 7)]
     met["G_db"] = [clean(x) for x in res.metrics.get("g_bands", [None] * 7)]
     met.update(extra_metrics(res, omni, src, rcv, settings))

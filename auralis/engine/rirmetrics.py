@@ -130,7 +130,11 @@ def band_metrics(ir, fs: int) -> dict:
     the 7 octaves). C/D/Ts are taken from the direct sound. True octaves
     (octave_split), not the engine's synthesis bands, which stretch to 22 Hz and
     to Nyquist: on a measured RIR, 22-88 Hz noise would stall the 125 Hz decay."""
-    bands = octave_split(ir, fs, list(CENTERS))
+    return metrics_from_bands(ir, fs, octave_split(ir, fs, list(CENTERS)))
+
+
+def metrics_from_bands(ir, fs, bands):
+    """Measure seven already filtered octaves, retaining broadband onset detection."""
     e_tot = float(np.sum(bands ** 2))
     k0 = _onset(ir, fs)
     k50 = k0 + int(round(0.050 * fs))
