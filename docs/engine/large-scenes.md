@@ -174,3 +174,19 @@ To check a GPU library on several GPUs, run:
 python3 tools/split_check.py 0,1 0,1,2,3
 python3 tools/io_check.py
 ```
+
+## CPU threads for audio synthesis
+
+Even on a GPU run, the CPU filters the late sound to account for air absorption
+within each octave. To run these inverse FFTs in parallel, set a positive
+thread count before starting Auralis.
+
+```bash
+export AURALIS_SYNTH_THREADS=4
+```
+
+The default is one thread. The sum keeps the same order at every thread count.
+Each worker needs space for a spectrum and its time signal. Long responses
+and high Ambisonic orders use more memory. When processing several pairs at
+once, budget these threads and buffers for each worker process. Start with
+four threads and compare elapsed times on the same scene.

@@ -57,3 +57,25 @@ def test_reverberant_8k_decay_follows_its_slowest_frequencies_not_the_band_mix()
     # 8 kHz: the 4 kHz band's slow tail leaked into the octave without the correction
     assert off[6] > 1.7 * centre[6]
     assert centre[6] < on[6] < 0.8 * off[6]
+
+
+def test_parallel_noise_matches_serial_reference(monkeypatch):
+    """Odd binaural FFT and padded Ambisonic FFT, including the last partial batch."""
+    rng = np.random.default_rng(42)
+    for shape, nfft, n in [((), 4001, 4001), ((10,), 4096, 3700)]:
+        f = np.fft.rfftfreq(nfft, 1 / FS)
+        mask = band_masks(f, FS)[6]
+        sub = air_subbands(f, mask, CENTERS[6], AIR, n / FS)
+        spec = np.fft.rfft(rng.normal(size=shape + (nfft,))) * mask
+        plain = np.zeros(shape + (n,))
+        air = np.zeros_like(plain)
+        t = np.arange(n) / float(FS)
+        for sel, rate in sub:
+            x = np.fft.irfft(np.where(sel, spec, 0.0), nfft, axis=-1)[..., :n]
+            plain += x
+            air += x * np.exp(-rate * t)
+        for workers in (1, 3, 8):
+            monkeypatch.setenv("AURALIS_SYNTH_THREADS", str(workers))
+            actual = masked_noise(spec, nfft, n, FS, sub)
+            for a, b in zip(actual, (plain, air)):
+                assert a.shape == b.shape and a.dtype == b.dtype and a.tobytes() == b.tobytes()

@@ -3,6 +3,10 @@
 
 from __future__ import annotations
 
+import os
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
 
 from .bands import CENTERS
@@ -215,6 +219,27 @@ def event_air_factor(rate_db_per_s, t: float):
     return 10.0 ** (-np.asarray(rate_db_per_s) * max(float(t), 0.0) / 20.0)
 
 
+def _subband_signals(spec, nfft, n, t, subbands, workers):
+    """Yield inverse FFTs and air gains in input order, with bounded temporary memory."""
+    def transform(item):
+        sel, rate = item
+        x = np.fft.irfft(np.where(sel, spec, 0.0), nfft, axis=-1)[..., :n]
+        return x, np.exp(-rate * t)
+
+    if workers == 1:
+        yield from map(transform, subbands)
+        return
+    # Executor.map can hold every completed FFT while the first one is still running.
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        pending = deque()
+        for item in subbands:
+            pending.append(pool.submit(transform, item))
+            if len(pending) == workers:
+                yield pending.popleft().result()
+        while pending:
+            yield pending.popleft().result()
+
+
 def masked_noise(spec, nfft: int, n: int, fs: float, subbands=None):
     """Time signals (plain, with in-band air) of a masked noise spectrum.
 
@@ -225,8 +250,10 @@ def masked_noise(spec, nfft: int, n: int, fs: float, subbands=None):
     t = np.arange(n) / float(fs)
     plain = np.zeros(spec.shape[:-1] + (n,))
     air = np.zeros_like(plain)
-    for sel, rate in subbands:
-        x = np.fft.irfft(np.where(sel, spec, 0.0), nfft, axis=-1)[..., :n]
+    workers = int(os.environ.get("AURALIS_SYNTH_THREADS", "1"))
+    if workers < 1:
+        raise ValueError("AURALIS_SYNTH_THREADS must be a positive integer")
+    for x, gain in _subband_signals(spec, nfft, n, t, subbands, workers):
         plain += x
-        air += x * np.exp(-rate * t)
+        air += x * gain
     return plain, air
