@@ -859,7 +859,10 @@ $$
 y = h_{HP} * y_{geo} + h_{LP} * y_{wave} .
 $$
 
-For Ambisonics, the wave band goes into W only.
+For Ambisonics, the default crossover acts on W alone. With
+`wave_ambi_order` set to 1 or 2, the same equation applies to each channel
+through that order. The remaining channels keep their geometric responses.
+See {doc}`../validation/solver-options` for the probe layout and checks.
 
 Code: `fdtd.design_crossover`, `fdtd.fuse_low_high`, `pipeline._fuse_ambi_w`.
 

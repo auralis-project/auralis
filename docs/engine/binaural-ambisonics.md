@@ -20,6 +20,9 @@ wave band gives two ear signals from probes placed so that they have the same
 diffuse-field coherence. {doc}`../validation/binaural` compares binaural
 responses simulated this way with the BRAS measurements.
 
+See {doc}`../validation/solver-options` for optional HRTF interpolation,
+directional late power and frequency dependent interaural coherence.
+
 ## Ambisonics
 
 Ambisonics describes the sound field around the listener with spherical
@@ -38,6 +41,10 @@ random stream. So the omni channel W does not change with the order, and neither
 the parameters computed on it. A response of order N is exactly the first
 (N + 1)² channels of a response of a higher order. The app never synthesises below
 order 2, so its order 1 is the first 4 channels of order 2.
+
+For a hybrid response, `wave_ambi_order` selects which directional channels
+receive the low frequency wave field. Its default of 0 keeps the wave field
+in W alone. Orders 1 and 2 use pressure differences in the world frame.
 
 Ambisonics makes head tracking cheap. To follow a head turn, the field is
 rotated with a matrix on its harmonics. No acoustic computation runs again.

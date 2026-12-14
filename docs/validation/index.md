@@ -152,6 +152,7 @@ the hybrid with the wave solver alone up to 2 kHz, to check the joint.
 :maxdepth: 1
 
 transition
+solver-options
 ```
 
 ## Reproduce the results
