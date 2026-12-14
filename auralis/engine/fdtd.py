@@ -491,6 +491,40 @@ def wall_passivity(gi, A, l, dt, n=8192):
     return float(re[k]), float(w[k] / (2.0 * np.pi))
 
 
+def wall_dc_residue(secs, dt):
+    """(residue K of the admittance pole at DC, float32 rounding margin) of resonant sections.
+
+    Near DC the sections add K / (j w) to the admittance (the branches add nothing). Re(Y)
+    does not see this pole, but a negative K is a negative mass: the room's uniform-pressure
+    mode grows exponentially. The margin bounds what float32 coefficients can move K by."""
+    if not secs:
+        return 0.0, 0.0
+    from .reflection import _res_B_z, _res_five
+    z1 = np.array([1.0 + 0.0j])
+    k = float(_res_B_z(secs, z1, dt).real[0])
+    size = 0.0
+    for sec in secs:
+        rA, rc1, rc2, b, w2 = _res_five(sec)
+        part = _res_B_z([(0.0, rc1, rc2, b, w2)], z1, dt).real[0]
+        size += abs(rA) + abs(float(part))
+    return k, 8.0 * float(np.finfo(np.float32).eps) * size
+
+
+def pin_dc_residue(secs, dt):
+    """Sections whose clearly negative DC residue is raised to its float32 margin, through rA
+    of the first. A residue within the margin (zero by construction for the physical form
+    a jw / ((jw)^2 + b jw + w0^2)) is left as it is.
+
+    rA adds the same constant at every z, so this only moves the reactance by dK / w, a
+    mass far smaller than the wall's. Returns (sections, K before)."""
+    k, margin = wall_dc_residue(secs, dt)
+    if k >= -margin:
+        return list(secs), k
+    from .reflection import _res_five
+    rA, rc1, rc2, b, w2 = _res_five(secs[0])
+    return [(rA + (margin - k), rc1, rc2, b, w2)] + list(secs[1:]), k
+
+
 # Frequency-dependent admittance: fitting a passive model
 
 def fit_admittance(alpha_bands, band_centers, f_max: float):
@@ -2285,6 +2319,68 @@ def subsonic_highpass(f: np.ndarray, f_c: float) -> np.ndarray:
                       * (s2 + 2.0 * np.sin(3 * np.pi / 8) * s + 1.0))
 
 
+LATE_RISE_DB = 30.0
+
+
+def late_rise(p, dt, block_s=0.02):
+    """Largest late rise of a run p (n_steps, n_rcv), in dB with its time in s.
+
+    Two readings, the worse one is returned. The varying part (first difference) may not rise
+    above its quietest block since its peak in the first half: a passive room only decays.
+    The mean level (the room's uniform pressure, a step or a slow decay after the source) may
+    not grow above its largest value over the first tenth of the run (at least 0.1 s),
+    floored 60 dB under the peak of |p| there.
+    The difference alone misses a mode that grows near DC. The CUDA watchdog only sees a
+    growth of 80 dB over the field at its first check, which a mode seeded by rounding can
+    stay under for the whole response."""
+    p = np.asarray(p, dtype=np.float64).reshape(len(p), -1)
+    x = np.diff(p, axis=0)
+    n = max(1, int(round(block_s / dt)))
+    m = len(x) // n
+    if m < 3:
+        return 0.0, 0.0
+    e = (x[:m * n].reshape(m, n, -1) ** 2).sum(axis=1)
+    e_db = 10.0 * np.log10(e + 1e-300)
+    mean = np.abs(p[:m * n].reshape(m, n, -1).mean(axis=1))
+    half = max(1, m // 2)
+    # the uniform pressure is set once the source has played: its level over the first
+    # tenth of the run (at least 0.1 s) is the reference
+    k_ref = min(m - 1, max(1, int(np.ceil(max(0.1, 0.1 * m * n * dt) / (n * dt)))))
+    worst, t_worst = 0.0, 0.0
+    for r in range(e_db.shape[1]):
+        # the peak of the first half: a growth may end above it
+        k0 = int(np.argmax(e_db[:half, r]))
+        # floor 120 dB under the peak: exact silences are not a level to rise from
+        tail = np.maximum(e_db[k0:, r], e_db[k0, r] - 120.0)
+        rise = tail - np.minimum.accumulate(tail)
+        k = int(np.argmax(rise))
+        if rise[k] > worst:
+            worst, t_worst = float(rise[k]), (k0 + k + 1) * n * dt
+        ref = max(float(mean[:k_ref, r].max()), 1e-3 * float(np.abs(p[:k_ref * n, r]).max()),
+                  1e-300)
+        dc = 20.0 * np.log10(np.maximum(mean[k_ref:, r], 1e-300) / ref)
+        k = int(np.argmax(dc))
+        if dc[k] > worst:
+            worst, t_worst = float(dc[k]), (k_ref + k + 1) * n * dt
+    return worst, t_worst
+
+
+def check_late_rise(p, dt, what="wave band"):
+    """Raise the watchdog's RuntimeError when the energy of a closed room's run rises by
+    LATE_RISE_DB after its peak (AURALIS_FDTD_LATE_RISE_DB sets the threshold, 0 turns the
+    check off)."""
+    limit = float(os.environ.get("AURALIS_FDTD_LATE_RISE_DB", LATE_RISE_DB))
+    if limit <= 0.0:
+        return
+    rise, t = late_rise(p, dt)
+    if rise > limit:
+        raise RuntimeError(
+            "FDTD instability caught by the late-rise check: the %s rises by %.0f dB after "
+            "its decay (at %.2f s). Workarounds: shorten the duration, change the transition "
+            "frequency, or turn the FDTD off (rays only, validated). Please report the scene."
+            % (what, rise, t))
+
+
 # Complementary linear-phase crossover
 
 def design_crossover(f_cross: float, fs: int, n_taps: int = 0):
@@ -2814,7 +2910,19 @@ def _run_low_band(scene, src_pos, rcv_pos, fs: int, duration: float,
         dt_g = (_LAMBDA4 if int(order) == 4 else _LAMBDA) * float(vox.dx) / speed_of_sound
         for m in range(nm):
             if filt_res[m]:
-                continue             # resonant sections: exact in z, l <= 0.6/dt
+                # Resonant sections: exact in z, l <= 0.6/dt, but Re(Y) misses their DC pole.
+                # In a closed room a negative residue makes the uniform pressure grow; in an
+                # open domain that mode leaves through the absorbing layer.
+                if is_open:
+                    continue
+                pinned, k_dc = pin_dc_residue(filt_res[m], dt_g)
+                if pinned != list(filt_res[m]):
+                    filt_res[m] = pinned
+                    nm_lbl = scene.mat_names[m] if m < len(scene.mat_names) else str(m)
+                    print("[Auralis] WARNING: wall filter of '%s' had a negative mass at DC "
+                          "(residue %.3g: the room's uniform pressure grows without bound): "
+                          "residue raised to its rounding margin." % (nm_lbl, k_dc))
+                continue
             low, f_low = wall_passivity(gi[m], fA[m], fL[m], dt_g)
             if low >= 0.0:
                 continue
@@ -2991,7 +3099,12 @@ def _run_low_band(scene, src_pos, rcv_pos, fs: int, duration: float,
     runner, eng_asked = _pick_fdtd_backend(engine, grid)
     _ENGINE_USED[0] = None
     p = runner(grid, pulse, st, rts, n_steps)          # (n_steps, n_rcv)
+    if not is_open:
+        # an open domain may hear a far echo after a silence: no such check there
+        check_late_rise(p, grid.dt)
     p_d = None if st_d is None else runner(grid, pulse, st_d, rts, n_steps)
+    if p_d is not None and not is_open:
+        check_late_rise(p_d, grid.dt, "dipole run of the wave band")
     dip_of = {j: (kp, km, u, a) for j, kp, km, u, a in rcv_dip}
     if slab_mode:
         grid.close()                     # free the devices for the empty-box pass
