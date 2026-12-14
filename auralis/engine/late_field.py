@@ -93,7 +93,8 @@ def _legendre_cos(order, x):
     return out
 
 
-def binaural_coherence(coef, basis, rho_iso, hrtf_set=None, speed_of_sound: float = 343.0):
+def binaural_coherence(coef, basis, rho_iso, hrtf_set=None, speed_of_sound: float = 343.0,
+                       return_power=False):
     """Interaural coherence per band and bin (NB, n_bins) of a field of uncorrelated plane
     waves with the density of each bin (moment_coefficients).
 
@@ -123,7 +124,15 @@ def binaural_coherence(coef, basis, rho_iso, hrtf_set=None, speed_of_sound: floa
     good = (val[1] > 0.0) & (val[2] > 0.0)
     rho = np.where(good, val[0] / np.sqrt(np.where(good, val[1] * val[2], 1.0)),
                    rho_iso[:, None])
-    return np.clip(rho, -0.999, 0.999)
+    rho = np.clip(rho, -0.999, 0.999)
+    if return_power:
+        # Diffuse coloration is applied later. Normalize each ear against that same
+        # diffuse integral and preserve the mean binaural energy in every bin.
+        diffuse = np.einsum("m,xmb->xb", w, kern[1:])
+        power = val[1:] / np.maximum(diffuse[:, :, None], 1e-30)
+        power = np.where(good[None, :, :], power, 1.0)
+        return rho, power / np.maximum(power.mean(axis=0), 1e-30)
+    return rho
 
 
 _QUAD = None

@@ -236,7 +236,8 @@ def late_tail_stereo(hist, dirs, bin_dt, fs, n_samples, right, base_deg,
 
 def late_tail_binaural(hist, dirs, bin_dt, fs, n_samples, right,
                        speed_of_sound, rng, rho=None, match: str = "window",
-                       air_model=None, rho_bins=None):
+                       air_model=None, rho_bins=None, power_bins=None,
+                       coherence=None):
     """Stochastic echogram (hist (NB, n_bins), dirs (n_bins, 3) toward
     arrival) rendered as a binaural tail: (left, right) of n_samples.
     rho: interaural coherence per band (default: two points in free field).
@@ -247,6 +248,11 @@ def late_tail_binaural(hist, dirs, bin_dt, fs, n_samples, right,
     nb, n_bins = hist.shape
     freqs_n = np.fft.rfftfreq(n_samples, 1.0 / fs)
     masks = band_masks(freqs_n, fs)
+    if coherence is not None:
+        # The eigenchannels of a real unit-diagonal coherence matrix are mid and side.
+        curve = np.clip(np.interp(freqs_n, *coherence), -1.0, 1.0)
+        mid = np.sqrt((1 + curve) / 2)
+        side = np.sqrt((1 - curve) / 2)
     if rho is None:
         rho = interaural_coherence(speed_of_sound)
 
@@ -273,6 +279,9 @@ def late_tail_binaural(hist, dirs, bin_dt, fs, n_samples, right,
     for b in range(nb):
         if hist[b].max() <= 0.0:
             continue
+        if power_bins is not None:
+            ampL, ampR = (np.sqrt(np.interp(np.arange(n_samples), centers, x[b]))
+                          for x in power_bins)
         if rho_bins is None:
             rb = rho[b]
             qb = np.sqrt(max(0.0, 1.0 - rho[b] ** 2))
@@ -283,18 +292,29 @@ def late_tail_binaural(hist, dirs, bin_dt, fs, n_samples, right,
         y = rng.standard_normal(n_samples)
         sub = (air_subbands(freqs_n, masks[b], CENTERS[b], air_model, n_samples / fs)
                if air_model is not None else None)
-        if sub is None:
-            nl = np.fft.irfft(np.fft.rfft(x) * masks[b], n_samples)
-            ny = np.fft.irfft(np.fft.rfft(y) * masks[b], n_samples)
+        if coherence is not None:
+            m, ma = masked_noise(np.fft.rfft(x) * masks[b] * mid, n_samples,
+                                 n_samples, fs, sub)
+            s, sa = masked_noise(np.fft.rfft(y) * masks[b] * side, n_samples,
+                                 n_samples, fs, sub)
+            # Apply the directional field's change in mean mid and side energies.
+            gm = np.sqrt((1 + rb) / max(1 + rho[b], 1e-9))
+            gs = np.sqrt((1 - rb) / max(1 - rho[b], 1e-9))
+            nl, nr = gm * m + gs * s, gm * m - gs * s
+            nl_out, nr_out = gm * ma + gs * sa, gm * ma - gs * sa
         else:
-            nl, nl_air = masked_noise(np.fft.rfft(x) * masks[b], n_samples, n_samples, fs, sub)
-            ny, ny_air = masked_noise(np.fft.rfft(y) * masks[b], n_samples, n_samples, fs, sub)
-        nr = rb * nl + qb * ny
-        if sub is None:
-            nl_out, nr_out = nl, nr
-        else:
-            nl_out = nl_air
-            nr_out = rb * nl_air + qb * ny_air
+            if sub is None:
+                nl = np.fft.irfft(np.fft.rfft(x) * masks[b], n_samples)
+                ny = np.fft.irfft(np.fft.rfft(y) * masks[b], n_samples)
+            else:
+                nl, nl_air = masked_noise(np.fft.rfft(x) * masks[b], n_samples, n_samples, fs, sub)
+                ny, ny_air = masked_noise(np.fft.rfft(y) * masks[b], n_samples, n_samples, fs, sub)
+            nr = rb * nl + qb * ny
+            if sub is None:
+                nl_out, nr_out = nl, nr
+            else:
+                nl_out = nl_air
+                nr_out = rb * nl_air + qb * ny_air
         fac_b = float(band_energy_fraction(n_samples, fs)[b])
 
         # Energy match on the mean of the two ears, after smoothing the noise energy per bin.

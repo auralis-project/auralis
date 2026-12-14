@@ -50,7 +50,8 @@ class HrtfSet:
 
     The npz holds aligned IRs, their delays, fs and the directions in the SOFA convention
     (azimuth +90 = left). A direction is interpolated from its 3 nearest neighbours with
-    inverse-angle weights."""
+    inverse-angle weights. Smooth mode blends power over a compact neighbourhood
+    and retains the phase of the interpolated filters."""
 
     def __init__(self, path: str, fs: int):
         z = np.load(path, allow_pickle=False)
@@ -70,6 +71,7 @@ class HrtfSet:
                                np.cos(el) * np.sin(az),
                                np.sin(el)], axis=1)          # (M, 3)
         self.n_taps = int(self.ir.shape[-1])
+        self.smooth = False
         self._cache = {}
         self._diffuse = None
 
@@ -158,8 +160,31 @@ class HrtfSet:
         n = np.linalg.norm(v)
         return v / n if n > 0 else np.array([1.0, 0.0, 0.0])
 
-    def _interp(self, v):
+    def _interp(self, v, n_fft=None):
         dots = self.units @ v
+        if self.smooth:
+            # Compact support goes to zero at the next neighbour. Keep delays separate
+            # from the aligned filters so moving through a cell does not smear the ITD.
+            n = min(len(dots), 10)
+            k = np.argpartition(-dots, n - 1)[:n]
+            dist = np.maximum(0.0, 2 * (1 - dots[k]))
+            if dist.min() < 1e-14 or n == 1:
+                j = k[np.argmin(dist)]
+                fir = self.ir[j]
+                return (fir if n_fft is None else np.fft.rfft(fir, n_fft)), self.delay[j]
+            w = np.maximum(0.0, 1 / np.sqrt(dist) - 1 / np.sqrt(dist.max())) ** 2
+            if w.sum() == 0:
+                w[:] = 1
+            w /= w.sum()
+            if n_fft is None:
+                return np.tensordot(w, self.ir[k], axes=(0, 0)), w @ self.delay[k]
+            # Avoid artificial notches from phase cancellation between neighbours.
+            # Keep the interpolated phase. Limit compensation near a phase singularity.
+            h = np.fft.rfft(self.ir[k], n_fft, axis=-1)
+            mean = np.tensordot(w, h, axes=(0, 0))
+            rms = np.sqrt(np.tensordot(w, abs(h) ** 2, axes=(0, 0)))
+            gain = np.minimum(4.0, rms / np.maximum(abs(mean), 1e-30))
+            return mean * gain, w @ self.delay[k]
         k = np.argpartition(-dots, 2)[:3]
         k = k[np.argsort(-dots[k])]
         if dots[k[0]] > 0.999995:                # < ~0.2 degree: exact
@@ -171,7 +196,7 @@ class HrtfSet:
             w /= w.sum()
         fir = np.tensordot(w, self.ir[k], axes=(0, 0))       # (2, L)
         dly = w @ self.delay[k]                              # (2,)
-        return fir, dly
+        return (fir if n_fft is None else np.fft.rfft(fir, n_fft, axis=-1)), dly
 
     def ear_responses(self, direction, basis, n_fft: int):
         """(HL(f), HR(f), dL_s, dR_s) on the rfft grid of size n_fft.
@@ -183,10 +208,7 @@ class HrtfSet:
         hit = self._cache.get(key)
         if hit is not None:
             return hit
-        fir, dly = self._interp(v)
-        L = min(fir.shape[-1], n_fft)
-        HL = np.fft.rfft(fir[0, :L], n_fft)
-        HR = np.fft.rfft(fir[1, :L], n_fft)
+        (HL, HR), dly = self._interp(v, n_fft)
         out = (HL, HR, float(dly[0] / self.fs), float(dly[1] / self.fs))
         if len(self._cache) > 1024:
             self._cache.clear()
@@ -197,14 +219,15 @@ class HrtfSet:
 _SET_CACHE = {}
 
 
-def load_hrtf(path: str, fs: int):
-    """Cache of open sets (path, fs) -> HrtfSet; '' -> None."""
+def load_hrtf(path: str, fs: int, smooth=False):
+    """Cache of open sets (path, fs, smooth) -> HrtfSet; '' -> None."""
     if not path:
         return None
-    key = (str(path), int(fs))
+    key = (str(path), int(fs), bool(smooth))
     hit = _SET_CACHE.get(key)
     if hit is None:
         hit = HrtfSet(path, fs)
+        hit.smooth = bool(smooth)
         if len(_SET_CACHE) > 8:
             _SET_CACHE.clear()
         _SET_CACHE[key] = hit

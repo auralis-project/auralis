@@ -100,7 +100,8 @@ def synthesize_binaural(events, hist, dirs, bin_dt, fs, speed_of_sound,
                         forward=(0.0, 1.0, 0.0), up=(0.0, 0.0, 1.0),
                         seed: int = 0, normalize: bool = True,
                         adm_table=None, hrtf_set=None, match: str = "window",
-                        air_model=None, late_coef=None):
+                        air_model=None, late_coef=None, hrtf_late_power=False,
+                        hrtf_spectral_coherence=False):
     """Full binaural impulse response; returns (ir (n, 2), info). With
     normalize, peak at 0.985 and info['scale'] = applied factor. match: energy match of
     the late noise (hrtf.expected_power). late_coef: the late field's directional density per
@@ -144,16 +145,24 @@ def synthesize_binaural(events, hist, dirs, bin_dt, fs, speed_of_sound,
 
     rng = np.random.default_rng(seed)
     rho = None if hrtf_set is None else hrtf_set.band_coherence()
-    rho_bins = None
+    rho_bins = power_bins = None
     if late_coef is not None:
         from .hrtf import interaural_coherence
         from .late_field import binaural_coherence
         rho_bins = binaural_coherence(late_coef, basis,
                                       interaural_coherence(speed_of_sound) if rho is None
-                                      else rho, hrtf_set, speed_of_sound)
+                                      else rho, hrtf_set, speed_of_sound,
+                                      return_power=hrtf_late_power)
+        if hrtf_late_power and hrtf_set is not None:
+            rho_bins, power_bins = rho_bins
+    coherence = None
+    if hrtf_spectral_coherence and hrtf_set is not None:
+        f, left, right_power, cross = hrtf_set._diffuse_spectra()
+        coherence = f, cross.real / np.sqrt(np.maximum(left * right_power, 1e-30))
     tL, tR = late_tail_binaural(hist, dirs, bin_dt, fs, n, right,
                                 speed_of_sound, rng, rho=rho,
-                                match=match, air_model=air_model, rho_bins=rho_bins)
+                                match=match, air_model=air_model, rho_bins=rho_bins,
+                                power_bins=power_bins, coherence=coherence)
     if hrtf_set is not None:
         # the events carry the full measured HRTFs; the diffuse tail gets the
         # set's diffuse-field colour and coherence
