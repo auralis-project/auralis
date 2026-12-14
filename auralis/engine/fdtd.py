@@ -511,8 +511,8 @@ def wall_dc_residue(secs, dt):
 
 
 def pin_dc_residue(secs, dt):
-    """Sections whose clearly negative DC residue is raised to its float32 margin, through rA
-    of the first. A residue within the margin (zero by construction for the physical form
+    """Sections whose clearly negative DC residue is raised to twice its float32 margin,
+    through rA of the first (twice: the margin itself grows a little with rA). A residue within the margin (zero by construction for the physical form
     a jw / ((jw)^2 + b jw + w0^2)) is left as it is.
 
     rA adds the same constant at every z, so this only moves the reactance by dK / w, a
@@ -522,7 +522,7 @@ def pin_dc_residue(secs, dt):
         return list(secs), k
     from .reflection import _res_five
     rA, rc1, rc2, b, w2 = _res_five(secs[0])
-    return [(rA + (margin - k), rc1, rc2, b, w2)] + list(secs[1:]), k
+    return [(rA + (2.0 * margin - k), rc1, rc2, b, w2)] + list(secs[1:]), k
 
 
 # Frequency-dependent admittance: fitting a passive model
