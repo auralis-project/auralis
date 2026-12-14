@@ -107,3 +107,23 @@ def test_gpu_bake_is_bit_identical():
     assert r0.engine_used == "cuda"
     assert np.array_equal(r0.ir, r1.ir)
     assert r0.stats["g_mid"] == r1.stats["g_mid"]
+
+
+def test_gpu_scene_reuse_with_changing_inputs():
+    """Counters and source tables must not leak between traces on one handle."""
+    sc = _scene()
+    common = _engine("gpu", sc)
+    try:
+        for i, directional in enumerate((False, True, False)):
+            fresh = _engine("gpu", sc)
+            try:
+                args = (sc, 8000, 37 + i, directional)
+                expected = _trace(fresh, *args)
+                actual = _trace(common, *args)
+                np.testing.assert_array_equal(actual[0], expected[0])
+                np.testing.assert_array_equal(actual[1], expected[1])
+                assert actual[2] == expected[2]
+            finally:
+                fresh.close()
+    finally:
+        common.close()

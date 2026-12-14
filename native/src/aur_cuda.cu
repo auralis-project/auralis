@@ -708,10 +708,40 @@ static void gpu_note(const char* site, cudaError_t e) {
 }
 #endif
 
+#if AUR_GPU
+// Retain capacity only. Each trace clears counters and uploads its own inputs.
+struct TraceBuffer {
+    void* data = nullptr;
+    size_t capacity = 0;
+
+    ~TraceBuffer() { if (data) cudaFree(data); }
+
+    template<class T>
+    cudaError_t reserve(T** out, size_t bytes) {
+        if (bytes > capacity) {
+            if (data) {
+                cudaError_t e = cudaFree(data);
+                if (e != cudaSuccess) return e;
+                data = nullptr;
+                capacity = 0;
+            }
+            cudaError_t e = cudaMalloc(&data, bytes);
+            if (e != cudaSuccess) return e;
+            capacity = bytes;
+        }
+        *out = static_cast<T*>(data);
+        return cudaSuccess;
+    }
+};
+#endif
+
 struct AurCudaScene {
     HostScene h;
     DevScene host_view;              /* host pointers (EMU + raycast)     */
 #if AUR_GPU
+    // A native handle can be shared by independent callers.
+    mutable std::mutex trace_lock;
+    mutable TraceBuffer acc, stats, absorption, scattering, transmission, dir, rl, rw;
     DevScene dev_view;               /* device pointers                   */
     void* dbufs[7] = {nullptr, nullptr, nullptr, nullptr,
                       nullptr, nullptr, nullptr};
@@ -1071,22 +1101,23 @@ static int32_t trace_cuda(const AurScene* scene, const AurTraceParams* p,
         8, std::min<int64_t>(AUR_HIST_REPL, AUR_HIST_BYTES / (int64_t)acc_bytes));
     cudaError_t e = cudaSuccess;
     #define CK(x) do { e = (x); if (e != cudaSuccess) { gpu_note(#x, e); goto fail; } } while (0)
-    CK(cudaMalloc(&d_acc, n_rep * acc_bytes));
-    CK(cudaMalloc(&d_stats, n_rep * 4 * sizeof(double)));
+    std::lock_guard<std::mutex> guard(w->trace_lock);
+    CK(w->acc.reserve(&d_acc, n_rep * acc_bytes));
+    CK(w->stats.reserve(&d_stats, n_rep * 4 * sizeof(double)));
     CK(cudaMemset(d_acc, 0, n_rep * acc_bytes));
     CK(cudaMemset(d_stats, 0, n_rep * 4 * sizeof(double)));
     {
         size_t mb = (size_t)kp.n_mats * kp.n_bands * sizeof(float);
-        CK(cudaMalloc(&d_abs, mb));
-        CK(cudaMalloc(&d_sct, mb));
-        CK(cudaMalloc(&d_tau, mb));
+        CK(w->absorption.reserve(&d_abs, mb));
+        CK(w->scattering.reserve(&d_sct, mb));
+        CK(w->transmission.reserve(&d_tau, mb));
         CK(cudaMemcpy(d_abs, p->absorption, mb, cudaMemcpyHostToDevice));
         CK(cudaMemcpy(d_sct, p->scattering, mb, cudaMemcpyHostToDevice));
         CK(cudaMemcpy(d_tau, p->transmission, mb, cudaMemcpyHostToDevice));
         kp.absorption = d_abs; kp.scattering = d_sct; kp.transmission = d_tau;
         if (kp.has_dir) {
             size_t db = (size_t)kp.n_bands * kp.n_dir_samples * sizeof(float);
-            CK(cudaMalloc(&d_dir, db));
+            CK(w->dir.reserve(&d_dir, db));
             CK(cudaMemcpy(d_dir, p->dir_table, db, cudaMemcpyHostToDevice));
             kp.dir_table = d_dir;
         } else {
@@ -1094,8 +1125,8 @@ static int32_t trace_cuda(const AurScene* scene, const AurTraceParams* p,
         }
         if (rbs) {
             size_t tb = rl.size() * sizeof(float);
-            CK(cudaMalloc(&d_rl, tb));
-            CK(cudaMalloc(&d_rw, tb));
+            CK(w->rl.reserve(&d_rl, tb));
+            CK(w->rw.reserve(&d_rw, tb));
             CK(cudaMemcpy(d_rl, rl.data(), tb, cudaMemcpyHostToDevice));
             CK(cudaMemcpy(d_rw, rw.data(), tb, cudaMemcpyHostToDevice));
             kp.rbs_l = d_rl; kp.rbs_w = d_rw;
@@ -1154,14 +1185,6 @@ static int32_t trace_cuda(const AurScene* scene, const AurTraceParams* p,
     }
     e = cudaSuccess;
 fail:
-    if (d_acc) cudaFree(d_acc);
-    if (d_stats) cudaFree(d_stats);
-    if (d_abs) cudaFree(d_abs);
-    if (d_sct) cudaFree(d_sct);
-    if (d_tau) cudaFree(d_tau);
-    if (d_dir) cudaFree(d_dir);
-    if (d_rl) cudaFree(d_rl);
-    if (d_rw) cudaFree(d_rw);
     #undef CK
     if (e != cudaSuccess) return 100 + (int)e;
 #else
