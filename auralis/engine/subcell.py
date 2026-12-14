@@ -711,7 +711,47 @@ def _sinkhorn_plan(X, a, Y, b, eps, n_iter=2000, tol=1e-9, absorb=50.0):
     return u[:, None] * K * v[None, :]
 
 
-def pocket_links(scene, vox, pocket, reach, h_target, max_fine):
+def _refine_gap(scene, vox, pocket, lo, hi, factor, full, max_fine, widen):
+    """Refine conducting cells up to twice the resolution, with a two-cell halo.
+
+    Verify the cropped domain at the old resolution before using its finer flux.
+    Return None on a budget or consistency failure so existing links stay intact.
+    """
+    active = full["activity"] > 1e-6 * full["G"]
+    ijk = np.argwhere(active)
+    if not len(ijk):
+        print("[Auralis] WARNING: no active opening cells, keeping links")
+        return None
+    start = np.maximum(lo, lo + ijk.min(axis=0) - 2)
+    stop = np.minimum(hi, lo + ijk.max(axis=0) + 3)
+    coarse = np.prod(stop - start, dtype=np.float64)
+    target = 2 * factor
+    while target > factor and coarse * target ** 3 > max_fine:
+        target -= 2
+    if target <= factor:
+        print("[Auralis] WARNING: refined opening exceeds fine cell budget, keeping links")
+        return None
+    check = channel_flux(scene, vox, pocket, start, stop, factor, widen=widen)
+    if abs(check["G"] - full["G"]) > 1e-3 * full["G"]:
+        print("[Auralis] WARNING: local crop changed opening flux, keeping links")
+        return None
+    sub = tuple(slice(a, b) for a, b in zip(start - lo, stop - lo))
+    # Keep a 2:1 ratio for the extrapolation even when the budget limits refinement.
+    half = full
+    if target != 2 * factor:
+        half = channel_flux(scene, vox, pocket, start, stop, target // 2, widen=widen)
+    fine = channel_flux(scene, vox, pocket, start, stop, target,
+                        active=_dilate(active[sub], 1), widen=widen)
+    if any(sol["G"] <= 0 or sol["res"] > 1e-5 for sol in (half, fine)):
+        print("[Auralis] WARNING: fine opening solve did not converge, keeping links")
+        return None
+    print("[Auralis] opening refined locally to %.2f mm, %.0f cells" %
+          (1000 * vox.dx / target, coarse * target ** 3))
+    return half, fine, target
+
+
+def pocket_links(scene, vox, pocket, reach, h_target, max_fine, refine=False,
+                 refine_max_cells=None):
     """((cells a, cells b, w), stats) linking the main air to one pocket, or None if no channel.
 
     w is in FDTD face units (a whole face = 1). It is the channel's potential-flow conductance,
@@ -744,7 +784,13 @@ def pocket_links(scene, vox, pocket, reach, h_target, max_fine):
     active = None
     if half["G"] > 0.0:
         active = _dilate(half["activity"] > 1e-6 * half["G"], 1)
-    full = channel_flux(scene, vox, pocket, lo, hi, F, active=active, widen=widen)
+    full = channel_flux(scene, vox, pocket, lo, hi, F, active=active, widen=widen,
+                        activity=refine)
+    if refine and full["G"] > 0:
+        limit = max_fine if refine_max_cells is None else refine_max_cells
+        fine = _refine_gap(scene, vox, pocket, lo, hi, F, full, limit, widen)
+        if fine is not None:
+            half, full, F = fine
     G, G2 = full["G"], half["G"]
     qa, qb = full["qa"], full["qb"]
     if G / F < 1e-3 or not qa or not qb:
@@ -791,7 +837,8 @@ def _cache_put(cache, key, value):
     cache[key] = value
 
 
-def open_pockets(scene, vox, reach_m=0.6, h_target=0.006, max_fine=1.2e8, min_m3=None):
+def open_pockets(scene, vox, reach_m=0.6, h_target=0.006, max_fine=1.2e8, min_m3=None,
+                 refine=False, refine_max_cells=None):
     """Open the enclosed pockets that the geometry joins to the air through sub-cell gaps.
 
     A gap narrower than ~1.7 dx (a door ajar, a slot under a door) through walls up to
@@ -799,7 +846,8 @@ def open_pockets(scene, vox, reach_m=0.6, h_target=0.006, max_fine=1.2e8, min_m3
     links carrying the channel's conductance. Returns (vox, links, stats). vox is a new
     VoxelGrid sharing the solid arrays, or the same object when nothing opens. links is
     (cells a, cells b, w) on flat coarse indices, or None. The links are symmetric, so a
-    source in the pocket gets the same ones."""
+    source in the pocket gets the same ones. With refine=True, refine_max_cells limits
+    the extra local solve. None uses the original max_fine budget."""
     from .fdtd import VoxelGrid, _air_key, _geometry_key
     dx = float(vox.dx)
     reach = max(4, int(np.ceil(float(reach_m) / dx)))     # cells: the walls a gap may cross
@@ -810,7 +858,7 @@ def open_pockets(scene, vox, reach_m=0.6, h_target=0.006, max_fine=1.2e8, min_m3
     # no pocket threshold in the base key: it is 1 % of this side's air, so the other side of
     # the same gap would miss the joined-air cache. The joined air itself is compared below.
     base = (_geometry_key(scene), dx, tuple(np.round(vox.origin, 12)), vox.shape, int(reach),
-            float(h_target), float(max_fine))
+            float(h_target), float(max_fine), bool(refine), refine_max_cells)
 
     def _new_vox(air):
         nv = VoxelGrid(solid=vox.solid, mat=vox.mat, origin=vox.origin, dx=vox.dx,
@@ -837,7 +885,8 @@ def open_pockets(scene, vox, reach_m=0.6, h_target=0.006, max_fine=1.2e8, min_m3
             print("[Auralis] sub-cell openings: the links of the same joined air (a source on "
                   "the other side) are reused")
             return _new_vox(fa), tuple(a.copy() for a in links), stats
-    out = _open_pockets(scene, vox, reach, h_target, max_fine, pockets, n_small)
+    out = _open_pockets(scene, vox, reach, h_target, max_fine, pockets, n_small, refine,
+                        refine_max_cells)
     _cache_put(_CACHE, key, (out[0].air.copy(),
                              None if out[1] is None else tuple(a.copy() for a in out[1]), out[2]))
     if out[1] is not None:
@@ -848,7 +897,8 @@ def open_pockets(scene, vox, reach_m=0.6, h_target=0.006, max_fine=1.2e8, min_m3
     return out
 
 
-def _open_pockets(scene, vox, reach, h_target, max_fine, pockets, n_small):
+def _open_pockets(scene, vox, reach, h_target, max_fine, pockets, n_small, refine,
+                  refine_max_cells):
     """open_pockets without its caches, on the pockets find_pockets gave."""
     from .fdtd import VoxelGrid
     dx = float(vox.dx)
@@ -858,7 +908,8 @@ def _open_pockets(scene, vox, reach, h_target, max_fine, pockets, n_small):
     air = vox.air.copy()
     la, lb, lw = [], [], []
     for pk in pockets:
-        out = pocket_links(scene, vox, pk, reach, h_target, max_fine)
+        out = pocket_links(scene, vox, pk, reach, h_target, max_fine, refine,
+                           refine_max_cells)
         if out is None:
             continue
         (ca, cb, w), st = out

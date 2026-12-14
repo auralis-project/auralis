@@ -245,3 +245,26 @@ def test_the_widened_conductance_converges_smoothly():
             assert abs(r1 / r2 - 1.0) < 0.03
         else:
             assert abs(r1 / r2 - 1.0) > 0.2
+
+
+def test_local_refinement_preserves_outer_grid_and_reciprocity():
+    sc = _rooms(.04)
+    vox = F.voxelize(sc, DX, SRC)
+    base, _, old = subcell.open_pockets(sc, vox)
+    a, la, stats = subcell.open_pockets(sc, vox, refine=True)
+    b, lb, _ = subcell.open_pockets(sc, F.voxelize(sc, DX, RCV), refine=True)
+    assert np.array_equal(base.air, a.air) and np.array_equal(a.air, b.air)
+    assert stats["opened"][0]["F"] == 2 * old["opened"][0]["F"]
+    assert stats["opened"][0]["flux_balance"] < 1e-4
+    assert np.all(la[2] > 0) and all(np.array_equal(x, y) for x, y in zip(la, lb))
+    closed = _rooms(0)
+    assert subcell.open_pockets(closed, F.voxelize(closed, DX, SRC), refine=True)[1] is None
+
+
+def test_refinement_budget_keeps_original_links(capsys):
+    sc = _rooms(.04)
+    vox = F.voxelize(sc, DX, SRC)
+    _, reference, _ = subcell.open_pockets(sc, vox)
+    _, limited, _ = subcell.open_pockets(sc, vox, refine=True, refine_max_cells=1)
+    assert "exceeds fine cell budget" in capsys.readouterr().out
+    assert all(np.array_equal(a, b) for a, b in zip(reference, limited))

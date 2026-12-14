@@ -404,6 +404,14 @@ def _phys_fit_mode():
 _WALL_FIT_CACHE: dict = {}
 
 
+def _nyquist_drive(A, sections, dt, lam):
+    """Dimensionless explicit drive of one unit wall face at z = -1."""
+    from .reflection import _res_five
+    # The trapezoidal state input and centred damping both vanish for alternating
+    # pressures. The remaining direct feedthrough acts as a local stiffness.
+    return lam * dt * (sum(A) + sum(_res_five(sec)[0] for sec in sections))
+
+
 def fit_physical_wall(gamma_fn, f_max, dt, lam, key=None):
     """Discrete wall filter of a physical model with normal admittance gamma_fn(f).
 
@@ -453,6 +461,14 @@ def fit_physical_wall(gamma_fn, f_max, dt, lam, key=None):
                 gi, A, l, secs, _rms = fit_wall_table(ft, gft, dt, lam, n_sections=n)
             except Exception as exc:          # warn, and keep the best fit so far
                 print("[Auralis] WARNING: resonant-section wall fit failed (%s)" % exc)
+                continue
+            # Even without the spatial stencil the centred second difference can
+            # balance at most four times the pressure at Nyquist. A reflection
+            # check on propagating frequencies alone misses this unstable mode.
+            drive = _nyquist_drive(A, secs, dt, lam)
+            if drive >= 4:
+                print("[Auralis] WARNING: rejected %d resonant sections, explicit "
+                      "Nyquist drive %.3g exceeds the one-face limit" % (n, drive))
                 continue
             c = ("%d resonant section(s)" % n, (gi, A, l, secs)) + judge(gi, A, l, secs)
             if c[3] <= 1e-4 and c[2] < 0.8 * best[2]:
@@ -2474,6 +2490,23 @@ def _first_order_filters(f, a_bands, h, c):
     return a, 1.0 - a, np.conj(d) / (np.abs(d) ** 2 + eps ** 2)
 
 
+def wall_frame_angle(scene):
+    """Rotation (rad) minimizing area-weighted sin²(2 theta) of horizontal normals.
+
+    The fourth circular moment identifies perpendicular wall families regardless of
+    winding. A vanishing moment leaves the grid unchanged.
+    """
+    t = np.asarray(scene.tri_verts, dtype=np.float64)
+    n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    z = n[:, 0] + 1j * n[:, 1]
+    area = np.abs(z)
+    keep = area > 0
+    moment = np.sum(area[keep] * (z[keep] / area[keep]) ** 4)
+    if abs(moment) <= 1e-6 * area.sum():
+        return 0.0
+    return -float(np.angle(moment)) / 4
+
+
 def grid_alignment_angle(scene, step_deg: float = 0.25, min_gain: float = 0.05):
     """(angle in rad, relative gain) of the rotation about z that minimises the area of the
     horizontal bounding box of the triangles. (0, 0) when the gain is below min_gain."""
@@ -2571,7 +2604,9 @@ def _run_low_band(scene, src_pos, rcv_pos, fs: int, duration: float,
                  src_surface=None,
                  domain_box=None,
                  rcv_patterns=None,
-                 wall_order4: Optional[bool] = None) -> Tuple[np.ndarray, FdtdInfo]:
+                 wall_order4: Optional[bool] = None,
+                 wall_frame=False, refine_openings=False,
+                 refine_max_cells=120_000_000) -> Tuple[np.ndarray, FdtdInfo]:
     """Low-band IR (1/d convention) at fs, length round(duration * fs), and an FdtdInfo.
 
     rcv_pos: one position gives (n,), a list gives (n, n_rcv).
@@ -2621,8 +2656,13 @@ def _run_low_band(scene, src_pos, rcv_pos, fs: int, duration: float,
     if align_grid and domain_box is not None:
         print("[Auralis] FDTD grid alignment IGNORED: a domain box is given")
         align_grid = False
-    if align_grid:
-        th, gain = grid_alignment_angle(scene)
+    if align_grid or wall_frame:
+        if wall_frame:
+            if domain_box is not None or align_grid:
+                raise ValueError("wall_frame requires a free grid orientation")
+            th = wall_frame_angle(scene)
+        else:
+            th, gain = grid_alignment_angle(scene)
         if th != 0.0:
             import copy as _copy
             Rz = np.array([[np.cos(th), -np.sin(th), 0.0], [np.sin(th), np.cos(th), 0.0],
@@ -2644,8 +2684,11 @@ def _run_low_band(scene, src_pos, rcv_pos, fs: int, duration: float,
                 rcv_patterns = [None if pt is None else
                                 (Rz @ np.asarray(pt[0], dtype=np.float64), pt[1])
                                 for pt in rcv_patterns]
-            print("[Auralis] FDTD grid turned by %.2f deg about the vertical, along the "
-                  "scene: horizontal box %.0f %% smaller" % (np.degrees(th), 100.0 * gain))
+            if wall_frame:
+                print("[Auralis] FDTD wall frame rotation %.3f deg" % np.degrees(th))
+            else:
+                print("[Auralis] FDTD grid turned by %.2f deg about the vertical, along the "
+                      "scene: horizontal box %.0f %% smaller" % (np.degrees(th), 100.0 * gain))
     f_max = 1.5 * float(f_cross)
     dx = wave_dx(f_cross, speed_of_sound, ppw)
     rcvs = np.atleast_2d(np.asarray(rcv_pos, dtype=np.float64))
@@ -2719,10 +2762,18 @@ def _run_low_band(scene, src_pos, rcv_pos, fs: int, duration: float,
         subcell_openings = os.environ.get("AURALIS_FDTD_SUBCELL", "1") != "0"
     # Closed rooms only: in an open domain the enclosed pockets are the insides of buildings
     # and objects, and their whole shells would be searched for nothing.
+    refinement = None
+    if refine_openings:
+        refinement = int(refine_max_cells)
+        if refinement <= 0:
+            raise ValueError("refine_max_cells must be positive")
+    if refine_openings and (not subcell_openings or is_open):
+        print("[Auralis] WARNING: opening refinement requires a closed scene and sub-cell links")
     if subcell_openings and not is_open:
         from . import subcell
         t_sc = time.time()
-        vox, sub_links, sst = subcell.open_pockets(scene, vox)
+        vox, sub_links, sst = subcell.open_pockets(
+            scene, vox, refine=refine_openings, refine_max_cells=refinement)
         for o in sst["opened"]:
             print("[Auralis] sub-cell opening: pocket of %.1f m3 joined to the air through "
                   "gaps narrower than the cell, conductance %.2f faces (h = dx/%d: %.2f, "
@@ -2971,7 +3022,7 @@ def _run_low_band(scene, src_pos, rcv_pos, fs: int, duration: float,
                         vox.shape, _air_key(vox.air), bool(conf_on), bool(conformal_aniso),
                         int(order), repr(pml_cfg), None if sigma is None else int(sponge_cells),
                         float(g_border), float(speed_of_sound), gi.tobytes(), fA.tobytes(),
-                        fL.tobytes(), repr(filt_res), wall_order4)
+                        fL.tobytes(), repr(filt_res), wall_order4, refinement)
         if slab_mode:
             grid = _slab_grid(scene, vox, lambda sub, psub, cf: FdtdGrid(
                 sub, gi, speed_of_sound, filt_mat=(gi, fA, fL), sigma=None,
@@ -2991,7 +3042,8 @@ def _run_low_band(scene, src_pos, rcv_pos, fs: int, duration: float,
             grid_key = ("plain", _geometry_key(scene), float(dx), tuple(np.round(vox.origin, 12)),
                         vox.shape, _air_key(vox.air), bool(conf_on), int(order), repr(pml_cfg),
                         None if sigma is None else int(sponge_cells), float(g_border),
-                        float(speed_of_sound), np.asarray(alpha_low).tobytes(), wall_order4)
+                        float(speed_of_sound), np.asarray(alpha_low).tobytes(), wall_order4,
+                        bool(aniso), refinement)
         if slab_mode:
             grid = _slab_grid(scene, vox, lambda sub, psub, cf: FdtdGrid(
                 sub, gamma_from_alpha(alpha_low), speed_of_sound, sigma=None,
@@ -3304,6 +3356,10 @@ def run_low_band(*args, **kwargs):
     (resolve_wall_order4) the wall filters are fitted against the discrete reflection of that
     closure."""
     from .reflection import wall_closure
+    if kwargs.get("wall_frame"):
+        if not kwargs.get("conformal", True):
+            raise ValueError("wall_frame requires conformal walls")
+        kwargs["conformal_aniso"] = True
     w4 = resolve_wall_order4(kwargs.get("wall_order4"), kwargs.get("order", 4),
                              isotropic_conformal(kwargs.get("conformal", True),
                                                  kwargs.get("conformal_aniso", False),

@@ -194,8 +194,7 @@ def absorb_case(dx, psi, variants, beta, u_src=1.5, rad=2.0, rad_in=0.0, dur=0.0
     dA = 2 * np.pi * rr * ((rad - rad_in) / nr)
     exact = []
     for s in sels:
-        fb = f[s]
-        q = wvdp(fb[:, None], R[None, :], (u_src / R)[None, :], beta)
+        q = wvdp(k[s, None], R[None, :], (u_src / R)[None, :], beta)
         e = (np.abs(1 + q) ** 2 / R[None, :] ** 2 * dA[None, :]).sum(axis=1)
         exact.append(float(np.sum(S2[s] * e)))
     rows = []
