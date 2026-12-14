@@ -65,3 +65,20 @@ def test_vectorised_ism_equals_the_reference():
         if hasattr(tracer, "close"):
             tracer.close()
     assert n_events > 1000           # the comparison is not vacuous
+
+
+def test_all_first_order_only_extends_first_bounce():
+    scene = make_shoebox((8.0, 5.0, 3.0))
+    src, rcv = [1.3, 2.2, 1.4], [6.8, 3.1, 1.5]
+    air = air_attenuation_db_per_m()
+    for tracer in _tracers(scene):
+        full = extract_planes(scene, scene.n_tris)
+        first = compute_image_sources_reference(scene, *full, tracer, src, rcv, 1, air, 343.0)
+        assert len(first) == 6
+        for limit in (0, 3, 6):
+            small = extract_planes(scene, limit)
+            args = (scene, *small, tracer, src, rcv, 3, air, 343.0)
+            ref = compute_image_sources_reference(*args)
+            assert _same(compute_image_sources(*args), ref)
+            extended = compute_image_sources(*args, all_first_order=True)
+            assert _same(extended, first + [e for e in ref if e.order > 1])

@@ -10,7 +10,7 @@ import numpy as np
 
 from .air import air_energy_factor
 from .bands import N_BANDS
-from .geometry import Plane, SceneData
+from .geometry import Plane, SceneData, extract_planes
 
 _EPS = 1e-4
 
@@ -107,7 +107,8 @@ def compute_image_sources(scene: SceneData, planes: List[Plane],
                           speed_of_sound: float,
                           adm_table=None,
                           min_amp: float = 1e-5,
-                          spherical: bool = False) -> List[AcousticEvent]:
+                          spherical: bool = False,
+                          all_first_order: bool = False) -> List[AcousticEvent]:
     """Image sources validated up to `max_order`: every path is retraced from the receiver
     back to the source (finite patches, occlusions).
 
@@ -116,10 +117,17 @@ def compute_image_sources(scene: SceneData, planes: List[Plane],
     reflection points miss their patch by more than the cast tolerance. The rest go through
     the reference validation unchanged.
     spherical: point-source (spherical-wave) reflection coefficients, which matter for
-    grazing paths over absorbing planes such as an outdoor ground."""
+    grazing paths over absorbing planes such as an outdoor ground.
+    all_first_order: extend the largest patches from extract_planes to all patches for
+    one bounce only. Extra events carry their index in the full plane list."""
     src = np.asarray(src, dtype=np.float64)
     rcv = np.asarray(rcv, dtype=np.float64)
-    if max_order <= 0 or not planes:
+    if max_order <= 0:
+        return []
+    limit = len(planes)
+    if all_first_order and np.any(tri_plane < 0):
+        planes, tri_plane = extract_planes(scene, scene.n_tris)
+    if not planes:
         return []
     refl = scene.reflectance()
     normals = np.array([pl.normal for pl in planes], dtype=np.float64)
@@ -135,6 +143,14 @@ def compute_image_sources(scene: SceneData, planes: List[Plane],
     chains = np.zeros((1, 0, 3))
     rprods = np.ones((1, N_BANDS))
     for order in range(1, max_order + 1):
+        if order == 2 and n_pl > limit:
+            # Drop extra parents before expanding the frontier to keep the quadratic cost
+            # tied to the original limit. Surviving first-order IDs are in ascending order.
+            n_pl = limit
+            stop = np.searchsorted(seqs[:, 0], limit)
+            if not stop:
+                break
+            seqs, chains, rprods = seqs[:stop], chains[:stop], rprods[:stop]
         m = len(seqs)
         parent = np.repeat(np.arange(m), n_pl)
         pid = np.tile(np.arange(n_pl), m)
