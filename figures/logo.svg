@@ -1,14 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="2160" height="720" viewBox="0 0 2160 720" role="img" aria-labelledby="title">
   <title id="title">Auralis</title>
-  <defs>
-    <linearGradient id="background" x1="0%" y1="70%" x2="100%" y2="15%">
-      <stop offset="0" stop-color="#11181c"/>
-      <stop offset="0.55" stop-color="#102f33"/>
-      <stop offset="1" stop-color="#145759"/>
-    </linearGradient>
-  </defs>
-  <rect width="2160" height="720" fill="url(#background)"/>
+  <rect width="2160" height="720" fill="#0d1117"/>
   <g transform="translate(550 250)">
     <!-- Custom acoustic-wave A -->
     <path d="M 0,209 C 42,182 104,0 157,0 C 217,0 228,182 272,182 C 290,182 300,167 308,148"
