@@ -1,8 +1,7 @@
 <p align="center">
-  <img src="figures/logo.svg" alt="Auralis logo" width="112">
+  <img src="figures/logo.png" alt="Auralis" width="100%">
 </p>
 
-<h1 align="center">Auralis</h1>
 
 <p align="center">
   <a href="https://github.com/frenchmarcel/auralis/actions/workflows/tests.yml"><img src="https://github.com/frenchmarcel/auralis/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
