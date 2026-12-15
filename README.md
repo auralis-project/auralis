@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="figures/logo.png" alt="Auralis" width="100%">
+  <img src="figures/logo.svg" alt="Auralis" width="100%">
 </p>
 
 
