@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="720" viewBox="0 0 2160 720" role="img" aria-labelledby="title">
+  <title id="title">Auralis</title>
+  <defs>
+    <linearGradient id="background" x1="0%" y1="70%" x2="100%" y2="15%">
+      <stop offset="0" stop-color="#11181c"/>
+      <stop offset="0.55" stop-color="#102f33"/>
+      <stop offset="1" stop-color="#145759"/>
+    </linearGradient>
+  </defs>
+  <rect width="2160" height="720" fill="url(#background)"/>
+  <g transform="translate(550 250)">
+    <!-- Custom acoustic-wave A -->
+    <path d="M 0,209 C 42,182 104,0 157,0 C 217,0 228,182 272,182 C 290,182 300,167 308,148"
+          fill="none" stroke="#27adaf" stroke-width="29" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 114,107 H 215" fill="none" stroke="#27adaf" stroke-width="19" stroke-linecap="round"/>
+    <!-- Geometric, fully outlined lettering; no external font dependency -->
+    <g fill="none" stroke="#f3f5f5" stroke-width="29" stroke-linecap="butt" stroke-linejoin="round">
+      <!-- u -->
+      <path d="M 347,59 V 131 C 347,175 367,194 403,194 C 439,194 460,169 460,131 V 59 M 460,131 V 207"/>
+      <!-- r -->
+      <path d="M 523,207 V 59 M 523,115 C 536,76 564,62 594,73"/>
+      <!-- a -->
+      <ellipse cx="686" cy="134" rx="65" ry="61"/>
+      <path d="M 751,59 V 207"/>
+      <!-- l -->
+      <path d="M 818,0 V 207"/>
+      <!-- i -->
+      <path d="M 884,59 V 207"/>
+      <!-- s -->
+      <path d="M 1038,81 C 1019,66 992,61 974,72 C 949,86 953,110 984,122 L 1009,132 C 1042,145 1048,165 1030,184 C 1007,207 969,203 946,181"/>
+    </g>
+    <circle cx="884" cy="14" r="16" fill="#f3f5f5"/>
+  </g>
+</svg>
