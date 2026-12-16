@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://auralis.readthedocs.io/en/latest/">
     <img alt="Documentation"
-      src="https://img.shields.io/badge/Documentation-087779?style=for-the-badge">
+      src="https://img.shields.io/badge/Documentation-FFC837?style=for-the-badge">
   </a>
   <a href="https://auralis.readthedocs.io/en/latest/scripting/mcp.html">
     <img alt="MCP server"
