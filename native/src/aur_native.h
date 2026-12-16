@@ -107,6 +107,14 @@ AUR_API int32_t aur_trace3(const AurScene* scene,
                            float* out_dir4,
                            double* out_stats);
 
+
+/* aur_trace3 plus out_oct[n_bins][n_bands][18]: three direction sums followed by
+ * the fifteen fourth-order moments, weighted by energy in each octave. */
+#define AUR_OCT_STRIDE (3 + AUR_N_MOMENTS4)
+AUR_API int32_t aur_trace4(const AurScene* scene, const AurTraceParams* p,
+                           const AurRbs* rbs, float* out_hist, float* out_dir,
+                           float* out_dir4, double* out_stats, float* out_oct);
+
 /* Product of the per-band transmission of every surface crossed by the segment a->b.
  * out_trans[n_bands] in [0,1]; returns the crossing count.                 */
 AUR_API int32_t aur_segment_transmission(const AurScene* scene,
@@ -263,6 +271,7 @@ AUR_API int64_t aur_grid_pml_axis2(const int32_t* cells, const int32_t* nb, int6
  *   2.7  every other aur_grid_* function
  *   2.8  order mask value 2 (4th order up to the walls) in aur_fdtd_run4 / run5
  *   2.9  aur_trace3
+ *   2.10 aur_trace4
  * CUDA libraries (auralis-cuda, auralis-cuda-emu; no 2.4):
  *   2.5  aur_fdtd_run4m
  *   2.6  aur_fdtd_session4m_create, _run, _destroy
@@ -270,7 +279,8 @@ AUR_API int64_t aur_grid_pml_axis2(const int32_t* cells, const int32_t* nb, int6
  *   2.8  aur_fdtd_dense_empty(_m), aur_fdtd_slabs_create / _add, aur_fdtd_session6m_run
  *   2.9  order mask value 2 in every FDTD kernel
  *   2.10 aur_fdtd_slabs_map, aur_fdtd_slabs_bytes
- *   2.11 aur_trace3 */
+ *   2.11 aur_trace3
+ *   2.12 aur_trace4 */
 AUR_API const char* aur_version(void);
 
 #ifdef __cplusplus

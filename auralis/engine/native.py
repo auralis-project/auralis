@@ -171,6 +171,11 @@ def load_library(path: Optional[str] = None):
         lib.aur_trace3.argtypes = [ctypes.c_void_p, ctypes.POINTER(AurTraceParams),
                                    ctypes.POINTER(AurRbs), _c_float_p, _c_float_p,
                                    _c_float_p, _c_double_p]
+    if hasattr(lib, "aur_trace4"):
+        lib.aur_trace4.restype = ctypes.c_int32
+        lib.aur_trace4.argtypes = [ctypes.c_void_p, ctypes.POINTER(AurTraceParams),
+                                   ctypes.POINTER(AurRbs), _c_float_p, _c_float_p,
+                                   _c_float_p, _c_double_p, _c_float_p]
     lib.aur_segment_transmission.restype = ctypes.c_int32
     lib.aur_segment_transmission.argtypes = [ctypes.c_void_p,
                                              ctypes.c_float * 3, ctypes.c_float * 3,
@@ -299,19 +304,23 @@ class NativeEngine:
     def trace(self, src, rcv, n_rays, max_bounces, max_time, bin_dt, n_bins,
               speed_of_sound, air_db_per_m, spec_exclude_order=2,
               energy_cap=1e-6, seed=1234, n_threads=0, rcv_radius=0.3,
-              src_forward=None, dir_table=None, rbs=None, dirs4=None):
-        """Stochastic ray trace: (echogram (NB, n_bins), directional sums (n_bins, 3), stats).
-
-        rbs = (tri_l, tri_w) turns on reflection-based scattering (aur_trace2, ABI 2.2).
-        dirs4, an (n_bins, 15) float64 array, receives the energy-weighted degree-4 monomials
-        of the arrival directions, in the order of stochastic.MOMENT4_EXPONENTS (aur_trace3,
-        libauralis 2.9, CUDA 2.11). The other outputs do not depend on it."""
+              src_forward=None, dir_table=None, rbs=None, dirs4=None, octave_moments=None,
+              *, _band=None):
+        """Trace rays and return energy by band, direction sums and statistics."""
+        if _band is not None and (_band not in range(N_BANDS) or octave_moments is not None):
+            raise ValueError("Invalid single octave trace")
+        select = slice(None) if _band is None else slice(_band, _band + 1)
+        nb = N_BANDS if _band is None else 1
+        # The C ABI expects contiguous material rows with a stride of n_bands.
+        alpha = np.ascontiguousarray(self._alpha[:, select])
+        scat = np.ascontiguousarray(self._scat[:, select])
+        tau = np.ascontiguousarray(self._tau[:, select])
         p = AurTraceParams()
-        p.absorption = _fp(self._alpha)
-        p.scattering = _fp(self._scat)
-        p.transmission = _fp(self._tau)
+        p.absorption = _fp(alpha)
+        p.scattering = _fp(scat)
+        p.transmission = _fp(tau)
         p.n_mats = self.scene.n_mats
-        p.n_bands = N_BANDS
+        p.n_bands = nb
         p.src = (ctypes.c_float * 3)(*[float(x) for x in src])
         p.rcv = (ctypes.c_float * 3)(*[float(x) for x in rcv])
         p.rcv_radius = float(rcv_radius)
@@ -321,14 +330,14 @@ class NativeEngine:
         p.bin_dt = float(bin_dt)
         p.n_bins = int(n_bins)
         p.speed_of_sound = float(speed_of_sound)
-        air = np.ascontiguousarray(air_db_per_m, dtype=np.float32)
+        air = np.ascontiguousarray(air_db_per_m, dtype=np.float32)[select]
         p.air_db_per_m = _fp(air)
         p.spec_exclude_order = int(spec_exclude_order)
         p.energy_cap = float(energy_cap)
         p.seed = int(seed) & 0xFFFFFFFFFFFFFFFF
         p.n_threads = int(n_threads)
         if dir_table is not None and src_forward is not None:
-            dtab = np.ascontiguousarray(dir_table, dtype=np.float32)
+            dtab = np.ascontiguousarray(dir_table, dtype=np.float32)[select]
             self._dir_keepalive = dtab          # ctypes does not keep the array alive
             p.dir_table = _fp(dtab)
             p.n_dir_samples = int(dtab.shape[1])
@@ -339,7 +348,7 @@ class NativeEngine:
             p.n_dir_samples = 0
             p.src_forward = (ctypes.c_float * 3)(0.0, 0.0, 0.0)
 
-        hist = np.zeros(N_BANDS * n_bins, dtype=np.float32)
+        hist = np.zeros(nb * n_bins, dtype=np.float32)
         dirs = np.zeros(n_bins * 3, dtype=np.float32)
         stats = np.zeros(4, dtype=np.float64)
         r = None
@@ -349,9 +358,17 @@ class NativeEngine:
                                    "ABI 2.2 (aur_trace2): rebuild native/ and the CUDA libs")
             tl = np.ascontiguousarray(rbs[0], dtype=np.float32)
             tw = np.ascontiguousarray(rbs[1], dtype=np.float32)
-            bands = np.ascontiguousarray(CENTERS, dtype=np.float32)
+            bands = np.ascontiguousarray(CENTERS, dtype=np.float32)[select]
             r = AurRbs(_fp(tl), _fp(tw), _fp(bands))
         d4 = None
+        if octave_moments is not None:
+            if dirs4 is None or octave_moments.shape != (n_bins, N_BANDS, 18):
+                raise ValueError("octave_moments requires dirs4 and shape (n_bins, N_BANDS, 18)")
+            version = tuple(map(int, self.version.split()[-1].split(".")[:2]))
+            minimum = (2, 12) if "cuda" in self.version else (2, 10)
+            if version < minimum or not hasattr(self.lib, "aur_trace4"):
+                raise RuntimeError("Octave moments need aur_trace4 (CPU 2.10, CUDA 2.12). "
+                                   "Rebuild all native libraries.")
         if dirs4 is not None:
             if not self.has_moments:
                 raise RuntimeError("directional moments need the native library with aur_trace3 "
@@ -360,10 +377,14 @@ class NativeEngine:
             if dirs4.shape != (n_bins, 15):
                 raise ValueError("dirs4 must have shape (%d, 15)" % n_bins)
             d4 = np.zeros(n_bins * 15, dtype=np.float32)
-            ret = self.lib.aur_trace3(ctypes.c_void_p(self.handle), ctypes.byref(p),
-                                      ctypes.byref(r) if r is not None else None,
-                                      _fp(hist), _fp(dirs), _fp(d4),
-                                      stats.ctypes.data_as(_c_double_p))
+            args = (ctypes.c_void_p(self.handle), ctypes.byref(p),
+                    ctypes.byref(r) if r is not None else None,
+                    _fp(hist), _fp(dirs), _fp(d4), stats.ctypes.data_as(_c_double_p))
+            if octave_moments is None:
+                ret = self.lib.aur_trace3(*args)
+            else:
+                octbuf = np.zeros(octave_moments.shape, dtype=np.float32)
+                ret = self.lib.aur_trace4(*args, _fp(octbuf))
         elif rbs is None:
             ret = self.lib.aur_trace(ctypes.c_void_p(self.handle), ctypes.byref(p),
                                      _fp(hist), _fp(dirs),
@@ -377,7 +398,9 @@ class NativeEngine:
             raise RuntimeError("aur_trace ret=%d%s" % (ret, ": " + why if why else ""))
         if d4 is not None:
             dirs4 += d4.reshape(n_bins, 15)
-        return (hist.reshape(N_BANDS, n_bins).astype(np.float64),
+        if octave_moments is not None:
+            octave_moments += octbuf
+        return (hist.reshape(nb, n_bins).astype(np.float64),
                 dirs.reshape(n_bins, 3).astype(np.float64),
                 {"rays": stats[0], "mean_bounces": stats[1],
                  "escaped": stats[2], "deposits": stats[3]})

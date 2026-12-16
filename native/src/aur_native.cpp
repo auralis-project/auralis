@@ -4,7 +4,10 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <condition_variable>
 #include <cstring>
+#include <mutex>
+#include <system_error>
 #include <thread>
 #include <vector>
 #include <cstdio>
@@ -24,6 +27,77 @@ int default_threads() {
     unsigned h = std::thread::hardware_concurrency();
     return h ? static_cast<int>(h) : 1;
 }
+
+// Keep the workers for one FDTD run. Only the calling thread updates the walls,
+// injects the source, reads the receivers and rotates the pressure buffers.
+template<class Kernel>
+class CellWorkers {
+    Kernel& cells;
+    const int64_t count, chunk;
+    std::mutex lock;
+    std::condition_variable start, done;
+    std::vector<std::thread> workers;
+    int epoch = 0, pending = 0;
+    bool stop = false;
+
+    void work(int64_t first, int64_t last) {
+        int seen = 0;
+        std::unique_lock<std::mutex> guard(lock);
+        for (;;) {
+            start.wait(guard, [&] { return stop || seen != epoch; });
+            if (stop) return;
+            seen = epoch;
+            guard.unlock();
+            cells(first, last);
+            guard.lock();
+            if (--pending == 0) done.notify_one();
+        }
+    }
+
+    void finish() {
+        {
+            std::lock_guard<std::mutex> guard(lock);
+            stop = true;
+        }
+        start.notify_all();
+        for (auto& worker : workers) worker.join();
+        workers.clear();
+    }
+
+public:
+    CellWorkers(Kernel& kernel, int64_t n, int threads)
+        : cells(kernel), count(n), chunk((n + threads - 1) / threads) {
+        if (threads == 1 || n < 20000) return;
+        workers.reserve(threads - 1);
+        try {
+            for (int64_t a = chunk; a < n; a += chunk)
+                workers.emplace_back(&CellWorkers::work, this, a, std::min(n, a + chunk));
+        } catch (const std::system_error& error) {
+            finish();
+            std::fprintf(stderr, "[Auralis] WARNING: FDTD using one thread: %s\n", error.what());
+        }
+    }
+
+    ~CellWorkers() {
+        if (!workers.empty()) finish();
+    }
+
+    void step() {
+        if (workers.empty()) {
+            cells(0, count);
+            return;
+        }
+        {
+            std::lock_guard<std::mutex> guard(lock);
+            pending = static_cast<int>(workers.size());
+            ++epoch;
+        }
+        start.notify_all();
+        cells(0, chunk);
+        std::unique_lock<std::mutex> guard(lock);
+        done.wait(guard, [&] { return pending == 0; });
+    }
+};
 }  // namespace
 
 namespace {
@@ -405,11 +479,18 @@ static inline void add_moments4(double* m, double w, double x, double y, double 
     m[12] += w * xx * y * z;  m[13] += w * yy * x * z;  m[14] += w * zz * x * y;
 }
 
+static inline void add_octave(double* m, double w, double x, double y, double z) {
+    m[0] += w * x;
+    m[1] += w * y;
+    m[2] += w * z;
+    add_moments4(m + 3, w, x, y, z);
+}
+
 /* The tracer's structure follows the Vercidium Audio model (vercidium.com). */
 static int32_t trace_impl(const AurScene* scene, const AurTraceParams* p,
                           const AurRbs* rbs,
                           float* out_hist, float* out_dir, float* out_dir4,
-                          double* out_stats) {
+                          double* out_stats, float* out_oct = nullptr) {
     if (!scene || !p || !out_hist || !out_dir) return 1;
     if (rbs && (!rbs->tri_l || !rbs->tri_w || !rbs->band_hz)) return 3;
     if (p->n_bands <= 0 || p->n_bands > 16) return 2;
@@ -440,6 +521,8 @@ static int32_t trace_impl(const AurScene* scene, const AurTraceParams* p,
     std::vector<std::vector<double>> hists((size_t)n_threads),
                                      dirs((size_t)n_threads),
                                      dirs4((size_t)n_threads);
+    const size_t oct_size = out_oct ? (size_t)NBINS * NB * AUR_OCT_STRIDE : 0;
+    std::vector<std::vector<double>> octaves((size_t)n_threads);
     const bool want4 = (out_dir4 != nullptr);
     std::vector<double> t_bounces((size_t)n_threads, 0.0),
                         t_escaped((size_t)n_threads, 0.0),
@@ -458,6 +541,8 @@ static int32_t trace_impl(const AurScene* scene, const AurTraceParams* p,
     auto worker = [&](int tid, int32_t r0, int32_t r1) {
         auto& H = hists[tid]; H.assign((size_t)NB * NBINS, 0.0);
         auto& D = dirs[tid];  D.assign((size_t)NBINS * 3, 0.0);
+        auto& bands = octaves[tid];
+        if (out_oct) bands.assign(oct_size, 0.0);
         auto& D4 = dirs4[tid];
         if (want4) D4.assign((size_t)NBINS * AUR_N_MOMENTS4, 0.0);
         double bounces = 0.0, escaped = 0.0, deposits = 0.0;
@@ -530,6 +615,10 @@ static int32_t trace_impl(const AurScene* scene, const AurTraceParams* p,
                                         * det_w * inv_n;
                                     if (rbs) dep *= wsp[b];
                                     H[(size_t)b * NBINS + bin] += dep;
+                                    if (out_oct) {
+                                        size_t ix = ((size_t)bin * NB + b) * AUR_OCT_STRIDE;
+                                        add_octave(&bands[ix], dep, -d.x, -d.y, -d.z);
+                                    }
                                     wsum += dep;
                                 }
                                 /* DOA: flies along d, arrives from -d   */
@@ -609,6 +698,10 @@ static int32_t trace_impl(const AurScene* scene, const AurTraceParams* p,
                                     double dep = (double)Eref[b] * sv * geo
                                                * std::exp(-kair[b] * dR) * inv_n;
                                     H[(size_t)b * NBINS + bin] += dep;
+                                    if (out_oct) {
+                                        size_t ix = ((size_t)bin * NB + b) * AUR_OCT_STRIDE;
+                                        add_octave(&bands[ix], dep, -ur.x, -ur.y, -ur.z);
+                                    }
                                     wsum += dep;
                                 }
                                 /* DOA: from receiver toward the wall     */
@@ -676,6 +769,7 @@ static int32_t trace_impl(const AurScene* scene, const AurTraceParams* p,
     std::memset(out_hist, 0, sizeof(float) * (size_t)NB * NBINS);
     std::memset(out_dir,  0, sizeof(float) * (size_t)NBINS * 3);
     if (want4) std::memset(out_dir4, 0, sizeof(float) * (size_t)NBINS * AUR_N_MOMENTS4);
+    if (out_oct) std::fill_n(out_oct, oct_size, 0.f);
     double tb = 0, te = 0, td = 0;
     for (int t = 0; t < n_threads; ++t) {
         if (hists[t].empty()) continue;
@@ -684,6 +778,8 @@ static int32_t trace_impl(const AurScene* scene, const AurTraceParams* p,
         if (want4)
             for (size_t i = 0; i < (size_t)NBINS * AUR_N_MOMENTS4; ++i)
                 out_dir4[i] += (float)dirs4[t][i];
+        for (size_t i = 0; i < oct_size; ++i)
+            out_oct[i] += (float)octaves[t][i];
         tb += t_bounces[t]; te += t_escaped[t]; td += t_deposits[t];
     }
     if (out_stats) {
@@ -713,6 +809,13 @@ AUR_API int32_t aur_trace3(const AurScene* scene, const AurTraceParams* p,
     return trace_impl(scene, p, rbs, out_hist, out_dir, out_dir4, out_stats);
 }
 
+AUR_API int32_t aur_trace4(const AurScene* scene, const AurTraceParams* p,
+                           const AurRbs* rbs, float* out_hist, float* out_dir,
+                           float* out_dir4, double* out_stats, float* out_oct) {
+    if (!out_dir4 || !out_oct) return 1;
+    return trace_impl(scene, p, rbs, out_hist, out_dir, out_dir4, out_stats, out_oct);
+}
+
 
 
 /* FDTD progress: the step being computed, for a host poller */
@@ -738,7 +841,6 @@ AUR_API int32_t aur_fdtd_run(const int32_t* nb,
     int nt = n_threads > 0 ? n_threads
              : default_threads();
     nt = std::min<int>(nt, 64);
-    int64_t chunk = (n_air + nt - 1) / nt;
 
     auto cell_range = [&](int64_t a, int64_t b) {
         for (int64_t i = a; i < b; ++i) {
@@ -749,20 +851,11 @@ AUR_API int32_t aur_fdtd_run(const int32_t* nb,
         }
     };
 
+    CellWorkers<decltype(cell_range)> workers(cell_range, n_air, nt);
     for (int32_t it = 0; it < n_steps; ++it) {
 
         if (g_fdtd_progress) *g_fdtd_progress = it;
-        if (nt == 1 || n_air < 20000) {
-            cell_range(0, n_air);
-        } else {
-            std::vector<std::thread> pool;
-            for (int t = 0; t < nt; ++t) {
-                int64_t a = t * chunk, b = std::min(n_air, a + chunk);
-                if (a >= b) break;
-                pool.emplace_back(cell_range, a, b);
-            }
-            for (auto& th : pool) th.join();
-        }
+        workers.step();
         p2[n_air] = 0.f;
         if (it < n_pulse) {
             for (int32_t k = 0; k < n_src; ++k)
@@ -813,7 +906,6 @@ AUR_API int32_t aur_fdtd_run2(const int32_t* nb,
     int nt = n_threads > 0 ? n_threads
              : default_threads();
     nt = std::min<int>(nt, 64);
-    int64_t chunk = (n_air + nt - 1) / nt;
 
     auto cell_range = [&](int64_t a, int64_t b) {
         for (int64_t i = a; i < b; ++i) {
@@ -825,6 +917,7 @@ AUR_API int32_t aur_fdtd_run2(const int32_t* nb,
         }
     };
 
+    CellWorkers<decltype(cell_range)> workers(cell_range, n_air, nt);
     for (int32_t it = 0; it < n_steps; ++it) {
 
         if (g_fdtd_progress) *g_fdtd_progress = it;
@@ -843,17 +936,7 @@ AUR_API int32_t aur_fdtd_run2(const int32_t* nb,
                       - (r_c1[f] * psiR[2 * f]
                          + r_c2[f] * psiR[2 * f + 1]);
             }
-        if (nt == 1 || n_air < 20000) {
-            cell_range(0, n_air);
-        } else {
-            std::vector<std::thread> pool;
-            for (int t = 0; t < nt; ++t) {
-                int64_t a = t * chunk, b = std::min(n_air, a + chunk);
-                if (a >= b) break;
-                pool.emplace_back(cell_range, a, b);
-            }
-            for (auto& th : pool) th.join();
-        }
+        workers.step();
         p2[n_air] = 0.f;
         if (it < n_pulse) {
             for (int32_t k = 0; k < n_src; ++k)
@@ -952,11 +1035,10 @@ static int32_t fdtd_run4_impl(const int32_t* nb, const int32_t* nb2,
     int nt = n_threads > 0 ? n_threads
              : default_threads();
     nt = std::min<int>(nt, 64);
-    int64_t chunk = (n_air + nt - 1) / nt;
     const bool have_f = (n_faces > 0 && f_cell && c_drv);
     const bool have_d = (have_f || (have_r4 && c_drv));
 
-    auto cell_range = [&](int64_t a, int64_t b) {
+    auto cell_range = [=, &p0, &p1, &p2, &D](int64_t a, int64_t b) {
         for (int64_t i = a; i < b; ++i) {
             const uint8_t m4 = mask4[i];
             if (m4) {
@@ -999,6 +1081,7 @@ static int32_t fdtd_run4_impl(const int32_t* nb, const int32_t* nb2,
                 else flt_every = 0; } }
     std::vector<float> flt_q;
     if (flt_every > 0) flt_q.assign((size_t)n_air + 1, 0.f);
+    CellWorkers<decltype(cell_range)> workers(cell_range, n_air, nt);
     for (int32_t it = 0; it < n_steps; ++it) {
         if (g_fdtd_progress) *g_fdtd_progress = it;
         if (have_d)
@@ -1018,17 +1101,7 @@ static int32_t fdtd_run4_impl(const int32_t* nb, const int32_t* nb2,
                       - (r_c1[f] * psiR[2 * f]
                          + r_c2[f] * psiR[2 * f + 1]);
             }
-        if (nt == 1 || n_air < 20000) {
-            cell_range(0, n_air);
-        } else {
-            std::vector<std::thread> pool;
-            for (int t = 0; t < nt; ++t) {
-                int64_t a = t * chunk, b = std::min(n_air, a + chunk);
-                if (a >= b) break;
-                pool.emplace_back(cell_range, a, b);
-            }
-            for (auto& th : pool) th.join();
-        }
+        workers.step();
         /* conformal tangential apertures, CSR by cell: p2[i] += sum_k l_k (p1[nb] - p1[i]) */
         for (int64_t r = 0; r < n_lrows; ++r) {
             const int64_t i = l_rows[r];
@@ -1232,6 +1305,6 @@ AUR_API const char* aur_last_gpu_error(void) { return ""; }
 
 AUR_API int32_t aur_dev_ok(void* handle) { return handle ? 1 : 0; }
 
-AUR_API const char* aur_version(void) { return "auralis-native 2.9.0"; }
+AUR_API const char* aur_version(void) { return "auralis-native 2.10.0"; }
 
 } /* extern "C" */
