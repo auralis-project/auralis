@@ -2,6 +2,7 @@
 
 import json
 from itertools import product
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
@@ -9,6 +10,7 @@ import pytest
 from benchmarks.bras.rooms import room_wall_scores as scores
 from auralis.engine import fdtd
 from auralis.engine import wall_fit as wall
+from auralis.engine.wave import walls
 
 
 @pytest.mark.parametrize("bands", [False, True])
@@ -194,6 +196,8 @@ def test_resonance_rejects_invalid_bands_and_unsafe_drive(monkeypatch):
         wall.resonant_fit(alpha, centers[::-1], 1000, dt, fdtd._LAMBDA4, base)
     with pytest.raises(ValueError, match="Nyquist"):
         wall.resonant_fit(alpha, centers, 1000, .001, fdtd._LAMBDA4, base)
-    monkeypatch.setattr(fdtd, "_nyquist_drive", lambda *args: 4.)
+    drive = Mock(return_value=4.0)
+    monkeypatch.setattr(walls, "_nyquist_drive", drive)
     model, peaks = wall.resonant_fit(alpha, centers, 1000, dt, fdtd._LAMBDA4, base)
+    drive.assert_called()
     assert model is base and not peaks

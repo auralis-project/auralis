@@ -280,12 +280,14 @@ def test_motion_stereo_traverse():
     cfg = BakeConfig(fs=FS, n_rays=800, seed=7, max_time=0.1,
                      normalize=False, output_layout="stereo")
     out, _ = render_moving(sc, msrc, rcv, dry, MotionConfig(base=cfg))
-    q = len(out) // 4
+    # Measure the moving source before the reverb tail.
+    active = out[:len(dry)]
+    q = len(active) // 4
 
     def dom(seg):
         return 10 * np.log10(float((seg[:, 1] ** 2).sum())
                              / max(float((seg[:, 0] ** 2).sum()), 1e-30))
-    d0, d1 = dom(out[:q]), dom(out[-q:])
+    d0, d1 = dom(active[:q]), dom(active[-q:])
     assert d0 < 0.0 < d1 and (d1 - d0) > 1.5
 
 
