@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from collections import OrderedDict
 from dataclasses import dataclass
 from typing import List
 
@@ -68,6 +69,34 @@ def _mirror(point, plane: Plane):
 
 
 _PATCH_TOL = 1e-2   # m: > 5e-3 (cast tolerance in _validate_path) + float32 error
+_LAST_LEG_THRESHOLD = 65536
+_CONE_THRESHOLD = 1_000_000
+_MIRROR_THRESHOLD = 8192
+
+
+class MirrorCache:
+    """Keep up to 32 MiB of endpoint visibility masks for one immutable plane list."""
+
+    def __init__(self):
+        self.masks = OrderedDict()
+        self.planes = None
+
+    def neighbours(self, planes, endpoint, normals, ds, patches, bounds):
+        """Reuse only geometry. Filtering by material or air loss happens per pair."""
+        if self.planes is not planes:
+            self.masks.clear()
+            self.planes = planes
+        key = endpoint.tobytes()
+        if key in self.masks:
+            self.masks.move_to_end(key)
+            return self.masks[key]
+        mask = _neighbours(endpoint, normals, ds, patches, bounds)
+        capacity = (32 * 1024**2) // mask.nbytes
+        if capacity:
+            while len(self.masks) >= capacity:
+                self.masks.popitem(last=False)
+            self.masks[key] = mask
+        return mask
 
 
 class _PatchTable:
@@ -75,23 +104,26 @@ class _PatchTable:
     below the distance between a point and a patch (cheap, vectorised)."""
 
     def __init__(self, scene, planes):
-        tv = scene.tri_verts.astype(np.float64)
-        self.per_plane = []
-        for pl in planes:
-            v = tv[pl.tris]                                    # (t, 3, 3)
+        # Keep each patch contiguous so many small reflectors share the same vector ops.
+        groups = [pl.tris for pl in planes]
+        self.offsets = np.cumsum([0] + [len(ids) for ids in groups])
+        indices = np.concatenate(groups) if groups else np.empty(0, dtype=np.intp)
+        self.vertices = scene.tri_verts[indices].astype(np.float64, copy=False)
+        self.edges = np.empty_like(self.vertices)
+        for start in range(0, len(indices), 65536):
+            v = self.vertices[start:start + 65536]
             n = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0])
             n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-300)
-            en = []
             for i in range(3):
                 e = v[:, (i + 1) % 3] - v[:, i]
                 m = np.cross(n, e)                             # in-plane, inward
                 m /= np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-300)
-                en.append(m)
-            self.per_plane.append((v, np.stack(en, axis=1)))   # (t,3,3), (t,3,3)
+                self.edges[start:start + len(v), i] = m
 
     def far_from(self, pid, pts, tol):
         """True where every triangle of patch `pid` is farther than tol."""
-        v, en = self.per_plane[pid]
+        start, stop = self.offsets[pid], self.offsets[pid + 1]
+        v, en = self.vertices[start:stop], self.edges[start:stop]
         out = np.empty(len(pts), dtype=bool)
         step = max(1, int(2_000_000 // (9 * len(v))))
         for a in range(0, len(pts), step):
@@ -108,22 +140,14 @@ def compute_image_sources(scene: SceneData, planes: List[Plane],
                           adm_table=None,
                           min_amp: float = 1e-5,
                           spherical: bool = False,
-                          all_first_order: bool = False) -> List[AcousticEvent]:
-    """Image sources validated up to `max_order`: every path is retraced from the receiver
-    back to the source (finite patches, occlusions).
-
-    Returns the same events, in the same order, as compute_image_sources_reference.
-    Candidates are enumerated in numpy, and a conservative pre-filter drops those whose
-    reflection points miss their patch by more than the cast tolerance. The rest go through
-    the reference validation unchanged.
-    spherical: point-source (spherical-wave) reflection coefficients, which matter for
-    grazing paths over absorbing planes such as an outdoor ground.
-    all_first_order: extend the largest patches from extract_planes to all patches for
-    one bounce only. Extra events carry their index in the full plane list."""
+                          all_first_order: bool = False,
+                          mirror_cache=None) -> List[AcousticEvent]:
+    """Check paths up to max_order and keep the same event order as the reference search."""
     src = np.asarray(src, dtype=np.float64)
     rcv = np.asarray(rcv, dtype=np.float64)
     if max_order <= 0:
         return []
+    original = planes
     limit = len(planes)
     if all_first_order and np.any(tri_plane < 0):
         planes, tri_plane = extract_planes(scene, scene.n_tris)
@@ -134,6 +158,13 @@ def compute_image_sources(scene: SceneData, planes: List[Plane],
     ds = np.array([pl.d for pl in planes], dtype=np.float64)
     mats = np.array([pl.material for pl in planes], dtype=np.int64)
     patches = _PatchTable(scene, planes)
+
+    def neighbours(endpoint, bounds):
+        if mirror_cache is None:
+            return _neighbours(endpoint, normals[:limit], ds[:limit], patches, bounds)
+        return mirror_cache.neighbours(original, endpoint, normals[:limit], ds[:limit],
+                                       patches, bounds)
+
     n_pl = len(planes)
     k_air = (np.log(10.0) / 10.0) * np.asarray(air_db_per_m, dtype=np.float64)
     events: List[AcousticEvent] = []
@@ -152,8 +183,35 @@ def compute_image_sources(scene: SceneData, planes: List[Plane],
                 break
             seqs, chains, rprods = seqs[:stop], chains[:stop], rprods[:stop]
         m = len(seqs)
-        parent = np.repeat(np.arange(m), n_pl)
-        pid = np.tile(np.arange(n_pl), m)
+        cones = max_order == 3 and n_pl ** 3 >= _CONE_THRESHOLD
+        if max_order == order == 2 and m * n_pl > _MIRROR_THRESHOLD:
+            left = _mirror_bounds(src, normals[:n_pl], ds[:n_pl], patches)
+            right = _mirror_bounds(rcv, normals[:n_pl], ds[:n_pl], patches)
+            first = seqs[:, 0]
+            parent, pid = _mirror_pairs(left, right, first, np.arange(n_pl),
+                                        left[0][first], right[0])
+        elif cones and order == 2:
+            # A descendant can move the hit anywhere on the second patch. Bound
+            # the entire patch through the first mirror, never just its centre.
+            left = _mirror_bounds(src, normals[:n_pl], ds[:n_pl], patches)
+            visible = neighbours(src, left)
+            parent, pid = np.nonzero(visible[seqs[:, 0]])
+        elif cones and order == 3:
+            right = _mirror_bounds(rcv, normals[:n_pl], ds[:n_pl], patches)
+            visible = neighbours(rcv, right)
+            if m * n_pl > _MIRROR_THRESHOLD:
+                parent, pid = _third_leg(seqs, chains, normals[:n_pl], ds[:n_pl], visible,
+                                         left, right)
+            else:
+                parent, pid = _last_leg(chains[:, -1], rcv, normals[:n_pl], ds[:n_pl], patches,
+                                        visible, seqs[:, -1])
+        elif order == max_order and order > 1 and m * n_pl > _LAST_LEG_THRESHOLD:
+            # Only the last bounce may depend on the receiver. A missed intermediate
+            # patch can still have a valid descendant after another reflection.
+            parent, pid = _last_leg(chains[:, -1], rcv, normals[:n_pl], ds[:n_pl], patches)
+        else:
+            parent = np.repeat(np.arange(m), n_pl)
+            pid = np.tile(np.arange(n_pl), m)
         last = chains[parent, -1] if order > 1 else np.broadcast_to(src, (len(pid), 3))
         keep = np.ones(len(pid), dtype=bool)
         if order > 1:
@@ -188,6 +246,150 @@ def compute_image_sources(scene: SceneData, planes: List[Plane],
     return events
 
 
+def _intercepts(point, images, normals, offsets):
+    """Return candidate plane intercepts, finite parameters and invalid segments."""
+    d = images - point
+    dist = np.linalg.norm(d, axis=1)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        d = d / dist[:, None]
+        denom = np.einsum("ij,ij->i", normals, d)
+        t = (offsets - np.einsum("ij,ij->i", normals, point)) / denom
+    finite = np.isfinite(t)
+    bad = finite & ((t < _EPS - 1e-9) | (t > dist - _EPS + 1e-9))
+    return point + d * np.where(finite, t, 0.0)[:, None], finite, bad
+
+
+def _mirror_bounds(endpoint, normals, ds, patches):
+    """Return reflected points and five inward half-spaces per finite mirror."""
+    size = len(ds)
+    offsets = patches.offsets[:size] * 3
+    vertices = patches.vertices[:patches.offsets[size]].reshape(-1, 3)
+    signed = normals @ endpoint - ds
+    depth = abs(signed)
+    forward = normals * np.where(signed < 0, -1., 1.)[:, None]
+    images = endpoint - 2 * signed[:, None] * normals
+    axis = np.eye(3)[np.argmin(abs(normals), axis=1)]
+    u = np.cross(normals, axis)
+    u /= np.linalg.norm(u, axis=1)[:, None]
+    directions = [forward]
+    # The validated hit is within 5 mm of the triangle. Expand both endpoints
+    # of each segment to allow for casting and nearly coplanar patch triangles.
+    pad = 2 * _PATCH_TOL
+    counts = np.diff(patches.offsets[:size + 1]) * 3
+    relative = vertices - np.repeat(images, counts, axis=0)
+    for tangent in (u, np.cross(normals, u)):
+        repeated = np.repeat(tangent, counts, axis=0)
+        coords = np.einsum("ij,ij->i", relative, repeated)
+        for sign in (-1, 1):
+            bound = np.maximum.reduceat(sign * coords, offsets) + pad
+            directions.append(forward * bound[:, None] - sign * tangent * depth[:, None])
+    thresholds = []
+    for i, direction in enumerate(directions):
+        threshold = np.einsum("ij,ij->i", direction, images)
+        if i == 0:
+            threshold += depth
+        threshold -= pad * np.linalg.norm(direction, axis=1)
+        threshold[depth < 1e-7] = -np.inf
+        thresholds.append(threshold)
+    return images, directions, thresholds
+
+
+def _neighbours(endpoint, normals, ds, patches, bounds=None):
+    """Bound possible next patches seen through each finite mirror from an endpoint."""
+    size = len(ds)
+    offsets = patches.offsets[:size] * 3
+    vertices = patches.vertices[:patches.offsets[size]].reshape(-1, 3)
+    _, directions, thresholds = bounds or _mirror_bounds(endpoint, normals, ds, patches)
+    visible = np.ones((size, size), dtype=bool)
+    for direction, threshold in zip(directions, thresholds):
+        for a in range(0, size, 64):
+            block = slice(a, a + 64)
+            support = direction[block] @ vertices.T
+            maxima = np.maximum.reduceat(support, offsets, axis=1)
+            visible[block] &= maxima >= threshold[block, None]
+    np.fill_diagonal(visible, False)
+    return visible
+
+
+def _mirror_pairs(left, right, first, last, sources, receivers):
+    """Return indices of image pairs inside both endpoint cones in row-major order."""
+    # Test the dense product in small blocks, then test only survivors in reverse.
+    rows, cols = [], []
+    for start in range(0, len(first), 64):
+        ids = first[start:start + 64]
+        keep = np.ones((len(ids), len(last)), dtype=bool)
+        for d, t in zip(left[1], left[2]):
+            keep &= (d[ids] @ receivers.T) >= t[ids, None]
+        i, j = np.nonzero(keep)
+        if len(i):
+            rows.append(i + start)
+            cols.append(j)
+    if not rows:
+        return np.empty(0, dtype=np.intp), np.empty(0, dtype=np.intp)
+    i, j = np.concatenate(rows), np.concatenate(cols)
+    ids, points = last[j], sources[i]
+    keep = np.ones(len(i), dtype=bool)
+    for d, t in zip(right[1], right[2]):
+        keep &= np.einsum("ij,ij->i", d[ids], points) >= t[ids]
+    return i[keep], j[keep]
+
+
+def _third_leg(seqs, chains, normals, ds, visible, left, right):
+    """Unfold both image sets through the middle mirror and intersect their cones."""
+    indices = np.argsort(seqs[:, 1], kind="stable")
+    cuts = np.searchsorted(seqs[indices, 1], np.arange(1, len(normals)))
+    keys = []
+    for mid, parents in enumerate(np.split(indices, cuts)):
+        last = np.flatnonzero(visible[:, mid])
+        if not len(parents) or not len(last):
+            continue
+        n = normals[mid]
+        images = right[0][last]
+        receivers = images - 2 * (images @ n - ds[mid])[:, None] * n
+        i, j = _mirror_pairs(left, right, seqs[parents, 0], last,
+                             chains[parents, -1], receivers)
+        keys.append(parents[i] * len(normals) + last[j])
+    if not keys:
+        return np.empty(0, dtype=np.intp), np.empty(0, dtype=np.intp)
+    return np.divmod(np.sort(np.concatenate(keys)), len(normals))
+
+
+def _last_leg(last, rcv, normals, ds, patches, visible=None, middle=None):
+    """Cull final images one plane at a time and restore breadth-first candidate order."""
+    keys = []
+    if visible is not None:
+        indices = np.argsort(middle, kind="stable")
+        cuts = np.searchsorted(middle[indices], np.arange(1, len(normals)))
+        groups = np.split(indices, cuts)
+    for pid, normal in enumerate(normals):
+        if visible is None:
+            parents = None
+        else:
+            ids = np.flatnonzero(visible[pid])
+            if not len(ids):
+                continue
+            parents = np.concatenate([groups[j] for j in ids])
+        for start in range(0, len(last) if parents is None else len(parents), 65536):
+            batch = slice(start, start + 65536)
+            rows = last[batch] if parents is None else last[parents[batch]]
+            n = np.broadcast_to(normal, rows.shape)
+            dist = np.einsum("ij,ij->i", n, rows) - ds[pid]
+            images = rows - 2.0 * dist[:, None] * n
+            point = np.broadcast_to(rcv, rows.shape)
+            p, finite, bad = _intercepts(point, images, n, ds[pid])
+            # Parallel and coincident rays still need the scalar validation.
+            sel = np.flatnonzero(finite & ~bad)
+            if len(sel):
+                bad[sel] = patches.far_from(pid, p[sel], _PATCH_TOL)
+            keep = np.flatnonzero(~bad)
+            if len(keep):
+                index = start + keep
+                keys.append((index if parents is None else parents[index]) * len(normals) + pid)
+    if not keys:
+        return np.empty(0, dtype=np.intp), np.empty(0, dtype=np.intp)
+    return np.divmod(np.sort(np.concatenate(keys)), len(normals))
+
+
 def _prefilter(seqs, chains, rprods, rcv, normals, ds, patches, k_air, min_amp):
     """Candidates the reference validation might accept (never drops a valid one)."""
     m, order = seqs.shape
@@ -203,15 +405,7 @@ def _prefilter(seqs, chains, rprods, rcv, normals, ds, patches, k_air, min_amp):
         if len(idx) == 0:
             break
         q = seqs[idx, k]
-        d = chains[idx, k] - point[idx]
-        dist = np.linalg.norm(d, axis=1)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            d = d / dist[:, None]
-            denom = np.einsum("ij,ij->i", normals[q], d)
-            t = (ds[q] - np.einsum("ij,ij->i", normals[q], point[idx])) / denom
-        finite = np.isfinite(t)
-        bad = finite & ((t < _EPS - 1e-9) | (t > dist - _EPS + 1e-9))
-        p = point[idx] + d * np.where(finite, t, 0.0)[:, None]
+        p, finite, bad = _intercepts(point[idx], chains[idx, k], normals[q], ds[q])
         far = np.zeros(len(idx), dtype=bool)
         for pid in np.unique(q[finite & ~bad]):
             sel = np.flatnonzero((q == pid) & finite & ~bad)
