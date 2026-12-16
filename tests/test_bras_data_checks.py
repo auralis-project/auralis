@@ -338,24 +338,31 @@ def test_dodeca_source_lvl():
 
 
 def test_cr2_8k_comparability():
-    """11.3 kHz low-pass on the CR2 measurement: C50(8k) drops >1.5 dB
-    and Ts(8k) rises >10 ms, the raw 8k octave is not comparable."""
+    """Check the 11.3 kHz low-pass on both the synthesis band and the CR2 dodecahedron octave."""
     p = os.environ.get("BRAS_CR2_WAV")
     if not p:
         return _skip("test_cr2_8k_comparability", "BRAS_CR2_WAV")
     x, fs = _read_wav(p)
-    m0 = rm.band_metrics(x, fs)
     nt = 1201
     n = np.arange(nt) - nt // 2
     fc = 11314.0 / (fs / 2)
     h = fc * np.sinc(fc * n) * np.kaiser(nt, 8.0)
     xl = np.convolve(x, h, mode="same")
-    m1 = rm.band_metrics(xl, fs)
-    print("test_cr2_8k_comparability: C50 %.2f->%.2f dB; "
-          "Ts %.1f->%.1f ms"
-          % (m0["C50"][6], m1["C50"][6], m0["Ts"][6], m1["Ts"][6]))
-    assert m0["C50"][6] - m1["C50"][6] > 1.5
-    assert m1["Ts"][6] - m0["Ts"][6] > 10.0
+
+    # The synthesis band includes the energy above the top octave up to Nyquist.
+    wide = [rm.metrics_from_bands(z, fs, rm.band_split(z, fs)) for z in (x, xl)]
+    octave = [rm.band_metrics(z, fs) for z in (x, xl)]
+
+    def changes(pair):
+        raw, filtered = pair
+        return raw["C50"][6]-filtered["C50"][6], filtered["Ts"][6]-raw["Ts"][6]
+
+    drop, rise = changes(wide)
+    c50, ts = changes(octave)
+    print(f"8 kHz synthesis changes {drop:.2f} dB and {rise:.1f} ms, "
+          f"octave changes {c50:.2f} dB and {ts:.1f} ms")
+    assert drop > 1.5 and rise > 10.0
+    assert abs(c50) < 1.5 and abs(ts) < 10.0
 
 
 if __name__ == "__main__":
