@@ -71,7 +71,8 @@ def event_fir_pair(band_amps, direction, right, fs, speed_of_sound,
             r0 = min(24, n_taps // 8)
             hh[:r0] *= 0.5 * (1.0 - np.cos(np.linspace(0, np.pi, r0)))
             r1 = min(48, n_taps // 6)
-            hh[-r1:] *= 0.5 * (1.0 + np.cos(np.linspace(0, np.pi, r1)))
+            if r1:
+                hh[-r1:] *= 0.5 * (1.0 + np.cos(np.linspace(0, np.pi, r1)))
             firs.append(hh)
         return firs[0], firs[1], dl, dr
     cosL = float(np.dot(direction, -right))
@@ -96,19 +97,22 @@ _PAD = 8          # samples of fractional-shift ringing kept on each side
 NOISE_NORM_BINS = 41   # bins over which a tail's noise energy is smoothed before the match
 
 
-def place_fir(buf, fir, pos_samples: float):
-    """Add `fir` into `buf` at a fractional position, clipped to the buffer.
-
-    The fraction is an exact band-limited delay (phase ramp): a two-tap linear
-    interpolation would low-pass the events, up to -7.7 dB at 16 kHz for half
-    a sample at 44.1 kHz. Integer positions are unchanged."""
+def place_fir(buf, fir, pos_samples: float, phases=None):
+    """Add the FIR at a fractional sample position and clip it to the buffer."""
     i0 = int(np.floor(pos_samples))
     frac = pos_samples - i0
     if frac > 1e-9:
+        # A phase ramp keeps the high frequencies that linear interpolation would lose.
         n = len(fir)
         nfft = 1 << int(np.ceil(np.log2(n + 4 * _PAD)))
         F = np.fft.rfft(fir, nfft)
-        F *= np.exp(-2j * np.pi * np.fft.rfftfreq(nfft) * frac)
+        key = (nfft, frac)
+        ramp = None if phases is None else phases.get(key)
+        if ramp is None:
+            ramp = np.exp(-2j * np.pi * np.fft.rfftfreq(nfft) * frac)
+            if phases is not None:
+                phases[key] = ramp
+        F *= ramp
         sh = np.fft.irfft(F, nfft)
         fir = np.concatenate([sh[-_PAD:], sh[:n + _PAD]])
         i0 -= _PAD

@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 import numpy as np
 
 from .bands import CENTERS
@@ -135,21 +137,19 @@ def binaural_coherence(coef, basis, rho_iso, hrtf_set=None, speed_of_sound: floa
     return rho
 
 
-_QUAD = None
-
-
-def _quadrature():
+@lru_cache(maxsize=3, typed=True)
+def _quadrature(scale=1):
     """Points and weights (sum 4 pi) exact for polynomials of degree <= 15 on the sphere."""
-    global _QUAD
-    if _QUAD is None:
-        z, wz = np.polynomial.legendre.leggauss(8)
-        ph = 2.0 * np.pi * np.arange(18) / 18
-        zz, pp = np.meshgrid(z, ph, indexing="ij")
-        rr = np.sqrt(1.0 - zz ** 2)
-        pts = np.stack([rr * np.cos(pp), rr * np.sin(pp), zz], axis=-1).reshape(-1, 3)
-        wts = (wz[:, None] * np.full(18, 2.0 * np.pi / 18)[None, :]).reshape(-1)
-        _QUAD = (pts, wts)
-    return _QUAD
+    if type(scale) is not int or scale not in (1, 2, 4):
+        raise ValueError("Angular quadrature scale must be 1, 2 or 4")
+    z, wz = np.polynomial.legendre.leggauss(8 * scale)
+    count = 18 * scale
+    ph = 2.0 * np.pi * np.arange(count) / count
+    zz, pp = np.meshgrid(z, ph, indexing="ij")
+    rr = np.sqrt(1.0 - zz ** 2)
+    pts = np.stack([rr * np.cos(pp), rr * np.sin(pp), zz], axis=-1).reshape(-1, 3)
+    wts = (wz[:, None] * np.full(count, 2.0 * np.pi / count)[None, :]).reshape(-1)
+    return pts, wts
 
 
 def ambisonic_covariance(coef, order: int = 2):

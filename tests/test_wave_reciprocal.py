@@ -98,8 +98,9 @@ def test_second_order_scheme_is_reciprocal_to_float_precision():
 
 
 @pytest.mark.parametrize("mode", [{}, dict(fdtd_conformal_aniso=True),
+                                  dict(fdtd_smooth_apertures=True),
                                   dict(fdtd_conformal=False)],
-                         ids=["default", "anisotropic", "staircase"])
+                         ids=["default", "anisotropic", "smooth", "staircase"])
 def test_fourth_order_scheme_stays_within_its_measured_reciprocity_error(mode):
     """Order 4 is not exactly reciprocal where order 2 and 4 cells meet: within 0.23 % (0.05 dB
     in third octaves) of the direct path with the anisotropic correction and the staircase. The

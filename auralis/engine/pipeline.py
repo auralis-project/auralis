@@ -19,12 +19,12 @@ from .diffraction import (compute_diffraction, compute_double_diffraction, edge_
 from .directivity import Directivity, as_directivity
 from .bands import CENTERS, LABELS, N_BANDS
 from .geometry import NumpyRaycaster, SceneData, extract_planes
-from .ir_synthesis import synthesize_binaural, synthesize_stereo
+from .ir_synthesis import EventFilters, synthesize_binaural, synthesize_stereo
 from .level import level_stats
 from .memory import WaveMemoryError
-from .ism import AcousticEvent, compute_direct, compute_image_sources
+from .ism import AcousticEvent, MirrorCache, compute_direct, compute_image_sources
 from .metrics import compute_metrics, events_to_hist
-from .stochastic import trace_python
+from .stochastic import bind_trace
 
 try:
     from . import native as _native
@@ -223,7 +223,21 @@ class BakeConfig:
     hrtf_smooth: bool = False
     hrtf_late_power: bool = False
     hrtf_spectral_coherence: bool = False
+    hrtf_covariance: bool = False
+    hrtf_covariance_mixed: bool = False
+    hrtf_perceptual_mixing: bool = False
+    hrtf_entropy: bool = False
+    hrtf_octave_moments: bool = False
     all_first_order: bool = False  # keep small reflectors for the first bounce
+    octave_scattering: bool = False  # trace n_rays per octave with separate bounce decisions
+    eyring_tail: bool = False  # replace the stochastic tail after mixing in a closed room
+    coupled_tail: Optional[dict] = None  # plane normal, offset_m and opening_m2
+    hrtf_frame_energy: bool = False
+    hrtf_sector_scale: int = 1
+    fdtd_smooth_apertures: bool = False  # directional apertures with eight volume sweeps
+    fdtd_signed_wall_fit: bool = False  # fit discrete passive poles to absorption tables
+    eyring_match: bool = False  # match the octave energy of traced rays over the fade
+    fdtd_resonant_wall_fit: bool = False  # allow one peak in a signed absorption fit
 
 
 @dataclass
@@ -507,6 +521,7 @@ class PairResources:
     def __init__(self):
         self.scene = self.mode = self.selected = None
         self.planes = {}
+        self.mirrors = MirrorCache()
 
     def select(self, scene, mode):
         if self.scene is not scene or self.mode != mode:
@@ -525,17 +540,14 @@ class PairResources:
             self.selected[1].close()
         self.scene = self.mode = self.selected = None
         self.planes.clear()
+        self.mirrors = MirrorCache()
 
 
 def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
          config: BakeConfig = None,
          progress: Optional[Callable[[float, str], Optional[bool]]] = None,
          low_band=None, resources=None) -> BakeResult:
-    """Simulate one source-receiver pair.
-
-    progress(frac, stage) is called as the bake runs; returning False cancels it with
-    KeyboardInterrupt. low_band, an entry of precompute_low_bands(), replaces the wave
-    solver run."""
+    """Simulate one source and receiver pair. Return False from progress to cancel."""
     cfg = config or BakeConfig()
     timings = {}
 
@@ -582,7 +594,8 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
                                         src, rcv, cfg.ism_order, air, c,
                                         adm_table=adm_table,
                                         spherical=sph,
-                                        all_first_order=cfg.all_first_order)
+                                        all_first_order=cfg.all_first_order,
+                                        mirror_cache=resources.mirrors if resources else None)
     n_edges = 0
     if cfg.diffraction:
         edges = list(scene_cached(scene, extract_edges, max_edges=cfg.max_edges))
@@ -634,12 +647,20 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
                   "only. Rebuild native/ and the CUDA libs." % engine.version)
         else:
             dirs4 = np.zeros((n_bins, 15), dtype=np.float64)
+    octaves = None
+    if cfg.hrtf_octave_moments:
+        if dirs4 is None or cfg.output_layout == "stereo" or not cfg.hrtf_path:
+            raise ValueError("hrtf_octave_moments requires binaural output, HRTF and moments")
+        if turb is not None and turb.shadow_floor:
+            raise ValueError("Shadow floor energy has no octave moments")
+        octaves = np.zeros((n_bins, N_BANDS, 18))
     stats = {"rays": 0.0, "mean_bounces": 0.0, "escaped": 0.0,
              "deposits": 0.0, "diff_edges": float(n_edges),
              "diff_events": float(sum(1 for ev in events
                                       if ev.kind == "diffracted"))}
 
     n_bounce = effective_max_bounces(scene, cfg, max_time, c)
+    trace = bind_trace(scene, engine if engine_name in ("native", "cuda") else None, cfg)
     if engine_name in ("native", "cuda"):
         chunks = (1 if engine_name == "cuda"
                   else int(np.clip(cfg.n_rays // 25_000, 1, 16)))
@@ -650,24 +671,27 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
             if nr <= 0:
                 break
             d4 = None if dirs4 is None else np.zeros_like(dirs4)
-            h, dd, st = engine.trace(
+            part = None if octaves is None else np.zeros_like(octaves)
+            h, dd, st = trace(
                 src, rcv, nr, n_bounce, max_time, cfg.bin_dt, n_bins,
                 c, air, spec_exclude_order=cfg.ism_order,
                 energy_cap=cfg.energy_cap, seed=cfg.seed + 7919 * i,
-                n_threads=cfg.n_threads, rcv_radius=cfg.rcv_radius,
+                rcv_radius=cfg.rcv_radius,
                 src_forward=(sfwd if dirv is not None else None),
                 dir_table=(dirv.table if dirv is not None else None),
-                rbs=rbs_dims, dirs4=d4)
+                rbs=rbs_dims, dirs4=d4, octave_moments=part)
             w = nr / cfg.n_rays
             hist += h * w
             dirs += dd * w
             if d4 is not None:
                 dirs4 += d4 * w
+            if part is not None:
+                octaves += part * w
             stats["mean_bounces"] += st["mean_bounces"] * w
             stats["escaped"] += st["escaped"]
             stats["deposits"] += st["deposits"]
             done += nr
-            stats["rays"] = float(done)
+            stats["rays"] = float(done * (N_BANDS if cfg.octave_scattering else 1))
             tick(0.10 + 0.60 * done / cfg.n_rays,
                  "trace %s %d / %d rays"
                  % (engine_name, done, cfg.n_rays))
@@ -676,14 +700,14 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
             tick(0.10 + 0.60 * done / total,
                  "trace Python %d / %d rays" % (done, total))
             return True
-        hist, dirs, stats = trace_python(
-            scene, src, rcv, cfg.n_rays, n_bounce, max_time,
+        hist, dirs, stats = trace(
+            src, rcv, cfg.n_rays, n_bounce, max_time,
             cfg.bin_dt, n_bins, c, air,
             spec_exclude_order=cfg.ism_order, energy_cap=cfg.energy_cap,
             seed=cfg.seed, progress=cb, rcv_radius=cfg.rcv_radius,
             src_forward=(sfwd if dirv is not None else None),
             dir_table=(dirv.table if dirv is not None else None),
-            rbs=rbs_dims, dirs4=dirs4)
+            rbs=rbs_dims, dirs4=dirs4, octave_moments=octaves)
     timings["trace_s"] = _time.time() - t0
     stats["max_bounces"] = float(n_bounce)
     stats.update(weather_stats)
@@ -707,6 +731,16 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
             raise RuntimeError("NaN/Inf in a %s event (order %s)"
                                % (getattr(_ev, "kind", "?"),
                                   getattr(_ev, "order", "?")))
+
+    # Normalize each octave before source and receiver gains change its energy.
+    octave_coef = None
+    if octaves is not None:
+        from .late_field import moment_coefficients
+        if not np.isfinite(octaves).all():
+            raise RuntimeError("NaN/Inf in octave moments")
+        octave_coef = np.stack([
+            moment_coefficients(hist[b:b + 1], octaves[:, b, :3], octaves[:, b, 3:])
+            for b in range(N_BANDS)])
 
     # Source gain and synthesis.
     g = 10.0 ** (source.gain_db / 20.0)
@@ -737,11 +771,30 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
     syn_seed = synthesis_seed(cfg, src, rcv)
     match = tail_match_mode(cfg)
     air_model = synthesis_air_model(cfg, c)
+    window = None
+    if type(cfg.hrtf_sector_scale) is not int or cfg.hrtf_sector_scale not in (1, 2, 4):
+        raise ValueError("hrtf_sector_scale must be 1, 2 or 4")
+    covariance = (cfg.hrtf_covariance or cfg.hrtf_covariance_mixed
+                  or cfg.hrtf_perceptual_mixing or cfg.hrtf_entropy or cfg.hrtf_octave_moments
+                  or cfg.hrtf_frame_energy or cfg.hrtf_sector_scale != 1)
+    if covariance:
+        if cfg.output_layout == "stereo" or not cfg.hrtf_path or late_coef is None:
+            raise ValueError("hrtf_covariance requires binaural output, measured HRTF and moments")
+        if cfg.hrtf_late_power or cfg.hrtf_spectral_coherence:
+            raise ValueError("hrtf_covariance already includes late power and coherence")
+        if cfg.hrtf_perceptual_mixing:
+            if cfg.hrtf_covariance_mixed:
+                raise ValueError("Choose one binaural mixing model")
+            from .diffuse import mixing_window
+            if is_open_scene(scene, tracer, src):
+                raise ValueError("Perceptual mixing needs a closed room")
+            window = mixing_window(scene, np.linalg.norm(src - rcv), c)
     if cfg.hrtf_smooth or cfg.hrtf_late_power or cfg.hrtf_spectral_coherence:
         if cfg.output_layout == "stereo" or not cfg.hrtf_path:
             print("[Auralis] WARNING: HRTF options require binaural audio and a measured head")
         elif cfg.hrtf_late_power and late_coef is None:
             print("[Auralis] WARNING: hrtf_late_power requires late directional moments")
+    filters = EventFilters() if int(cfg.ambisonic_order) > 0 else None
     if cfg.output_layout == "stereo":
         tick(0.72, "stereo loudspeaker synthesis")
         ir, info = synthesize_stereo(
@@ -749,7 +802,8 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
             forward=receiver.forward, up=receiver.up,
             seed=syn_seed,
             normalize=False, adm_table=adm_table,
-            base_deg=cfg.stereo_base_deg, match=match, air_model=air_model)
+            base_deg=cfg.stereo_base_deg, match=match, air_model=air_model,
+            _filters=filters)
     else:
         hset = None
         if cfg.hrtf_path:
@@ -769,7 +823,12 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
             normalize=False, adm_table=adm_table, hrtf_set=hset, match=match,
             air_model=air_model, late_coef=late_coef,
             hrtf_late_power=cfg.hrtf_late_power,
-            hrtf_spectral_coherence=cfg.hrtf_spectral_coherence)
+            hrtf_spectral_coherence=cfg.hrtf_spectral_coherence,
+            _filters=filters, hrtf_covariance=covariance, mixing_window=window,
+            hrtf_entropy=cfg.hrtf_entropy, octave_coef=octave_coef,
+            hrtf_frame_energy=cfg.hrtf_frame_energy,
+            hrtf_sector_scale=cfg.hrtf_sector_scale,
+            mixing_volume=_scene_volume_hint(scene) if cfg.hrtf_covariance_mixed else None)
     ambi = None
     omni_parts = None
     if int(cfg.ambisonic_order) > 0:
@@ -778,7 +837,8 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
                                     order=int(cfg.ambisonic_order),
                                     seed=syn_seed,
                                     adm_table=adm_table, match=match, air_model=air_model,
-                                    late_coef=late_coef)
+                                    late_coef=late_coef, _filters=filters)
+    del filters
     timings["synthesis_s"] = _time.time() - t0
     if not np.isfinite(ir).all():
         raise RuntimeError("NaN/Inf in the SYNTHESIS (events and "
@@ -832,7 +892,7 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
                               finfo, "conformal", False) else 0.0,
                           "fdtd_ears": 1.0 if ir_low.ndim == 2 else 0.0})
             stats["fdtd_engine"] = {"python": 0.0, "native": 1.0,
-                                    "gpu": 2.0}.get(finfo.engine, 0.0)
+                                    "gpu": 2., "dg": 3., "fem": 4.}.get(finfo.engine, 0.)
             timings["fdtd_s"] = _time.time() - t0
         else:
             vol = _scene_volume_hint(scene)
@@ -883,6 +943,9 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
                             boundary_absorber=cfg.fdtd_absorber,
                             conformal=bool(cfg.fdtd_conformal),
                             conformal_aniso=bool(cfg.fdtd_conformal_aniso),
+                            signed_wall_fit=cfg.fdtd_signed_wall_fit,
+                            resonant_wall_fit=cfg.fdtd_resonant_wall_fit,
+                            smooth_apertures=cfg.fdtd_smooth_apertures,
                             wall_frame=cfg.fdtd_wall_frame,
                             refine_openings=cfg.fdtd_refine_openings,
                             refine_max_cells=cfg.fdtd_refine_max_cells,
@@ -903,6 +966,9 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
                                 boundary_absorber=cfg.fdtd_absorber,
                                 conformal=bool(cfg.fdtd_conformal),
                                 conformal_aniso=bool(cfg.fdtd_conformal_aniso),
+                                signed_wall_fit=cfg.fdtd_signed_wall_fit,
+                                resonant_wall_fit=cfg.fdtd_resonant_wall_fit,
+                                smooth_apertures=cfg.fdtd_smooth_apertures,
                                 wall_frame=cfg.fdtd_wall_frame,
                                 refine_openings=cfg.fdtd_refine_openings,
                                 refine_max_cells=cfg.fdtd_refine_max_cells,
@@ -943,7 +1009,7 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
                                                        and np.asarray(ir_low).ndim
                                                        == 2) else 0.0})
                     stats["fdtd_engine"] = {"python": 0.0, "native": 1.0,
-                                            "gpu": 2.0}.get(finfo.engine, 0.0)
+                                            "gpu": 2., "dg": 3., "fem": 4.}.get(finfo.engine, 0.)
                 except ValueError as exc:
                     fc_fit = float(getattr(exc, "fc_fit", 0.0))
                     if (_attempt == 0 and float(cfg.fdtd_fcross) <= 0.0
@@ -1397,10 +1463,7 @@ def _ear_probes(rcv: ReceiverDef, cfg: BakeConfig, fc: float, c: float) -> list:
 def precompute_low_bands(scene: SceneData, source: SourceDef,
                          receivers: List[ReceiverDef],
                          config: BakeConfig = None) -> dict:
-    """Wave band of one source for all its receivers, on one grid.
-
-    Returns {receiver name: (ir_low, finfo, fc)} for bake(low_band=). A receiver whose
-    wave band failed has no key."""
+    """Compute wave responses by receiver name. Omit receivers that fail."""
     from .fdtd import run_low_band
     cfg = config or BakeConfig()
     if not cfg.fdtd or not receivers:
@@ -1427,6 +1490,9 @@ def precompute_low_bands(scene: SceneData, source: SourceDef,
                                     boundary_absorber=cfg.fdtd_absorber,
                                     conformal=bool(cfg.fdtd_conformal),
                                     conformal_aniso=bool(cfg.fdtd_conformal_aniso),
+                                    signed_wall_fit=cfg.fdtd_signed_wall_fit,
+                                    resonant_wall_fit=cfg.fdtd_resonant_wall_fit,
+                                    smooth_apertures=cfg.fdtd_smooth_apertures,
                                     wall_frame=cfg.fdtd_wall_frame,
                                     refine_openings=cfg.fdtd_refine_openings,
                                     refine_max_cells=cfg.fdtd_refine_max_cells,
@@ -1543,17 +1609,7 @@ def reciprocal_low_bands(scene: SceneData, sources: List[SourceDef],
                          receivers: List[ReceiverDef], config: BakeConfig = None,
                          domain_sources: Optional[List[SourceDef]] = None,
                          progress: Optional[Callable[[int, int], None]] = None) -> dict:
-    """Wave band of point sources by reciprocity: {source name: low dict of
-    precompute_low_bands}.
-
-    One run per receiver probe, the source at the probe, every source position recorded
-    (position_low when given). A directional source is read through two more probes along
-    its axis, its grid dipole by reciprocity (fdtd.run_low_band rcv_patterns). Its spectrum
-    gains and the head decoding follow as in the direct path, and bake() applies gain_db.
-    The domain box holds every source of domain_sources (default: sources) and every probe,
-    so a resumed subset of the sources gets the same grid. A source outside the air of the
-    runs is left out of the result (the direct path then decides for it). progress(k, n)
-    is called before run k of n."""
+    """Run each receiver probe as a source and group the responses by source name."""
     from .fdtd import keep_grids, run_low_band
     cfg = config or BakeConfig()
     if not cfg.fdtd or not receivers or not sources:
@@ -1594,6 +1650,10 @@ def reciprocal_low_bands(scene: SceneData, sources: List[SourceDef],
                     order=int(cfg.fdtd_order), boundary_absorber=cfg.fdtd_absorber,
                     conformal=bool(cfg.fdtd_conformal),
                     conformal_aniso=bool(cfg.fdtd_conformal_aniso),
+                    signed_wall_fit=cfg.fdtd_signed_wall_fit,
+                    resonant_wall_fit=cfg.fdtd_resonant_wall_fit,
+                    smooth_apertures=cfg.fdtd_smooth_apertures,
+                    wall_order4=cfg.fdtd_wall_order4 if cfg.fdtd_smooth_apertures else None,
                     wall_frame=cfg.fdtd_wall_frame,
                     refine_openings=cfg.fdtd_refine_openings,
                     refine_max_cells=cfg.fdtd_refine_max_cells,

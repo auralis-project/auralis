@@ -17,6 +17,7 @@ from .geometry import extract_planes
 from .ism import compute_direct, compute_image_sources
 from .level import dba_total, strength_g
 from .metrics import _decay_time, events_to_hist, lateral_metrics, schroeder_edc
+from .stochastic import bind_trace
 from .pipeline import (BakeConfig, SourceDef, _select_engine, apply_source_directivity,
                        effective_max_bounces, estimate_max_time, hybrid_level_shift_db,
                        add_incoherent, resolve_order2, resolve_spherical, scene_cached)
@@ -75,11 +76,7 @@ WAVE_FS_MAX = 16000
 
 
 def wave_band_points(scene, source: SourceDef, points, cfg: BakeConfig):
-    """Wave band at every point, from omni probes in one FDTD grid.
-
-    The source's pattern and spectrum are applied as for point receivers. Returns
-    dict(ir (n, P) float32 at fs, fs, fc, missing (P,) bool for points outside the air), or
-    None with a warning when the wave band cannot run."""
+    """Return wave responses on one grid or warn and return None if the solver fails."""
     from dataclasses import replace
     from .fdtd import run_low_band
     from .pipeline import _wave_spectrum, low_band_setup, wave_source_pattern
@@ -96,6 +93,7 @@ def wave_band_points(scene, source: SourceDef, points, cfg: BakeConfig):
                                 boundary_absorber=cfg.fdtd_absorber,
                                 conformal=bool(cfg.fdtd_conformal),
                                 conformal_aniso=bool(cfg.fdtd_conformal_aniso),
+                                smooth_apertures=cfg.fdtd_smooth_apertures,
                                 wall_frame=cfg.fdtd_wall_frame,
                                 refine_openings=cfg.fdtd_refine_openings,
                                 refine_max_cells=cfg.fdtd_refine_max_cells,
@@ -125,19 +123,7 @@ def grid_metrics(scene, source: SourceDef, points, cfg: BakeConfig = None,
                  n_rays: Optional[int] = None, speech_effort="normal", noise_db=None,
                  progress: Optional[Callable[[float, str], Optional[bool]]] = None,
                  rcv_radii=None, wave=None, sti_mode="talker"):
-    """Parameters at every point of points (P, 3) for one source.
-
-    Each point's energy-time curve combines the deterministic events and the stochastic
-    echogram. rcv_radii (P,) overrides cfg.rcv_radius per point, since a sphere cut by a wall
-    under-counts. sti_mode "talker" takes speech from a talker at 1 m (speech_effort), and
-    "source" the source's own SPL at the point (a public-address loudspeaker).
-
-    With cfg.fdtd, G, SPL, SPL(A) and the speech levels of the STI follow the hybrid IR in the
-    octaves the wave band reaches, as for a point receiver (pipeline.hybrid_level_shift_db).
-    wave is the wave_band_points(...) result for these points, or None to run it here. Decay
-    times and clarity stay those of the energy-time curve.
-
-    Returns {param: (P, NB) array, "STI": (P,), "SPL_dba": (P,)}, with NaN where undefined."""
+    """Calculate room metrics at each point. Return NaN for undefined values."""
     cfg = cfg or BakeConfig()
     if getattr(source, "surface", ""):
         raise ValueError("receiver grids need the geometrical solver: the vibrating surface "
@@ -163,6 +149,7 @@ def grid_metrics(scene, source: SourceDef, points, cfg: BakeConfig = None,
     sfwd = sfwd / max(float(np.linalg.norm(sfwd)), 1e-12)
     g_lin2 = 10.0 ** (float(source.gain_db) / 10.0)
     _name, engine, tracer = _select_engine(scene, cfg.engine)
+    trace = bind_trace(scene, engine, cfg)
     sph = resolve_spherical(scene, cfg, tracer, src)
     planes, tri_plane = extract_planes(scene, cfg.max_planes)
     edges = (list(scene_cached(scene, extract_edges, max_edges=cfg.max_edges))
@@ -216,24 +203,14 @@ def grid_metrics(scene, source: SourceDef, points, cfg: BakeConfig = None,
             events = [ev for ev in events if ev.time < max_time]
             if dirv is not None:
                 apply_source_directivity(events, dirv, sfwd)
-            if engine is not None:
-                hist, dirs, _st = engine.trace(
-                    src, rcv, n_rays, _n_bounce, max_time, cfg.bin_dt, n_bins, c, air,
-                    spec_exclude_order=cfg.ism_order, energy_cap=cfg.energy_cap,
-                    seed=cfg.seed, n_threads=cfg.n_threads,
-                    rcv_radius=float(cfg.rcv_radius if rcv_radii is None else rcv_radii[i]),
-                    src_forward=(sfwd if dirv is not None else None),
-                    dir_table=(dirv.table if dirv is not None else None),
-                    rbs=rbs_dims)
-            else:
-                from .stochastic import trace_python
-                hist, dirs, _st = trace_python(
-                    scene, src, rcv, n_rays, _n_bounce, max_time, cfg.bin_dt, n_bins,
-                    c, air, spec_exclude_order=cfg.ism_order, energy_cap=cfg.energy_cap,
-                    seed=cfg.seed, src_forward=(sfwd if dirv is not None else None),
-                    dir_table=(dirv.table if dirv is not None else None),
-                    rcv_radius=float(cfg.rcv_radius if rcv_radii is None else rcv_radii[i]),
-                    rbs=rbs_dims)
+            hist, dirs, _st = trace(
+                src, rcv, n_rays, _n_bounce, max_time, cfg.bin_dt, n_bins, c, air,
+                spec_exclude_order=cfg.ism_order, energy_cap=cfg.energy_cap,
+                seed=cfg.seed,
+                rcv_radius=float(cfg.rcv_radius if rcv_radii is None else rcv_radii[i]),
+                src_forward=(sfwd if dirv is not None else None),
+                dir_table=(dirv.table if dirv is not None else None),
+                rbs=rbs_dims)
             if wh_on:
                 wh_gains = _wh.receiver_gains(scene, planes, tri_plane, tracer, src, rcv, c)
                 if wh_gains is not None:

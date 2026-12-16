@@ -47,6 +47,17 @@ def test_model_matches_measured_peaks(name, counts, opts, gpu, host):
         assert -0.03 <= got / meas - 1.0 <= M.FIT_ERROR, (name, got, meas)
 
 
+def test_smoothing_reserves_link_and_diffusion_arrays():
+    counts = MEASURED[0][1]
+    base = M.wave_bytes(counts, aniso=True)
+    smooth = M.wave_bytes(counts, smooth_apertures=True)
+    assert smooth == M.wave_bytes(counts, aniso=True, smooth_apertures=True)
+    assert smooth["gpu"] > base["gpu"]
+    assert smooth["host"] > base["host"]
+    cpu = M.wave_bytes(counts, smooth_apertures=True, on_gpu=False)
+    assert cpu["host"] > smooth["host"] and cpu["gpu"] == 0
+
+
 def test_dense_empty_pass_and_kept_grids():
     c = dict(n_cells=100_000_000, n_air=60_000_000, n_faces=2_000_000, n_pml=8_000_000,
              is_open=True)

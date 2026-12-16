@@ -37,10 +37,13 @@ def test_smooth_head_and_diffuse_energy(tmp_path):
     assert np.all(abs(rho) <= 1)
 
 
-def test_reused_scene_is_exact_and_released():
+@pytest.mark.parametrize("order", [1, 2, 3])
+def test_reused_scene_is_exact_and_released(monkeypatch, order):
+    from auralis.engine import ism
+
     sc = make_shoebox()
     cfg = pipeline.BakeConfig(n_rays=300, max_time=.12, engine="native", n_threads=1,
-                              ism_order=1, diffraction=False, ambisonic_order=1)
+                              ism_order=order, diffraction=False, ambisonic_order=1)
     if not pipeline.native_available():
         pytest.skip("native CPU library required")
     s = pipeline.SourceDef("s", [2, 1, 1])
@@ -48,7 +51,11 @@ def test_reused_scene_is_exact_and_released():
     try:
         for i in [3, 5]:
             r = pipeline.ReceiverDef("r", [i, 2, 1])
+            monkeypatch.setattr(ism, "_CONE_THRESHOLD", np.inf)
+            monkeypatch.setattr(ism, "_MIRROR_THRESHOLD", np.inf)
             ref = pipeline.bake(sc, s, r, cfg)
+            monkeypatch.setattr(ism, "_CONE_THRESHOLD", 0)
+            monkeypatch.setattr(ism, "_MIRROR_THRESHOLD", 0)
             actual = pipeline.bake(sc, s, r, cfg, resources=resources)
             for key in ("ir", "ambi", "hist", "hist_total", "dirs"):
                 assert np.array_equal(getattr(ref, key), getattr(actual, key))
@@ -56,9 +63,11 @@ def test_reused_scene_is_exact_and_released():
             if i == 3:
                 native = resources.selected[1]
             assert resources.selected[1] is native
+        assert len(resources.mirrors.masks) == (3 if order == 3 else 0)
     finally:
         resources.close()
     assert native.handle is None
+    assert not resources.mirrors.masks
 
 
 def test_spectral_coherence_changes_sign_with_frequency():

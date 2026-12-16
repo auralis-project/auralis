@@ -47,3 +47,20 @@ def test_echogram_centre_time_starts_at_the_direct_sound():
     a, b = band_metrics(e, dt, 0), band_metrics(late, dt, k0)
     assert abs(a["Ts"] - b["Ts"]) < 1e-12
     assert abs(a["C50"] - b["C50"]) < 1e-12
+
+
+def test_8000_hz_octave_rejects_an_early_16_khz_burst():
+    """Only the top synthesis band extends to Nyquist."""
+    fs = 44100
+    x = _decay(fs, 6300, 10000, 1.5, 1., np.random.default_rng(7))
+    x[0] = 8.  # Fix the direct arrival independently of the burst.
+    y = x.copy()
+    n = np.arange(882)
+    y[441:1323] += 5*np.hanning(len(n))**2*np.sin(2*np.pi*16000*n/fs)
+    assert rm._onset(x, fs) == rm._onset(y, fs)
+    first, second = [rm.band_metrics(z, fs) for z in (x, y)]
+    for metric in ("C50", "Ts"):
+        np.testing.assert_allclose(first[metric][-1], second[metric][-1], atol=1e-6, rtol=0)
+    a, b = [rm.metrics_from_bands(z, fs, rm.band_split(z, fs)) for z in (x, y)]
+    assert b["C50"][-1]-a["C50"][-1] > 1.5
+    assert a["Ts"][-1]-b["Ts"][-1] > 10

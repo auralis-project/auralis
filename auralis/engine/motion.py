@@ -23,6 +23,7 @@ from .hrtf import (FIR_TAPS, _FIR_NFFT, event_fir_pair, event_fir_stereo,
                    itd_seconds, late_tail_binaural, late_tail_stereo,
                    place_fir, receiver_basis)
 from .ism import compute_direct, compute_image_sources
+from .stochastic import bind_trace
 from .pipeline import (BakeConfig, ReceiverDef, SourceDef,
                        apply_source_directivity, effective_max_bounces, estimate_max_time,
                        wave_ear_half, _select_engine, resolve_order2, resolve_spherical,
@@ -206,12 +207,7 @@ def render_moving(scene: SceneData, source, receiver, dry: np.ndarray,
                   progress: Optional[Callable[[float, str],
                                               Optional[bool]]] = None,
                   low_keys=None) -> Tuple[np.ndarray, dict]:
-    """Render the mono signal dry, at base.fs, from a source to a receiver, each static or moving.
-
-    The late field is baked at key frames and cross-faded, the early part is recomputed at
-    every hop, and the direct path can run through a variable delay line (Doppler). low_keys
-    is (key times, IRs (K, n, 2), crossover, their rate) from wave_band_keys. The wave band
-    then replaces the geometrical part below the crossover. Returns (out (n, 2), info)."""
+    """Render mono audio at base.fs Hz and return stereo audio and run details."""
     mc = mconfig or MotionConfig()
     cfg = mc.base
     if getattr(cfg, "weather", None) is not None:
@@ -246,6 +242,7 @@ def render_moving(scene: SceneData, source, receiver, dry: np.ndarray,
     _n_bounce = effective_max_bounces(scene, cfg, max_time, c)
     n_ir = _ir_len(n_bins, cfg.bin_dt, fs)
     engine_name, engine, tracer = _select_engine(scene, cfg.engine)
+    trace = bind_trace(scene, engine, cfg)
     sph = resolve_spherical(scene, cfg, tracer,
                             np.atleast_2d(msrc.trajectory.position(0.0))[0])
     planes, tri_plane = extract_planes(scene, cfg.max_planes)
@@ -298,25 +295,14 @@ def render_moving(scene: SceneData, source, receiver, dry: np.ndarray,
         fw = mrcv.trajectory.forward(tj)
         upv = mrcv.trajectory.up(tj)
         sf = msrc.trajectory.forward(tj)
-        if engine is not None:           # native CPU or CUDA, same trace API
-            hist, dirs, _st = engine.trace(
-                ps, pr, n_rays, _n_bounce, max_time, cfg.bin_dt,
-                n_bins, c, air, spec_exclude_order=cfg.ism_order,
-                energy_cap=cfg.energy_cap, seed=cfg.seed,
-                n_threads=cfg.n_threads, rcv_radius=cfg.rcv_radius,
-                src_forward=(sf if dirv is not None else None),
-                dir_table=(dirv.table if dirv is not None else None),
-                rbs=rbs_dims)
-        else:
-            from .stochastic import trace_python
-            hist, dirs, _st = trace_python(
-                scene, ps, pr, n_rays, _n_bounce, max_time,
-                cfg.bin_dt, n_bins, c, air,
-                spec_exclude_order=cfg.ism_order,
-                energy_cap=cfg.energy_cap, seed=cfg.seed,
-                src_forward=(sf if dirv is not None else None),
-                dir_table=(dirv.table if dirv is not None else None),
-                rcv_radius=cfg.rcv_radius, rbs=rbs_dims)
+        hist, dirs, _st = trace(
+            ps, pr, n_rays, _n_bounce, max_time, cfg.bin_dt,
+            n_bins, c, air, spec_exclude_order=cfg.ism_order,
+            energy_cap=cfg.energy_cap, seed=cfg.seed,
+            rcv_radius=cfg.rcv_radius,
+            src_forward=(sf if dirv is not None else None),
+            dir_table=(dirv.table if dirv is not None else None),
+            rbs=rbs_dims)
         hist *= g_lin * g_lin
         if wh_on:
             wh_gains = _wh.receiver_gains(scene, planes, tri_plane, tracer, wh_src0,
@@ -700,17 +686,7 @@ def wave_band_keys(scene, sources, receiver, mc: MotionConfig, durations,
 
 def _wave_band_keys(scene, sources, receiver, mc: MotionConfig, durations,
                     progress=None):
-    """Wave-band IRs at key frames, one entry per source.
-
-    Each entry is (key times, IRs (K, n, 2), crossover, their rate), or (None, reason).
-
-    - Static receiver: by reciprocity, one run per ear covers every key of every source. The
-      omni wave band is exact to 0.4 % without the conformal correction, 8-11 % with it.
-    - Static sources: one run per source, with probes at the ears along the receiver's keys.
-    - Both moving: reciprocity at the receiver's key frames, two runs (one per ear) per key,
-      with probes at the source positions of that key's time window. Each source key
-      cross-fades the two receiver keys around it, and the mix cross-fades the source keys:
-      a bilinear interpolation over the two paths."""
+    """Return wave responses at key frames or a reason for each missing source."""
     from .fdtd import run_low_band, wave_dx
     from .pipeline import low_band_setup
     cfg = mc.base
@@ -723,6 +699,7 @@ def _wave_band_keys(scene, sources, receiver, mc: MotionConfig, durations,
               order=int(cfg.fdtd_order), boundary_absorber=cfg.fdtd_absorber,
               conformal=bool(cfg.fdtd_conformal),
               conformal_aniso=bool(cfg.fdtd_conformal_aniso),
+              smooth_apertures=cfg.fdtd_smooth_apertures,
               wall_frame=cfg.fdtd_wall_frame,
               refine_openings=cfg.fdtd_refine_openings,
               refine_max_cells=cfg.fdtd_refine_max_cells,

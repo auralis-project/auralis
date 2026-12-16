@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from functools import partial
+
 import numpy as np
 
 from .bands import CENTERS, N_BANDS
@@ -29,33 +31,88 @@ def moments4(u):
             * u[:, None, 2] ** e[None, :, 2])
 
 
+def bind_trace(scene, engine, cfg):
+    """Select the same scattering scheme for point, grid and moving receivers."""
+    trace = (partial(trace_python, scene) if engine is None else
+             partial(engine.trace, n_threads=cfg.n_threads))
+    if cfg.octave_scattering:
+        trace = partial(trace_octaves, trace)
+    if cfg.eyring_match and not cfg.eyring_tail:
+        raise ValueError("eyring_match requires eyring_tail")
+    if cfg.eyring_tail and cfg.coupled_tail is not None:
+        raise ValueError("Choose either eyring_tail or coupled_tail")
+    if cfg.eyring_tail or cfg.coupled_tail is not None:
+        from .eyring import bind_tail
+        tracer = engine if engine is not None else NumpyRaycaster(scene)
+        return bind_tail(scene, trace, tracer, cfg.coupled_tail, match=cfg.eyring_match)
+    return trace
+
+
+def trace_octaves(trace, src, rcv, n_rays, max_bounces, max_time, bin_dt, n_bins,
+                  speed_of_sound, air_db_per_m, *, dirs4=None, octave_moments=None,
+                  progress=None, **options):
+    """Trace n_rays per octave with common random numbers and sum directional energies."""
+    if octave_moments is not None and (
+            dirs4 is None or octave_moments.shape != (n_bins, N_BANDS, 18)):
+        raise ValueError("octave_moments requires dirs4 and shape (n_bins, N_BANDS, 18)")
+    hist = np.zeros((N_BANDS, n_bins))
+    dirs = np.zeros((n_bins, 3))
+    stats = {}
+    for band in range(N_BANDS):
+        if progress is not None:
+            def report(done, total, index=band):
+                return progress(index * total + done, N_BANDS * total)
+            options["progress"] = report
+        fourth = None if dirs4 is None else np.zeros((n_bins, 15))
+        h, direction, counts = trace(
+            src, rcv, n_rays, max_bounces, max_time, bin_dt, n_bins, speed_of_sound,
+            air_db_per_m, dirs4=fourth, _band=band, **options)
+        if counts["rays"] != n_rays:
+            raise RuntimeError("Incomplete octave trace")
+        hist[band] = h[0]
+        dirs += direction
+        if dirs4 is not None:
+            dirs4 += fourth
+        if octave_moments is not None:
+            octave_moments[:, band, :3] += direction
+            octave_moments[:, band, 3:] += fourth
+        for key, value in counts.items():
+            stats[key] = stats.get(key, 0.) + value
+    stats["mean_bounces"] /= N_BANDS
+    return hist, dirs, stats
+
+
 def trace_python(scene: SceneData, src, rcv, n_rays: int, max_bounces: int,
                  max_time: float, bin_dt: float, n_bins: int,
                  speed_of_sound: float, air_db_per_m,
                  spec_exclude_order: int = 2, energy_cap: float = 1e-6,
                  seed: int = 1234, batch: int = 2048, progress=None,
                  src_forward=None, dir_table=None, rcv_radius: float = 0.3,
-                 rbs=None, dirs4=None):
-    """Trace n_rays from src. Returns (hist (NB, n_bins), dirs (n_bins, 3), stats).
+                 rbs=None, dirs4=None, octave_moments=None, *, _band=None):
+    """Trace rays in Python and return energy by band, direction sums and statistics."""
+    if _band is not None and (_band not in range(N_BANDS) or octave_moments is not None):
+        raise ValueError("Invalid single octave trace")
+    bands = slice(None) if _band is None else slice(_band, _band + 1)
+    nb = N_BANDS if _band is None else 1
+    if octave_moments is not None:
+        if dirs4 is None or octave_moments.shape != (n_bins, N_BANDS, 18):
+            raise ValueError("octave_moments requires dirs4 and shape (n_bins, N_BANDS, 18)")
 
-    The scattered share reaches the receiver as diffuse rain, the specular share past
-    spec_exclude_order through a detection sphere (weight 4 / rcv_radius^2).
-    dirs4: an (n_bins, 15) array that receives the energy-weighted degree-4 monomials of the
-    arrival directions (MOMENT4_EXPONENTS). The other outputs do not change.
-    rbs = (tri_l, tri_w) per triangle: reflection-based scattering (rbs.py) instead of the
-    materials' scattering alone. The incident distance is the path since the last diffuse
-    event (the image distance of the specular chain)."""
+    def accumulate(bins, directions, energy):
+        terms = np.concatenate((directions, moments4(directions)), axis=1)
+        np.add.at(octave_moments, bins, energy[:, :, None] * terms[:, None, :])
+
     rc = NumpyRaycaster(scene)
     rng = np.random.default_rng(seed)
     if rbs is not None:
         rbs = (np.asarray(rbs[0], dtype=np.float64), np.asarray(rbs[1], dtype=np.float64))
-        rbs_f = np.asarray(CENTERS, dtype=np.float64)[None, :]
+        rbs_f = np.asarray(CENTERS, dtype=np.float64)[None, bands]
 
-    refl = scene.reflectance().astype(np.float64)          # (n_mats, NB)
-    scat = scene.scattering.astype(np.float64)
-    kair = (np.log(10.0) / 10.0) * np.asarray(air_db_per_m, dtype=np.float64)
+    refl = scene.reflectance()[:, bands].astype(np.float64)          # (n_mats, NB)
+    scat = scene.scattering[:, bands].astype(np.float64)
+    kair = (np.log(10.0) / 10.0) * np.asarray(air_db_per_m, dtype=np.float64)[bands]
 
-    hist = np.zeros((N_BANDS, n_bins), dtype=np.float64)
+    hist = np.zeros((nb, n_bins), dtype=np.float64)
     dirs = np.zeros((n_bins, 3), dtype=np.float64)
     total_bounces = 0.0
     total_escaped = 0.0
@@ -74,7 +131,7 @@ def trace_python(scene: SceneData, src, rcv, n_rays: int, max_bounces: int,
     fwd = None
     tab = None
     if dir_table is not None and src_forward is not None:
-        tab = np.asarray(dir_table, dtype=np.float64)      # (NB, S)
+        tab = np.asarray(dir_table, dtype=np.float64)[bands]      # (NB, S)
         fwd = np.asarray(src_forward, dtype=np.float64)
         nf = np.linalg.norm(fwd)
         if nf > 1e-9 and tab.shape[1] >= 2:
@@ -101,7 +158,7 @@ def trace_python(scene: SceneData, src, rcv, n_rays: int, max_bounces: int,
             fr = (u - i0)[:, None]
             E = tab[:, i0].T * (1.0 - fr) + tab[:, i0 + 1].T * fr
         else:
-            E = np.ones((n, N_BANDS))
+            E = np.ones((n, nb))
         t_acc = np.zeros(n)
         order = np.zeros(n, dtype=np.int32)
         pure_spec = np.ones(n, dtype=bool)
@@ -109,7 +166,7 @@ def trace_python(scene: SceneData, src, rcv, n_rays: int, max_bounces: int,
         retries = np.zeros(n, dtype=np.int32)  # branch (launch included)
         alive = np.ones(n, dtype=bool)
         dspec = np.zeros(n)                  # path since the last diffuse event
-        wsp = np.ones((n, N_BANDS))          # rbs: (1 - s_b) / (1 - s_mean) of a
+        wsp = np.ones((n, nb))          # rbs: (1 - s_b) / (1 - s_mean) of a
                                              # specular segment (unbiased per band)
 
         for _bounce in range(max_bounces):
@@ -166,6 +223,8 @@ def trace_python(scene: SceneData, src, rcv, n_rays: int, max_bounces: int,
                             np.add.at(dirs, b, -d[ci] * wsum[:, None])
                             if dirs4 is not None:
                                 np.add.at(dirs4, b, moments4(-d[ci]) * wsum[:, None])
+                            if octave_moments is not None:
+                                accumulate(b, -d[ci], dep)
                             total_detect += float(ci.size)
 
             alive[idx[final]] = False
@@ -234,6 +293,8 @@ def trace_python(scene: SceneData, src, rcv, n_rays: int, max_bounces: int,
                     np.add.at(dirs, b, doa * w[:, None])
                     if dirs4 is not None:
                         np.add.at(dirs4, b, moments4(doa) * w[:, None])
+                    if octave_moments is not None:
+                        accumulate(b, doa, dep)
                     total_deposits += float(ci.size)
 
             # Roulette and next direction.
