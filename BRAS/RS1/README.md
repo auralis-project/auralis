@@ -18,8 +18,12 @@ Anisotropic conformal correction, as in the other open scenes, on a converged
 grid: low tier fc 1600, high tier fc 4000 (still judged from 160 Hz to 2 kHz),
 factor-3 subgrid in both tiers. 4th-order wall closure (engine default).
 
-Mean: **0.825** for the absorber (Treble publishes 0.63), **0.826** for the
-diffuser (Treble publishes 0.81, probably for LS2-MP1, the pair of its figures).
+The mean is **0.825** for the absorber and **0.826** for the diffuser.
+[Treble](https://docs.treble.tech/validation/fundamental-effects/RS1) reports
+0.63 and 0.81 without naming the pairs in Figure 6. The diffuser measurement
+matches LS2-MP4 most closely (Auralis 0.840). The absorber plot does not
+match any single pair well. See the [comparison of the plotted curves
+with SOFA](../../docs/validation/plane-reflection.md).
 
 | Difference | Pair | Low 160-700 Hz | High 700-2000 Hz | 160-2000 Hz | RMS dB | before the position fixes |
 |---|---|---|---|---|---|---|

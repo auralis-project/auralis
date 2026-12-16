@@ -153,6 +153,7 @@ listener = auralis.Receiver((5.0, 2.0, 1.2), name="listener", azimuth_deg=180)
 | Argument | Meaning |
 |---|---|
 | `position` | (x, y, z) in metres |
+| `position_low` | Optional source position in metres for the wave solver |
 | `name` | Name in the results. The default is S1, S2 ... and R1, R2 ... |
 | `directivity` | `None` or `"omni"`, a preset name or an `auralis.engine.Directivity` |
 | `forward` | Front axis of a source, look direction of a receiver |
@@ -213,9 +214,23 @@ print(sim.estimate())
 results = sim.run()
 ```
 
-`estimate` returns a rough run time in seconds (`total_s`, `pairs_s`,
-`wave_s`), the transition frequency and the memory of the wave solver. It is
-fast but rough. The time of the wave solver on a CPU is the least sure part.
+Use `sim.run(pair_workers=4)` for independent pair rendering in spawned processes.
+Put the call under `if __name__ == "__main__":` in a Python script.
+The default is one process. With two visible GPUs, `source_gpus=[0, 1]`
+distributes direct wave solves by source. Use `pair_workers=4, pair_gpus=[0, 1]`
+to assign two rendering processes to each GPU. The two device lists are independent.
+For GPU calibration, CUDA filters, the experimental
+`sim.run(dg=...)` wave solver and directional binaural covariance, see
+{doc}`../validation/experimental-engine`. The cost estimate assumes the standard solver.
+
+`estimate()` reports the number of pairs (`n_pairs`) and estimated times in
+seconds (`total_s`, `pairs_s`, `wave_s`). It also gives the transition frequency
+in Hz (`transition_hz`), the response length in seconds (`ir_length_s`) and
+the wave runs (`wave_runs`). For wave runs, `memory` gives the grid size and
+host and GPU memory in GB. The estimate uses the mesh and excludes receiver
+grids from the web app. CPU wave times can be too high by a factor of ten.
+
+Use `estimate(gpu=False)` for a CPU estimate. By default Auralis checks for a GPU.
 `estimate(gpus=2)` gives the memory and time on 2 GPUs, and the default
 `gpus="auto"` the automatic choice, in `memory["gpu_plan"]`. To split a run
 over several GPUs, set `AURALIS_FDTD_GPUS` (for example `0,1`) before the run,
@@ -223,7 +238,8 @@ or use `auralis run --gpus` (see {doc}`cli`).
 
 `run(progress=True)` prints the stages. `progress=False` is quiet, and a
 function receives `(fraction, stage)`. Without a usable GPU, Auralis says so
-and runs on the CPU.
+and runs on the CPU. Pass `keep_bake_results=True` to retain each pair's
+echograms and events in `PairResult.bake_result`.
 
 The estimate uses the requested grid resolution (`fdtd_ppw`) and stencil
 order. After a run, `results.meta["wave_precompute_s"]` gives the elapsed
@@ -248,6 +264,8 @@ sources and receivers. This manifest has 10 pairs: 2 sources and 5 receivers.
 `Simulation.from_app(simulation_id)` reads a simulation of the web app from its
 project store. It runs the same manifest, sources, receivers and settings as
 the app. It needs a clone of the repository, which holds the `webapp` package.
+Use `store` to choose a project folder. The default comes from
+`AURALIS_PROJECTS` or the AuralisProjects folder in your home directory.
 
 ## Results
 

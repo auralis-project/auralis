@@ -13,6 +13,19 @@ and measured material data for a set of scenes. Its data is free (CC BY-SA
   and a strict way, both are published.
 - **Keep negative results.** What does not help is reported too.
 
+## Comparison with published Treble results
+
+The [comparison tables](bras-comparison.md) cover seven BRAS scenes.
+They report room means, spatial variation and individual spectra
+separately. These experiments use specific source and solver settings.
+The standard BRAS results below use their own protocols.
+
+```{toctree}
+:maxdepth: 1
+
+bras-comparison
+```
+
 ## Rooms (CR scenes)
 
 Each room result is the mean error over the source and receiver pairs and the
@@ -54,6 +67,25 @@ What is known about the remaining errors:
   surface sits in these narrow gaps, where rays rarely go. The BRAS absorption
   was fitted with Eyring's formula over the whole area. Details:
   `BRAS/CR1/README.md`.
+
+### The top octave
+
+The 8 kHz analysis octave has its upper transition around
+11.3 kHz. The top synthesis band extends to Nyquist. A low-pass
+filter at 11314 Hz changes C50 and centre time by different
+amounts in those bands. The table gives the range over all ten
+CR2 dodecahedron recordings at 44100 Hz.
+
+| Band | Decrease in C50 | Increase in Ts |
+|---|---:|---:|
+| Analysis octave | 0.10 to 0.31 dB | 1.1 to 2.4 ms |
+| Synthesis band | 1.96 to 2.83 dB | 15.5 to 20.9 ms |
+
+To repeat the check, set `BRAS_CR2_WAV` to an original mono CR2
+dodecahedron WAV and run
+`python -m pytest tests/test_bras_data_checks.py -k cr2_8k -s`.
+The [published room curves](bras-comparison.md) for CR2 and
+CR4 use third octaves up to 4 kHz.
 
 ## Scenes with one object (RS scenes)
 
@@ -101,6 +133,11 @@ wrong, it drops to 0.263:
 
 Both come from the BRAS description and the maker's drawing, not from the
 measured responses. Details: `BRAS/RS1/README.md`.
+
+See {doc}`plane-reflection` for the microphone identification and the
+comparison with the two published difference plots. See {doc}`plane-spectra`
+for the 11 individual spectra and the measured loudspeaker response.
+The {doc}`plane-scattering` study checks a common wave grid on all 29 recordings.
 
 ## Exact references for the geometrical solver
 
@@ -153,6 +190,41 @@ the hybrid with the wave solver alone up to 2 kHz, to check the joint.
 
 transition
 solver-options
+driver-heights
+driver-tail
+driver-grid
+driver-resonance
+driver-radiation
+driver-crossover
+driver-phase
+third-octave-grid
+room-offsets
+plot-deviations
+wall-grids
+grid-symmetry
+grid-subdivision
+grid-statistics
+grid-resolution
+wave-spacing
+driver-coherence
+cr4-absorption
+cr4-tablets
+cr4-slit
+bras-repeat
+cr4-rows
+cr2-geometry
+coupled-curves
+plane-reflection
+plane-spectra
+plane-scattering
+finite-body
+screen-edge
+screen-array
+screen-transmission
+screen-loading
+seat-dip
+source-response
+experimental-engine
 ```
 
 ## Reproduce the results

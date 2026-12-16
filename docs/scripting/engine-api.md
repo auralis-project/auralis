@@ -101,6 +101,34 @@ result = bake(scene, source, listener, config)
 | `omni_parts` | The omni response of each solver before the crossover |
 | `stats`, `timings` | What ran, and how long it took |
 
+Pass a `progress(fraction, stage)` callback to follow a run. Returning
+`False` stops the run with `KeyboardInterrupt`.
+
+### Reflections and direction
+
+`ism.compute_image_sources` checks each path from the receiver back to the
+source. It keeps the same event order as the reference search. Set
+`all_first_order=True` to use every patch for the first reflection only.
+Use `spherical=True` for spherical waves at grazing angles.
+
+`native.NativeEngine.trace` and `stochastic.trace_python` return energy by
+band and time bin, three direction sums per bin and run statistics.
+Pass `rbs=(tri_l, tri_w)` to use reflection-based scattering.
+To collect more detail, pass zero-filled arrays for these arguments.
+
+- `dirs4` has shape `(n_bins, 15)`. It stores energy-weighted fourth moments
+  in the order given by `stochastic.MOMENT4_EXPONENTS`.
+- `octave_moments` requires `dirs4`. Its shape is `(n_bins, N_BANDS, 18)`.
+  Each band holds three direction sums followed by the 15 fourth moments.
+  The native solver needs CPU 2.10 or CUDA 2.12 or later for this option.
+
+`ir_synthesis.synthesize_ambisonic` uses world axes and returns one column
+per channel, with `(order + 1) ** 2` channels. It encodes each early event
+from its arrival direction. Late sound combines a plane wave in the mean
+direction with diffuse energy. By default, the W channel matches the energy
+over 41 bins. Use `match="expected"` to match it on average. With `late_coef`,
+the first two directional orders follow the covariance of the late sound.
+
 ## Many receivers
 
 The wave solver builds one grid per source. With several receivers, compute
@@ -111,9 +139,32 @@ from auralis.engine import precompute_low_bands
 
 receivers = [listener, ReceiverDef("R2", np.array([6.0, 2.0, 1.2]))]
 low = precompute_low_bands(scene, source, receivers, config)
-results = {r.name: bake(scene, source, r, config, low_band=low[r.name])
+results = {r.name: bake(scene, source, r, config, low_band=low.get(r.name))
            for r in receivers}
 ```
+
+Each entry in `low` holds the impulse response, solver details and crossover
+frequency in Hz. A missing entry means the wave run failed for that receiver.
+Using `low.get(r.name)` lets `bake` retry it.
+
+`pipeline.reciprocal_low_bands` runs the wave solver once per receiver probe.
+It groups results by source name, then by receiver name. Use `domain_sources`
+to keep the same grid when running a subset of sources. Sources outside the
+air are omitted. Each call to `progress(k, n)` precedes run k of n.
+
+### Receiver grids
+
+`grid.grid_metrics` accepts points with shape `(P, 3)` in metres. Use
+`rcv_radii` for one radius per point. For speech, `sti_mode="talker"` uses
+the level of a talker at one metre. The `"source"` mode uses the source level
+at each point. Most results have one row per point and one column per band.
+`STI` and `SPL_dba` each have one value per point.
+
+Use `grid.wave_band_points` to compute the wave band for all points at once.
+The result includes one column per point in `ir`, the sample rate `fs` and
+crossover `fc` in Hz, and a `missing` mask for points outside the air.
+Pass the result to `grid_metrics` as `wave` to reuse it. The wave band affects
+levels and speech estimates. Decay times and clarity use the energy curve.
 
 ## ISO 3382 parameters
 
@@ -169,6 +220,12 @@ out, info = render_moving(scene, car, listener, dry, motion)
   renders several sources together.
 - `MotionConfig(wave=True)` adds the wave band.
 
+The input is mono audio at `motion.base.fs` Hz. The output has two channels.
+The solver updates early reflections at each hop and fades between late
+responses at key frames. With `doppler=True` the direct path uses a variable
+delay. You can pass wave responses as `low_keys` with the key times, stereo
+responses, crossover frequency and sample rate.
+
 ## Wave band only
 
 ```python
@@ -177,6 +234,59 @@ config = BakeConfig(fdtd=True, fdtd_fcross=300.0, wave_only=True, ambisonic_orde
 
 The response is the wave band through the low-pass of the crossover. Bands
 above the transition have no parameters.
+
+### Low-level wave settings
+
+`auralis.engine.fdtd.run_low_band` returns the response and an `FdtdInfo` object.
+The response uses the 1/d amplitude convention. It has `round(duration * fs)`
+samples for a duration in seconds and a sample rate in Hz. A single position
+gives a vector. A list of positions gives one column per receiver.
+
+Set `transfer_freqs` to a list of frequencies in Hz to get the complex transfer
+function. Each row represents the nearest FFT bin. Each column represents one
+receiver. See `info.transfer_freqs` for the actual frequencies.
+
+#### Sources and receivers
+
+- Use `src_axis` and `src_first_order` for a source pattern
+  `a(f) + (1 - a(f)) cos(theta)`. This requires a second run with a dipole.
+  The transfer function ignores this pattern.
+- Set `src_surface` to a material name or index to make that surface vibrate
+  in a closed room. The source position marks the air inside the room.
+- Use `rcv_patterns` with an omnidirectional point source and impulse responses.
+  Give each receiver either `None` or a pair of an axis and one coefficient
+  per band. The solver samples one grid step on each side along the axis.
+  If either point falls outside the air, the receiver stays omnidirectional.
+  The solver warns and lists that receiver in `info.rcv_omni`.
+- With `missing_rcv_ok=True`, receivers outside the air get a zero response.
+  See `info.missing` for their indices.
+
+#### Grid and boundaries
+
+- `domain_box` sets the lower and upper corners. Keep the source and receivers
+  inside. Surfaces extend through the absorbing layer to avoid edge diffraction.
+- `domain_points` sets the points that the box must contain along with the source.
+  The default is the receiver list. Extra probes inside the margin can then
+  move without changing the box.
+- `align_grid` rotates the scene about the vertical axis to reduce the grid size.
+  The default follows `AURALIS_FDTD_ALIGN`.
+- `subcell_openings` connects air pockets through gaps smaller than a cell
+  in closed rooms. It defaults to on. Set `AURALIS_FDTD_SUBCELL=0` to disable it.
+- `subsonic_hz` sets the high-pass cutoff for closed rooms. It defaults to 16 Hz.
+  Set it to zero to disable the filter.
+
+#### Walls
+
+- `conformal_aniso` also adjusts faces parallel to the wall when cells share volume.
+  Set `AURALIS_FDTD_CONFORMAL_ANISO=1` to enable it. An explicit domain box
+  enables it unless the variable is set to zero.
+- `smooth_apertures` spreads the extra opening area over eight smoothing passes.
+- `signed_wall_fit` fits a passive wall filter with signed coefficients from
+  absorption data. `resonant_wall_fit` also allows one resonance.
+- `wall_order4` extends the fourth-order stencil to the walls. The solver fits
+  the filters to the reflection of this stencil. For a fourth-order grid this
+  is on by default except with isotropic conformal walls or
+  `AURALIS_FDTD_WALL_ORDER4=0`.
 
 ## A vibrating surface
 
