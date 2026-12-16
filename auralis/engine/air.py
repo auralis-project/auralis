@@ -241,12 +241,16 @@ def _subband_signals(spec, nfft, n, t, subbands, workers):
 
 
 def masked_noise(spec, nfft: int, n: int, fs: float, subbands=None):
-    """Time signals (plain, with in-band air) of a masked noise spectrum.
-
-    Inverse rFFT on the last axis, first n samples. Without subbands both are the same array."""
+    """Return n samples of noise before and after air absorption."""
     if subbands is None:
         x = np.fft.irfft(spec, nfft, axis=-1)[..., :n]
         return x, x
+    backend = os.environ.get("AURALIS_SYNTH_BACKEND", "cpu")
+    if backend == "cuda":
+        from .gpu_noise import filtered_noise
+        return filtered_noise(spec, nfft, n, fs, subbands)
+    if backend != "cpu":
+        raise ValueError("AURALIS_SYNTH_BACKEND must be cpu or cuda")
     t = np.arange(n) / float(fs)
     plain = np.zeros(spec.shape[:-1] + (n,))
     air = np.zeros_like(plain)

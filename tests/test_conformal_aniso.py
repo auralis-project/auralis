@@ -113,7 +113,7 @@ def test_the_volume_stays_in_the_cut_layer():
     assert len(cut.i4) > 0.99 * len(stair.i4) and len(spread.i4) < 0.5 * len(stair.i4)
 
 
-def test_run_low_band_spreads_only_without_apertures(monkeypatch):
+def test_run_low_band_spreads_only_without_apertures_by_default(monkeypatch):
     from auralis.engine import conformal as cf
     monkeypatch.delenv("AURALIS_FDTD_CONFORMAL", raising=False)
     monkeypatch.delenv("AURALIS_FDTD_CONFORMAL_ANISO", raising=False)
@@ -128,6 +128,38 @@ def test_run_low_band_spreads_only_without_apertures(monkeypatch):
         F.run_low_band(_box(0.05), SRC, [RCV], fs=1000, duration=0.02, f_cross=120.0,
                        speed_of_sound=343.0, engine="python", conformal_aniso=aniso)
     assert seen == [8, 0]
+
+
+def test_smooth_apertures_match_diagnostic_and_isolate_kept_grids(monkeypatch):
+    from unittest.mock import patch
+
+    scene = _box(.05)
+    original = F.cached_conformal
+    for key in ("AURALIS_FDTD_CONFORMAL", "AURALIS_FDTD_CONFORMAL_ANISO"):
+        monkeypatch.delenv(key, raising=False)
+
+    def run(**kwargs):
+        return F.run_low_band(scene, SRC, [RCV], fs=2000, duration=.08, f_cross=140.,
+                              speed_of_sound=343., engine="native", **kwargs)[0]
+
+    def diagnostic(scene, vox, *, per_axis, smooth_sweeps):
+        assert per_axis and smooth_sweeps == 0
+        return original(scene, vox, per_axis=True, smooth_sweeps=8)
+
+    with patch.object(F, "cached_conformal", diagnostic):
+        expected = run(conformal_aniso=True, wall_order4=False)
+    default = run()
+    sharp = run(conformal_aniso=True, wall_order4=False)
+    assert np.isfinite(expected).all() and np.any(expected)
+    assert not np.array_equal(expected, default)
+    assert not np.array_equal(expected, sharp)
+    with F.keep_grids():
+        np.testing.assert_array_equal(run(conformal_aniso=True, wall_order4=False), sharp)
+        np.testing.assert_array_equal(run(smooth_apertures=True), expected)
+        np.testing.assert_array_equal(run(), default)
+        np.testing.assert_array_equal(run(smooth_apertures=True), expected)
+    with pytest.raises(ValueError, match="conformal walls"):
+        run(smooth_apertures=True, conformal=False)
 
 
 @pytest.mark.parametrize("order", [4, 2])

@@ -352,15 +352,7 @@ def wave_runs_of(directivity, fc):
 
 def wave_memory_estimate(mesh, fc, c, duration, eng, open_scene, volume_m3, gpu, n_probes=2,
                          gpus="auto", wave_time=None):
-    """GPU and host memory of the wave run, from the mesh alone, against what is free now.
-
-    No voxelization is done. mesh is (vertices, faces, ...). 'refusal' in the result says why
-    the run would skip its wave band.
-
-    On a GPU, 'gpu_plan' says how many GPUs the run takes (gpuplan.choose_gpu_count: the
-    fewest that hold it, then more while they pay). gpus is 'auto' or a count (1, 2, 4).
-    AURALIS_FDTD_GPUS, when set, fixes the GPUs instead. wave_time, as (setup s, solver s on
-    one GPU), feeds the time rule. None counts the solver alone."""
+    """Estimate memory from the mesh and report why a wave run may exceed the budget."""
     from . import gpuplan
     from . import memory as mem
     from .fdtd import _LAMBDA, _LAMBDA4, _fdtd_devices
@@ -374,6 +366,7 @@ def wave_memory_estimate(mesh, fc, c, duration, eng, open_scene, volume_m3, gpu,
 
     def need_on(n_dev):
         return mem.wave_bytes(counts, order=order, aniso=bool(eng.get("fdtd_conformal_aniso")),
+                              smooth_apertures=bool(eng.get("fdtd_smooth_apertures")),
                               dense_empty=bool(gpu), n_dev=n_dev, n_steps=n_steps,
                               n_rec=n_probes, on_gpu=bool(gpu))
     cap = int(eng.get("fdtd_max_cells") or 0)
@@ -404,8 +397,11 @@ def wave_memory_estimate(mesh, fc, c, duration, eng, open_scene, volume_m3, gpu,
             "fc_fit_hz": round(mem.largest_fitting_fc(fc, need, bud, bool(gpu)))
             if why and not cap else None,
             "refusal": why or None, "gpu_plan": plan,
-            "note": "from the mesh: air of an open scene counted as the whole box (an upper "
-                    "bound); model error about %d %%" % round(100 * mem.FIT_ERROR)}
+            "note": ("Estimated from the mesh with extra space for smoothed apertures. "
+                     "The error for this option has not been measured."
+                     if eng.get("fdtd_smooth_apertures") else
+                     "from the mesh: air of an open scene counted as the whole box (an upper "
+                     "bound); model error about %d %%" % round(100 * mem.FIT_ERROR))}
 
 
 def _gpu_plan(counts, n_steps, need_on, request, wave_time, cap):

@@ -2110,13 +2110,8 @@ def _run_gpu_or_fallback(gpu_lib, need, *a, **k):
 
 
 def _slab_grid(scene, vox, make, engine, pml_cfg, order, conf_on, aniso, src_pos, rcvs,
-               src_axis, dx):
-    """slabs.SlabGrid of the scene.
-
-    make(sub_vox, pml, conformal kwargs) builds the scene's FdtdGrid on one slab's sub box,
-    with the conformal corrections of that sub box. It runs on the CUDA library over
-    AURALIS_FDTD_GPUS, one slab per GPU, or on AURALIS_FDTD_SLABS_LIB (the emulation, for
-    tests) with AURALIS_FDTD_GPUS as the slab count."""
+               src_axis, dx, smooth_apertures=False):
+    """Build the wave grid in slabs, one per GPU or emulated device."""
     from . import native as _nat
     from . import slabs
     path = os.environ.get("AURALIS_FDTD_SLABS_LIB") or (
@@ -2143,8 +2138,9 @@ def _slab_grid(scene, vox, make, engine, pml_cfg, order, conf_on, aniso, src_pos
         from .conformal import conformal_corrections
         cf = {}
         if conf_on:                     # not cached: a slab's arrays are tens of GB
+            sweeps = 8 if smooth_apertures or not aniso else 0
             phi, face_w, cst = conformal_corrections(scene, sub, factor=factor, per_axis=aniso,
-                                                     smooth_sweeps=0 if aniso else 8)
+                                                     smooth_sweeps=sweeps)
             cf = {"phi": phi, "face_area_w": face_w, "excess_axis": cst.pop("excess_axis", None)}
         return make(sub, psub, cf)
     pts = [np.asarray(src_pos, dtype=np.float64)] + [np.asarray(r, dtype=np.float64) for r in rcvs]
@@ -2273,12 +2269,12 @@ _CAL_CACHE: dict = {}
 def free_field_calibration(dx: float, c: float, pulse: np.ndarray,
                            n_steps: int, d_ref_cells: int = 12,
                            reg: float = 1e-3, order: int = 2):
-    """Wiener filter C(f) such that C p_free_field = delta(t - d/c) / d, on an empty grid.
-
-    Returns (C, n_fft, d_ref, band). It is the same for every source of a grid, so it is
-    cached with the grids (AURALIS_FDTD_GRID_CACHE). Copies are returned."""
+    """Return the free-field filter, FFT size, reference distance in metres and band."""
     import hashlib
-    key = (float(dx), float(c), int(n_steps), int(d_ref_cells), float(reg), int(order),
+    backend = os.environ.get("AURALIS_CALIBRATION_BACKEND", "cpu")
+    if backend not in ("cpu", "cuda"):
+        raise ValueError("AURALIS_CALIBRATION_BACKEND must be cpu or cuda")
+    key = (backend, float(dx), float(c), int(n_steps), int(d_ref_cells), float(reg), int(order),
            hashlib.sha1(np.ascontiguousarray(pulse, dtype=np.float64).tobytes()).hexdigest())
     from .cachestats import count
     count("calibration", _cache_on() and key in _CAL_CACHE)
@@ -2315,7 +2311,11 @@ def _free_field_calibration(dx, c, pulse, n_steps, d_ref_cells, reg, order):
     n_win = min(n_steps, int(np.floor(
         ((2 * half * dx - d_ref) / c * 0.98) / g.dt)),
         int(np.ceil(t_need / g.dt)) + 4)
-    p = run_grid_python(g, pulse, st, [rt], n_win)[:, 0]
+    if os.environ.get("AURALIS_CALIBRATION_BACKEND") == "cuda":
+        from .gpu_calibration import calibration_trace
+        p = calibration_trace(g, pulse, st, rt, n_win)
+    else:
+        p = run_grid_python(g, pulse, st, [rt], n_win)[:, 0]
 
     n_fft = int(2 ** np.ceil(np.log2(max(n_steps, n_win) * 2)))
     S = np.fft.rfft(p, n_fft)
@@ -2536,13 +2536,11 @@ def wave_on_gpu(engine: str) -> bool:
 
 
 def check_wave_memory(vox, is_open, pml_n, engine, order, aniso, f_cross, c, duration, n_rec,
-                      conformal=True):
-    """Raise memory.WaveMemoryError for a wave run that the GPUs or the host cannot hold.
-
-    The need comes from memory.wave_bytes. The budget is the free memory now, less the fit
-    error of that model."""
+                      conformal=True, smooth_apertures=False):
+    """Raise WaveMemoryError if the wave run would exceed host or GPU memory."""
     from . import memory as _mem
-    key = (tuple(vox.shape), tuple(np.round(vox.origin, 9)), float(vox.dx), int(order))
+    key = (tuple(vox.shape), tuple(np.round(vox.origin, 9)), float(vox.dx), int(order),
+           aniso, smooth_apertures)
     kept = _KEEP["depth"] > 0
     if kept and key in _KEEP.setdefault("mem_ok", set()):
         return                       # this series already holds the grid on the device
@@ -2559,7 +2557,7 @@ def check_wave_memory(vox, is_open, pml_n, engine, order, aniso, f_cross, c, dur
                            dense_empty=bool(is_open) and _dense_empty_lib(engine) is not None,
                            kept=kept,
                            n_dev=n_dev, n_steps=n_steps, n_rec=n_rec, on_gpu=on_gpu,
-                           conformal=conformal)
+                           conformal=conformal, smooth_apertures=smooth_apertures)
     bud = _mem.budget(on_gpu, devs)
     if on_gpu and bud["gpu"] is None:
         _mem.warn_once("[Auralis] WARNING: free GPU memory unknown (nvidia-smi did not "
@@ -2606,38 +2604,10 @@ def _run_low_band(scene, src_pos, rcv_pos, fs: int, duration: float,
                  rcv_patterns=None,
                  wall_order4: Optional[bool] = None,
                  wall_frame=False, refine_openings=False,
-                 refine_max_cells=120_000_000) -> Tuple[np.ndarray, FdtdInfo]:
-    """Low-band IR (1/d convention) at fs, length round(duration * fs), and an FdtdInfo.
-
-    rcv_pos: one position gives (n,), a list gives (n, n_rcv).
-    transfer_freqs (Hz): return the calibrated complex transfer function (n_freqs, n_rcv) at
-    the nearest FFT bins instead, with info.transfer_freqs the bins used.
-    conformal_aniso: also widen the faces parallel to the walls by the donated volume, which
-    makes the modes exact. AURALIS_FDTD_CONFORMAL_ANISO=1 turns it on too. A domain box turns it
-    on, unless AURALIS_FDTD_CONFORMAL_ANISO=0.
-    src_axis, src_first_order: pattern a(f) + (1 - a(f)) cos(theta) about src_axis, from a
-    second run with a grid dipole. Ignored with transfer_freqs.
-    subsonic_hz: corner of the causal high-pass of closed-domain IRs (None: env, 16 Hz).
-    align_grid: turn the scene about z to shrink its horizontal box (None: AURALIS_FDTD_ALIGN).
-    missing_rcv_ok: a receiver outside the air gets a zero IR, listed in info.missing.
-    domain_points: points besides the source that the domain box must hold (None: the
-    receivers), so that extra probes inside its margin do not move the grid.
-    subcell_openings: join enclosed pockets through gaps thinner than the cell, closed
-    domains only (None: AURALIS_FDTD_SUBCELL, on).
-    src_surface: material (name or index) of a vibrating surface replacing the point source.
-    src_pos then only anchors the air. Closed domains only, omni.
-    domain_box: (lo, hi) corners of the wave domain. The geometry is cut there and goes on
-    through the absorbing layer: a ground larger than the box acts as an infinite one, with
-    no edge to diffract. The source and the receivers must be inside.
-    rcv_patterns: one entry per receiver, None or (axis, per-band a). By reciprocity, the
-    column of such a receiver is what a source there with the pattern a + (1 - a) cos(theta)
-    about axis gives at src_pos: its pressure, plus the difference of two more probes at
-    +- dx along the axis for the grid dipole, combined per frequency as the two runs of
-    src_axis / src_first_order are. The extra probes do not move the domain box. One whose
-    cell is not air leaves that receiver omni, with a warning (info.rcv_omni).
-    wall_order4: 4th-order stencil up to the walls (FdtdGrid), order 4 only. None: on, except
-    with the default isotropic conformal correction or AURALIS_FDTD_WALL_ORDER4=0
-    (resolve_wall_order4)."""
+                 refine_max_cells=120_000_000,
+                 smooth_apertures=False, signed_wall_fit=False,
+                 resonant_wall_fit=False) -> Tuple[np.ndarray, FdtdInfo]:
+    """Return the low-band response and grid details for one or more receivers."""
     t0 = time.time()
     if rcv_patterns is not None and (src_axis is not None or src_surface is not None
                                      or transfer_freqs is not None):
@@ -2755,7 +2725,8 @@ def _run_low_band(scene, src_pos, rcv_pos, fs: int, duration: float,
         check_wave_memory(vox, is_open, pml_cells if absorber == "cpml" else 0, engine, order,
                           aniso_early, f_cross, speed_of_sound, duration, len(rcvs),
                           conformal=bool(conformal)
-                          and os.environ.get("AURALIS_FDTD_CONFORMAL", "1") != "0")
+                          and os.environ.get("AURALIS_FDTD_CONFORMAL", "1") != "0",
+                          smooth_apertures=smooth_apertures)
     # Sub-cell openings (gaps narrower than the voxel rule)
     sub_links = None
     if subcell_openings is None:
@@ -2816,8 +2787,9 @@ def _run_low_band(scene, src_pos, rcv_pos, fs: int, duration: float,
     if conf_on and not slab_mode:
         try:
             t_cf = time.time()
+            sweeps = 8 if smooth_apertures or not aniso else 0
             phi, face_w, cst, reused = cached_conformal(
-                scene, vox, per_axis=aniso, smooth_sweeps=0 if aniso else 8)
+                scene, vox, per_axis=aniso, smooth_sweeps=sweeps)
             excess_axis = cst.pop("excess_axis", None)
             n_wf = cst["n_faces_data"]
             a_map = cst["area_mapped_m2"]
@@ -2843,6 +2815,12 @@ def _run_low_band(scene, src_pos, rcv_pos, fs: int, duration: float,
                   "staircase grid (nrmq). Please report with the scene."
                   % exc)
             conf_on = False
+    if resonant_wall_fit:
+        if os.environ.get("AURALIS_FDTD_RESONANT", "1") == "0":
+            raise ValueError("resonant_wall_fit needs resonant wall sections")
+        signed_wall_fit = True
+    if signed_wall_fit and not boundary_filters:
+        raise ValueError("signed_wall_fit requires boundary filters")
     if boundary_filters:
         # Diffuse-field fit (inverse Paris formula): the same target gamma as
         # the specular reflection R(theta, f) of the geometric engine.
@@ -2974,6 +2952,31 @@ def _run_low_band(scene, src_pos, rcv_pos, fs: int, duration: float,
                           "(residue %.3g: the room's uniform pressure grows without bound): "
                           "residue raised to its rounding margin." % (nm_lbl, k_dc))
                 continue
+            if signed_wall_fit and refit[m] is not None:
+                from .wall_fit import fit
+                try:
+                    base = gi[m], fA[m], fL[m]
+                    model, old_error, new_error = fit(*refit[m], f_max, dt_g, base=base)
+                    if new_error > old_error:
+                        raise ValueError("higher absorption error")
+                    if _nyquist_drive(model[1], [], dt_g, speed_of_sound * dt_g / vox.dx) >= 4:
+                        raise ValueError("excessive explicit drive at Nyquist")
+                except ValueError as exc:
+                    print(f"[Auralis] WARNING: signed wall fit rejected for material {m} "
+                          f"({exc}), keeping the standard fit.")
+                else:
+                    gi[m], fA[m], fL[m] = model
+                    if resonant_wall_fit:
+                        from .wall_fit import resonant_fit
+                        lam = speed_of_sound * dt_g / vox.dx
+                        try:
+                            peak, sections = resonant_fit(*refit[m], f_max, dt_g, lam, model)
+                        except (ValueError, np.linalg.LinAlgError) as exc:
+                            print(f"[Auralis] WARNING: resonance rejected for material {m} "
+                                  f"({exc}), keeping the signed fit.")
+                        else:
+                            gi[m], fA[m], fL[m] = peak
+                            filt_res[m] = sections
             low, f_low = wall_passivity(gi[m], fA[m], fL[m], dt_g)
             if low >= 0.0:
                 continue
@@ -3019,7 +3022,7 @@ def _run_low_band(scene, src_pos, rcv_pos, fs: int, duration: float,
         if _KEEP["depth"] > 0:
             # everything the grid depends on (the conformal arrays follow from the grid itself)
             grid_key = ("scene", _geometry_key(scene), float(dx), tuple(np.round(vox.origin, 12)),
-                        vox.shape, _air_key(vox.air), bool(conf_on), bool(conformal_aniso),
+                        vox.shape, _air_key(vox.air), bool(conf_on), aniso, smooth_apertures,
                         int(order), repr(pml_cfg), None if sigma is None else int(sponge_cells),
                         float(g_border), float(speed_of_sound), gi.tobytes(), fA.tobytes(),
                         fL.tobytes(), repr(filt_res), wall_order4, refinement)
@@ -3028,7 +3031,8 @@ def _run_low_band(scene, src_pos, rcv_pos, fs: int, duration: float,
                 sub, gi, speed_of_sound, filt_mat=(gi, fA, fL), sigma=None,
                 gamma_border=g_border, order=order, pml=psub, filt_res=filt_res,
                 wall_order4=wall_order4, **cf),
-                engine, pml_cfg, order, conf_on, aniso, src_pos, rcvs, src_axis, dx)
+                engine, pml_cfg, order, conf_on, aniso, src_pos, rcvs, src_axis, dx,
+                smooth_apertures)
         else:
             grid = _kept_grid(grid_key, lambda: FdtdGrid(
                 vox, gi, speed_of_sound, filt_mat=(gi, fA, fL), sigma=sigma,
@@ -3043,12 +3047,13 @@ def _run_low_band(scene, src_pos, rcv_pos, fs: int, duration: float,
                         vox.shape, _air_key(vox.air), bool(conf_on), int(order), repr(pml_cfg),
                         None if sigma is None else int(sponge_cells), float(g_border),
                         float(speed_of_sound), np.asarray(alpha_low).tobytes(), wall_order4,
-                        bool(aniso), refinement)
+                        bool(aniso), smooth_apertures, refinement)
         if slab_mode:
             grid = _slab_grid(scene, vox, lambda sub, psub, cf: FdtdGrid(
                 sub, gamma_from_alpha(alpha_low), speed_of_sound, sigma=None,
                 gamma_border=g_border, order=order, pml=psub, wall_order4=wall_order4, **cf),
-                engine, pml_cfg, order, conf_on, aniso, src_pos, rcvs, src_axis, dx)
+                engine, pml_cfg, order, conf_on, aniso, src_pos, rcvs, src_axis, dx,
+                smooth_apertures)
         else:
             grid = _kept_grid(grid_key, lambda: FdtdGrid(
                 vox, gamma_from_alpha(alpha_low), speed_of_sound, sigma=sigma,
@@ -3352,10 +3357,14 @@ def resolve_wall_order4(value, order, iso_conformal=False) -> bool:
 
 
 def run_low_band(*args, **kwargs):
-    """The wave band (see _run_low_band, same arguments). With the 4th-order wall closure
-    (resolve_wall_order4) the wall filters are fitted against the discrete reflection of that
-    closure."""
+    """Simulate the wave band for duration seconds at a sample rate of fs Hz."""
     from .reflection import wall_closure
+    if kwargs.get("smooth_apertures"):
+        if not kwargs.get("conformal", True) or os.environ.get("AURALIS_FDTD_CONFORMAL") == "0":
+            raise ValueError("smooth_apertures requires conformal walls")
+        kwargs["conformal_aniso"] = True
+        if kwargs.get("wall_order4") is None:
+            kwargs["wall_order4"] = False
     if kwargs.get("wall_frame"):
         if not kwargs.get("conformal", True):
             raise ValueError("wall_frame requires conformal walls")

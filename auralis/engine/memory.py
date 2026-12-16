@@ -97,20 +97,24 @@ def mesh_counts(tri_verts, f_cross, c, ppw=9.0, is_open=False, volume_m3=None,
 
 
 def wave_bytes(counts, order=4, aniso=False, dense_empty=True, kept=False, n_dev=1,
-               n_steps=0, n_rec=1, on_gpu=True, conformal=True):
-    """Peak memory of one wave run: {"gpu": bytes on the busiest device, "host": bytes,
-    "passes": {name: bytes per device}}. An open domain runs the scene, then an empty box
-    (dense: 12 bytes a cell; indexed when the grids are kept, and then both stay resident).
-    On the CPU the solver's arrays are host memory, on top of the grid construction."""
+               n_steps=0, n_rec=1, on_gpu=True, conformal=True, smooth_apertures=False):
+    """Estimate peak memory in bytes on the host and the busiest GPU."""
     na, nf, npml = counts["n_air"], counts["n_faces"], counts.get("n_pml", 0)
     o4 = int(order) == 4
     air_b = (GPU_AIR4 if o4 else GPU_AIR2) + (GPU_AIR_DRIVE if nf else 0.0)
-    face_b = GPU_FACE + (GPU_LINK_FACE if aniso else 0.0)
+    face_b = GPU_FACE + (GPU_LINK_FACE if aniso and not smooth_apertures else 0.0)
     scene = air_b * na + face_b * nf + GPU_PML * npml + 4.0 * n_steps * max(n_rec, 1)
+    if smooth_apertures:
+        # Diffusion extends the link layer. Each cell has at most six directed
+        # neighbours, with a 12-byte entry per link and two row indices.
+        scene += (6 * 12 + 8) * na
     n_dev = max(int(n_dev), 1)
     passes = {"scene": GPU_CONTEXT + scene / n_dev}
     host_air = HOST_AIR - (0.0 if conformal else HOST_CONFORMAL)
     host = HOST_BASE + host_air * na + HOST_CELL * counts["n_cells"] + HOST_PML * npml
+    if smooth_apertures:
+        # Dense double-precision donation, relay and diffusion arrays plus link tables.
+        host += 16 * 8 * counts["n_cells"] + (6 * 16 + 8) * na
     if counts.get("is_open"):
         n_box = counts["n_cells"]
         if dense_empty and not kept:

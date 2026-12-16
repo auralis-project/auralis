@@ -27,6 +27,28 @@ def _box(nx, ny, nz, z0=0.0, solid=None):
     return v
 
 
+@pytest.mark.parametrize("order, filtered", [(2, False), (2, True), (4, True)])
+def test_cpu_workers_match_serial_steps(order, filtered):
+    """Keep enough air cells for the threaded branch, including a partial last chunk."""
+    from auralis.engine import native
+
+    if not native.find_library():
+        pytest.skip("needs native CPU solver")
+    lib = native.load_library()
+    gi = np.array([.02])
+    filt = (gi, np.array([[.05, .02]]), np.array([[.02, .2]])) if filtered else None
+    g = F.FdtdGrid(_box(37, 29, 21), gi, 1., filt_mat=filt, order=order, wall_order4=order == 4)
+    assert g.n_air >= 20000 and g.n_air % 4 and bool(g.n_faces) == filtered
+    n = 201
+    source = g.taps((11.3, 10.1, 8.5))
+    receivers = [g.taps((i + .4, 12.5, 6.7)) for i in range(32)]
+    args = g, F.source_pulse(g.dt, .08, n), source, receivers, n, lib
+    ref = F.run_grid_native(*args, n_threads=1)
+    assert np.isfinite(ref).all() and np.any(ref)
+    for threads in (2, 4):
+        assert F.run_grid_native(*args, n_threads=threads).tobytes() == ref.tobytes()
+
+
 def _run(g, srcs, rcvs, n, f_peak=0.08):
     idx, w = [], []
     for p, a in srcs:

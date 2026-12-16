@@ -18,7 +18,7 @@ EMU = os.environ.get("AURALIS_CUDA_EMU_LIB") or os.path.join(
     ROOT, "auralis", "lib", N.platform_tag(), "libauralis_cuda_emu.so")
 
 
-def _run(case, monkeypatch, slabs, aniso):
+def _run(case, monkeypatch, slabs, aniso, smooth=False):
     lib = N.load_library(EMU)
     monkeypatch.setattr(F, "_pick_fdtd_backend", lambda engine, grid=None: (
         (grid.runner, "slabs") if getattr(grid, "wide_index", False) else
@@ -36,20 +36,22 @@ def _run(case, monkeypatch, slabs, aniso):
     sc, src, rcvs, fc = case()
     ir, _info = F.run_low_band(sc, src, rcvs, fs=8000, duration=0.06, f_cross=fc,
                                speed_of_sound=343.0, conformal_aniso=aniso,
+                               smooth_apertures=smooth,
                                src_axis=np.array([0.6, 0.3, 0.2]),
                                src_first_order=np.full(7, 0.5))
     return np.asarray(ir)
 
 
-@pytest.mark.parametrize("aniso", [False, True], ids=["default", "aniso"])
+@pytest.mark.parametrize("aniso,smooth", [(False, False), (True, False), (False, True)],
+                         ids=["default", "aniso", "smooth"])
 @pytest.mark.parametrize("case", [_closed, _open], ids=["closed", "open"])
-def test_a_scene_built_slab_by_slab_equals_the_whole_grid(case, aniso, monkeypatch):
+def test_a_scene_built_slab_by_slab_equals_the_whole_grid(case, aniso, smooth, monkeypatch):
     """Every slab its own FdtdGrid on a box of whole x planes (no grid of the scene): the same
     floats as the grid of the whole scene, monopole and dipole runs, 3 slabs."""
     if not os.path.isfile(EMU) or not hasattr(N.load_library(EMU), "aur_fdtd_slabs_create"):
         pytest.skip("no emulation library with aur_fdtd_slabs_create")
-    ref = _run(case, monkeypatch, None, aniso)
-    out = _run(case, monkeypatch, "0,1,2", aniso)
+    ref = _run(case, monkeypatch, None, aniso, smooth)
+    out = _run(case, monkeypatch, "0,1,2", aniso, smooth)
     assert np.abs(ref).max() > 0
     assert np.array_equal(out, ref), np.abs(out - ref).max() / np.abs(ref).max()
 
@@ -91,7 +93,7 @@ def _gpu_lib():
         return None
 
 
-def _layout_run(case, monkeypatch, path, layout, aniso):
+def _layout_run(case, monkeypatch, path, layout, aniso, smooth):
     """Slab run (3 slabs) on the library at path with a device layout (slabs.LAYOUTS); returns
     (ir, device bytes of every slab)."""
     from auralis.engine import slabs as S
@@ -117,25 +119,25 @@ def _layout_run(case, monkeypatch, path, layout, aniso):
     sc, src, rcvs, fc = case()
     ir, _info = F.run_low_band(sc, src, rcvs, fs=8000, duration=0.06, f_cross=fc,
                                speed_of_sound=343.0, conformal_aniso=aniso,
+                               smooth_apertures=smooth,
                                src_axis=np.array([0.6, 0.3, 0.2]),
                                src_first_order=np.full(7, 0.5))
     return np.asarray(ir), seen
 
 
 @pytest.mark.parametrize("backend", ["emu", "gpu"])
-@pytest.mark.parametrize("aniso", [False, True], ids=["default", "aniso"])
+@pytest.mark.parametrize("aniso,smooth", [(False, False), (True, False), (False, True)],
+                         ids=["default", "aniso", "smooth"])
 @pytest.mark.parametrize("case", [_closed, _open], ids=["closed", "open"])
-def test_slab_layouts_are_the_same_run(case, aniso, backend, monkeypatch):
-    """Slab neighbours read from an index map instead of the nb / nb2 tables, then also the
-    coefficients by row: every slab takes the layout, uses fewer bytes, and the three runs are
-    the same bit for bit."""
+def test_slab_layouts_are_the_same_run(case, aniso, smooth, backend, monkeypatch):
+    """Check that compact slab layouts use less memory and give identical results."""
     path = EMU if backend == "emu" else _gpu_lib()
     if not path or not os.path.isfile(path) or not hasattr(N.load_library(path),
                                                            "aur_fdtd_slabs_map"):
         pytest.skip("no %s library with aur_fdtd_slabs_map" % backend)
-    ref, b_tab = _layout_run(case, monkeypatch, path, "tables", aniso)
-    out, b_map = _layout_run(case, monkeypatch, path, "map", aniso)
-    cmp, b_cmp = _layout_run(case, monkeypatch, path, "compact", aniso)
+    ref, b_tab = _layout_run(case, monkeypatch, path, "tables", aniso, smooth)
+    out, b_map = _layout_run(case, monkeypatch, path, "map", aniso, smooth)
+    cmp, b_cmp = _layout_run(case, monkeypatch, path, "compact", aniso, smooth)
     assert np.abs(ref).max() > 0
     for x in (out, cmp):
         assert np.array_equal(x, ref), np.abs(x - ref).max() / np.abs(ref).max()
