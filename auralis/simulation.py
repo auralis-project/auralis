@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Sources, receivers and simulations of the public API, run with the app's modes."""
+"""Set up sources and receivers and run room simulations."""
 from __future__ import annotations
 
+from collections import deque
+from contextlib import ExitStack
 import dataclasses
 import os
 import time
@@ -37,14 +39,7 @@ def _axis(forward, azimuth_deg, elevation_deg, what):
 
 
 class Source:
-    """A point source.
-
-    position: (x, y, z) in metres. name: shown in the results (default S1, S2 ...).
-    directivity: None or "omni", a preset name (auralis.engine.DIRECTIVITY_NAMES) or an
-    auralis.engine.Directivity. forward: front axis, or azimuth_deg / elevation_deg (degrees,
-    azimuth counter-clockwise from +X). The default is +X, as in the app. gain_db: level
-    offset in dB. spl_1m: level at 1 m on axis in dB SPL (sets SPL, not G). position_low:
-    optional separate position of the source in the wave solver."""
+    """A point source with a position in metres and an optional radiation pattern."""
 
     def __init__(self, position, name=None, directivity=None, forward=None, gain_db=0.0,
                  spl_1m=94.0, azimuth_deg=None, elevation_deg=None, position_low=None):
@@ -77,12 +72,7 @@ class Source:
 
 
 class Receiver:
-    """A listener: binaural, ambisonic and omni responses at one point.
-
-    position: (x, y, z) in metres. name: default R1, R2 ... forward: look direction, or
-    azimuth_deg / elevation_deg. The default is +X, as in the app. head: "model" (spherical head
-    model), "fabian" (measured, when installed) or the path of a head .npz. None takes the
-    simulation's head."""
+    """A listener with a position in metres and an optional head model."""
 
     def __init__(self, position, name=None, forward=None, head=None, azimuth_deg=None,
                  elevation_deg=None):
@@ -171,23 +161,7 @@ def _choose_engine(cfg):
 
 
 class Simulation:
-    """A simulation: a Room (room or open scene), sources, receivers and settings, run pair
-    by pair.
-
-    mode: "survey" (geometrical solver only), "default" (hybrid: wave solver below an
-    automatic transition, image sources and rays above) or "advanced" (every setting as
-    given), exactly as in the web app. transition_hz (Hz) and ir_length (s): advanced mode.
-    temperature_c (C) and humidity_percent (%): the air. open_scene: None decides from the
-    mesh (not closed = open). ambisonic_order: 1-5 for the saved ambisonic responses. head:
-    the default head of the receivers. pairs: [(source name, receiver name), ...] to run only
-    those (default: every pair).
-
-    Other keywords are app settings (ism_order, n_rays, solvers, conformal, diffraction,
-    rbs_scattering, waterhouse, weather, spherical_reflection, speech_effort,
-    background_noise, stop_decay_db) with the app's meaning, or any other
-    auralis.engine.BakeConfig field, which overrides what the mode chose (for example seed,
-    engine, fdtd_max_cells). `engine` is a dict of such overrides that always wins, also for
-    the names an app setting shares (for example engine={"n_rays": 5000} in survey mode)."""
+    """Simulate all source and receiver pairs in a room or select pairs by name."""
 
     def __init__(self, room, sources, receivers, mode="default", transition_hz=None,
                  ir_length=None, temperature_c=20.0, humidity_percent=50.0, open_scene=None,
@@ -253,12 +227,7 @@ class Simulation:
     # Construction from files
     @classmethod
     def from_manifest(cls, manifest, mode=None, base_dir=None, **kwargs):
-        """A simulation from an engine manifest (JSON path or dict; see the manifest docs).
-
-        Pairs come from "pairs" (positions, with labels "SRC-RCV"), or from "sources" and
-        "receivers" lists. Without `mode` the manifest's own engine settings run as they are
-        (the benchmark's rule). With a mode, the app's settings of that mode run, with the
-        manifest's air (temperature_c, humidity_percent) and, in advanced mode, its duration."""
+        """Load a JSON file or dictionary. Keep its settings unless a mode is given."""
         man, base = _load_manifest(manifest, base_dir)
         room = Room.from_manifest(man, base)
         srcs, rcvs, pairs = _manifest_points(man, base)
@@ -282,9 +251,7 @@ class Simulation:
 
     @classmethod
     def from_app(cls, simulation_id, store=None):
-        """The simulation `simulation_id` of the web app's project store: the same manifest,
-        sources, receivers and settings the app runs. store: the store folder (default
-        $AURALIS_PROJECTS or ~/AuralisProjects). Needs the webapp package of a source checkout."""
+        """Load a saved simulation by ID from the web app project store."""
         app = _app_modules()
         root = _store_root(store)
         st = app["store"].Store(root)
@@ -376,6 +343,8 @@ class Simulation:
     def _config_of(self, man):
         from .engine.project import build_config
         cfg = _apply_overrides(build_config(man), self.engine_overrides)
+        if cfg.fdtd_smooth_apertures and not cfg.fdtd_conformal:
+            raise ValueError("fdtd_smooth_apertures requires conformal walls")
         if self._raw is not None and int(cfg.ambisonic_order) < 1:
             print("[Auralis] ambisonic_order 0 -> 2: the parameters are measured on the omni "
                   "(ambisonic W) response.", flush=True)
@@ -412,15 +381,7 @@ class Simulation:
 
     # Estimate
     def estimate(self, gpu=None, gpus="auto"):
-        """Rough run time and wave-solver size before a run: {"pairs_s", "wave_s", "total_s"
-        (s), "transition_hz", "ir_length_s", "wave_runs" (direct, reciprocal, path),
-        "memory" (cells, GPU and host GB, refusal, gpu_plan), "n_pairs"}. gpu: None = this
-        machine. gpus: 'auto' or 1, 2, 4, the GPU count of the wave runs (the fewest GPUs that
-        hold them, then more while they pay). AURALIS_FDTD_GPUS, when set, fixes them.
-
-        Rough and fast (about a second): fixed unit costs times the run's size, memory from
-        the mesh alone (no voxelization). The wave solver's CPU time is the least sure: it has
-        come out about ten times too long. Receiver grids of an app simulation are not counted."""
+        """Estimate run time in seconds and wave solver memory in GB for the selected hardware."""
         from .engine import presets
         from .engine.air import config_speed_of_sound
         from .engine.pipeline import estimate_max_time, gpu_available, low_band_setup, wave_plan
@@ -435,8 +396,12 @@ class Simulation:
                "ambisonic_order": cfg.ambisonic_order, "fdtd": cfg.fdtd,
                "wave_only": cfg.wave_only, "fdtd_order": cfg.fdtd_order,
                "fdtd_conformal_aniso": cfg.fdtd_conformal_aniso or cfg.fdtd_wall_frame,
+               "fdtd_smooth_apertures": cfg.fdtd_smooth_apertures,
                "fdtd_ppw": cfg.fdtd_ppw, "fdtd_box": cfg.fdtd_box,
                "fdtd_max_cells": cfg.fdtd_max_cells}
+        if cfg.octave_scattering:
+            from .engine.bands import N_BANDS
+            eng["n_rays"] *= N_BANDS
         pairs = self._pairs()
         out = {"n_pairs": len(pairs), "pairs_s": len(pairs) * presets.pair_seconds(eng, dur, gpu),
                "wave_s": 0.0, "transition_hz": None, "ir_length_s": round(dur, 2),
@@ -492,37 +457,41 @@ class Simulation:
         return out
 
     # Run
-    def run(self, progress=True, keep_bake_results=False):
-        """Run every pair and return the Results.
+    def run(self, progress=True, keep_bake_results=False, *, pair_workers=1, dg=None,
+            source_gpus=None, pair_gpus=None):
+        """Render the selected pairs. Use a main guard for parallel runs."""
+        if isinstance(pair_workers, bool) or not isinstance(pair_workers, int) or pair_workers < 1:
+            raise ValueError("pair_workers must be a positive integer")
+        with ExitStack() as stack:
+            return self._run(progress, keep_bake_results, pair_workers, stack, dg,
+                             source_gpus, pair_gpus)
 
-        The wave band runs once per source for all its receivers (or once per receiver probe
-        by reciprocity when that takes fewer runs), then each pair is baked and measured as
-        in the app. progress: True prints the stages, False is quiet, a callable gets
-        (fraction 0-1, stage text). keep_bake_results keeps each pair's BakeResult
-        (echograms, events) in PairResult.bake_result."""
-        from .engine.pipeline import PairResources
-        resources = PairResources()
-        try:
-            return self._run(progress, keep_bake_results, resources)
-        finally:
-            resources.close()
-
-    def _run(self, progress, keep_bake_results, resources):
-        from .engine import parameters as P
+    def _run(self, progress, keep_bake_results, pair_workers, stack, dg,
+             source_gpus, pair_gpus):
         from .engine import presets
-        from .engine.pipeline import (bake_pair, ensemble_low_bands, source_low_bands,
+        from .engine.pipeline import (PairResources, ensemble_low_bands, source_low_bands,
                                       wave_plan)
         from .engine.project import build_scene
-        from .results import PairResult, Results
+        from .results import Results
         t_start = time.time()
         report = _reporter(progress)
         man = self.manifest()
         scene = build_scene(man, "")
         cfg = self._config_of(man)
-        if self._raw is None and cfg.fdtd and cfg.fdtd_conformal_aniso:
+        if dg is not None and not cfg.fdtd:
+            raise ValueError("DG requires a wave band")
+        if cfg.fdtd and cfg.fdtd_smooth_apertures and dg is None:
+            print("[Auralis] directional apertures with eight volume sweeps.", flush=True)
+        elif self._raw is None and cfg.fdtd and cfg.fdtd_conformal_aniso:
             print("[Auralis] open scene: ANISOTROPIC conformal correction (cut layer + "
                   "tangential apertures).", flush=True)
         _choose_engine(cfg)
+        wave_pool = None
+        if source_gpus is not None:
+            from .engine.parallel_wave import SourcePool
+            if dg is not None:
+                raise ValueError("source_gpus requires FDTD")
+            wave_pool = SourcePool(stack, scene, cfg, source_gpus)
         todo = self._pairs()
         if not todo:
             raise ValueError("no pair to run: add sources and receivers")
@@ -541,12 +510,59 @@ class Simulation:
         results, wave_failed, fc_used, engines = {}, [], None, []
         wave_seconds = 0.0
         n_done, n_all = 0, len(todo)
+        workers = min(pair_workers, n_all)
+        pending = deque()
+        shared = (scene, self.settings, n_ch, keep_bake_results)
+        pool = None
+        if pair_gpus is not None:
+            from .engine.parallel_wave import devices
+            ids = devices(pair_gpus, "pair_gpus")
+            if len(ids) > workers:
+                raise ValueError("pair_gpus needs at least one pair and worker per GPU")
+            if cfg.engine not in ("auto", "gpu"):
+                raise ValueError("pair_gpus requires GPU tracing")
+        if workers == 1 and pair_gpus is None:
+            resources = PairResources()
+            stack.callback(resources.close)
+            context = (*shared, resources)
+        else:
+            import multiprocessing
+            from concurrent.futures import ProcessPoolExecutor
+            # Fork would inherit a live CUDA context from the wave solver.
+            ctx = multiprocessing.get_context("spawn")
+            if pair_gpus is not None:
+                shared += (ids, ctx.Value("i", 0))
+            pool = ProcessPoolExecutor(workers, mp_context=ctx,
+                                       initializer=_worker_init, initargs=shared)
+            stack.callback(pool.shutdown, wait=True, cancel_futures=True)
+
+        def accept(pair):
+            nonlocal n_done
+            results[(pair.source_id, pair.receiver_id)] = pair
+            engines.append(pair.engine_used)
+            n_done += 1
+            report(n_done / n_all, "%s -> %s done (%d/%d)" %
+                   (pair.source, pair.receiver, n_done, n_all))
+
         for path, g_rcvs in groups.items():
             gcfg = cfg if path == cfg.hrtf_path else dataclasses.replace(cfg, hrtf_path=path)
+            pair_cfg = dataclasses.replace(gcfg, engine="gpu") if pair_gpus is not None else gcfg
             ensemble = {}
-            if gcfg.fdtd:
+            wave_jobs = None
+            if dg is not None:
+                method = "continuous P1" if dg.continuous else "DG"
+                report(n_done / n_all, f"wave band ({method})")
+                start = time.perf_counter()
+                ensemble = dg.low_bands(scene, sdefs, g_rcvs, gcfg)
+                wave_seconds += time.perf_counter() - start
+            elif gcfg.fdtd:
                 plan = wave_plan(scene, sdefs, g_rcvs, gcfg)
-                if plan["path"] == "reciprocal":
+                if wave_pool is not None:
+                    if plan["path"] == "reciprocal":
+                        raise ValueError("source_gpus needs direct runs. Set wave_reciprocal=False")
+                    jobs = [(s, [r for r in g_rcvs if (s.name, r.name) in want]) for s in sdefs]
+                    wave_jobs = wave_pool.results((job for job in jobs if job[1]), gcfg)
+                elif plan["path"] == "reciprocal":
                     report(n_done / n_all, "wave band (FDTD) by reciprocity, %d runs for %d "
                            "sources" % (plan["reciprocal"], len(sdefs)))
                     start = time.perf_counter()
@@ -560,7 +576,10 @@ class Simulation:
                     continue
                 low, err = {}, None
                 if gcfg.fdtd:
-                    if sd.name in ensemble:
+                    if wave_jobs is not None:
+                        report(n_done / n_all, "wave band (FDTD) - %s" % s.name)
+                        low = next(wave_jobs)
+                    elif sd.name in ensemble:
                         low, err = ensemble[sd.name]
                     else:
                         report(n_done / n_all, "wave band (FDTD) - %s" % s.name)
@@ -586,31 +605,17 @@ class Simulation:
 
                     def cb(frac, stage, _k=n_done, _l="%s -> %s" % (s.name, r.name)):
                         report((_k + float(frac)) / n_all, "%s: %s" % (_l, stage))
-                    res = bake_pair(scene, sd, rd, gcfg, lr, rcv_radius=radii[rd.name],
-                                    own_wave_pass=False, progress=cb, resources=resources)
-                    if s._eq:
-                        _app_modules()["sourceeq"].apply_to_result(res, s._eq)
-                    met = P.pair_parameters(res, self.settings, sd, rd)
-                    short = P.short_decay_bands(met)
-                    if short:
-                        print("[Auralis] WARNING: %s -> %s: the IR ends before a 45 dB decay in "
-                              "the %s band(s): T30 is unreliable there; lengthen the IR "
-                              "(ir_length, or stop_decay_db in advanced mode)."
-                              % (s.name, r.name, ", ".join(short)), flush=True)
-                    parts = None
-                    if res.omni_parts is not None and not res.metrics.get("wave_only"):
-                        parts = {k: np.asarray(res.omni_parts[k]) for k in ("geo", "wave")}
-                    results[(sd.name, rd.name)] = PairResult(
-                        s.name, r.name, res.ir, res.fs, met,
-                        ambisonic=None if res.ambi is None else res.ambi[:, :n_ch],
-                        omni=P.omni_ir(res), solver_omni=parts,
-                        transition_hz=res.stats.get("fdtd_fc") or None,
-                        engine_used=res.engine_used, source_id=sd.name, receiver_id=rd.name,
-                        bake_result=res if keep_bake_results else None)
-                    engines.append(res.engine_used)
-                    n_done += 1
-                    report(n_done / n_all, "%s -> %s done (%d/%d)" % (s.name, r.name, n_done,
-                                                                       n_all))
+                    job = (sd, rd, pair_cfg, lr, radii[rd.name], s._eq, s.name, r.name)
+                    if pool is None:
+                        accept(_render_pair(context, job, cb))
+                    else:
+                        pending.append(pool.submit(_worker_render, job))
+                        if len(pending) >= 2 * workers:
+                            accept(pending.popleft().result())
+            if wave_jobs is not None:
+                wave_seconds += wave_pool.seconds
+        while pending:
+            accept(pending.popleft().result())
         pairs = [results[(s.id, r.id)] for s, r in todo]
         meta = {"name": self.room.name, "mode": self.mode, "fs": int(cfg.fs),
                 "bands_hz": [125, 250, 500, 1000, 2000, 4000, 8000], "metrics_ir": "omni",
@@ -620,6 +625,8 @@ class Simulation:
                              else {"engine": dict(self._raw["engine"])}),
                 "wave_failed": wave_failed, "wave_precompute_s": wave_seconds,
                 "duration_s": round(time.time() - t_start, 1)}
+        if dg is not None:
+            meta["dg"] = dataclasses.asdict(dg)
         return Results(pairs, meta)
 
     # Parametric study
@@ -631,6 +638,57 @@ class Simulation:
             vary = tuple(vary[0])
         return Study(self, list(vary), name=name,
                      batch_positions=batch_positions).run(progress=progress)
+
+
+_WORKER_CONTEXT = None
+
+
+def _worker_init(scene, settings, channels, keep, devices=None, counter=None):
+    """Own one native scene per process, shared across sources and listeners."""
+    from multiprocessing.util import Finalize
+    from .engine.pipeline import PairResources
+    global _WORKER_CONTEXT
+    if devices is not None:
+        with counter.get_lock():
+            device = devices[counter.value % len(devices)]
+            counter.value += 1
+        os.environ["CUDA_VISIBLE_DEVICES"] = device
+    resources = PairResources()
+    Finalize(None, resources.close, exitpriority=10)
+    _WORKER_CONTEXT = (scene, settings, channels, keep, resources)
+
+
+def _worker_render(job):
+    return _render_pair(_WORKER_CONTEXT, job, None)
+
+
+def _render_pair(context, job, progress):
+    """Render one pair using the precomputed wave band, including source EQ."""
+    from .engine import parameters as P
+    from .engine.pipeline import bake_pair
+    from .results import PairResult
+    scene, settings, channels, keep, resources = context
+    sd, rd, cfg, low, radius, eq, source, receiver = job
+    res = bake_pair(scene, sd, rd, cfg, low, rcv_radius=radius,
+                    own_wave_pass=False, progress=progress, resources=resources)
+    if eq:
+        _app_modules()["sourceeq"].apply_to_result(res, eq)
+    met = P.pair_parameters(res, settings, sd, rd)
+    short = P.short_decay_bands(met)
+    if short:
+        print("[Auralis] WARNING: %s -> %s: the IR ends before a 45 dB decay in "
+              "the %s band(s): T30 is unreliable there; lengthen the IR "
+              "(ir_length, or stop_decay_db in advanced mode)."
+              % (source, receiver, ", ".join(short)), flush=True)
+    parts = None
+    if res.omni_parts is not None and not res.metrics.get("wave_only"):
+        parts = {k: np.asarray(res.omni_parts[k]) for k in ("geo", "wave")}
+    return PairResult(source, receiver, res.ir, res.fs, met,
+                      ambisonic=None if res.ambi is None else res.ambi[:, :channels],
+                      omni=P.omni_ir(res), solver_omni=parts,
+                      transition_hz=res.stats.get("fdtd_fc") or None,
+                      engine_used=res.engine_used, source_id=sd.name, receiver_id=rd.name,
+                      bake_result=res if keep else None)
 
 
 def _reporter(progress):

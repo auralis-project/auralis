@@ -306,6 +306,24 @@ def test_plot_needs_matplotlib():
         res.plot("STI")
 
 
+def test_smooth_apertures_estimate_and_config():
+    def simulation(**kw):
+        return auralis.Simulation(_small_room(), [auralis.Source([1, 1, 1])],
+                                  [auralis.Receiver([2, 1, 1])], mode="advanced",
+                                  transition_hz=450, ir_length=1.5, engine=kw)
+
+    plain = simulation()
+    smooth = simulation(fdtd_smooth_apertures=True)
+    assert not plain.config.fdtd_smooth_apertures
+    assert smooth.config.fdtd_smooth_apertures
+    a = plain.estimate(gpu=False)["memory"]
+    b = smooth.estimate(gpu=False)["memory"]
+    assert a["cells"] == b["cells"] and b["host_gb"] > a["host_gb"]
+    assert "smoothed apertures" in b["note"]
+    with pytest.raises(ValueError, match="conformal walls"):
+        simulation(fdtd_smooth_apertures=True, fdtd_conformal=False).estimate(gpu=False)
+
+
 def test_estimate_grid_resolution():
     from auralis.engine.presets import wave_gcells
 
