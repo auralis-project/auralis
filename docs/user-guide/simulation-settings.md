@@ -1,17 +1,29 @@
-# Simulation settings
+(simulation-settings)=
+# Choose a simulation mode
 
 ## Modes
 
-| Mode | What it does |
-|---|---|
-| Survey | Geometrical solver only (image sources and rays). Fast. The response length comes from the estimated reverberation time. |
-| Default | Hybrid. The wave solver runs below a proposed transition frequency, the geometrical solver above. Needs a closed model or an open scene. |
-| Advanced | Full control over every setting below. |
+| Use this mode | When you want to |
+| --- | --- |
+| `survey` | Check a scene quickly with rays and image sources. |
+| `default` | Include a wave solver at low frequencies with an automatic crossover. |
+| `advanced` | Set the crossover or response length yourself. |
 
-Start with Survey to check your model and your materials. Then use Default or
-Advanced for the final results.
+Use the [room](materials.md) and [positions](sources-receivers.md) from the previous steps.
+Check the estimated run time before starting a large job.
+
+```python
+sim = auralis.Simulation(room, [talker], [listener], mode="survey")
+print(sim.estimate())
+results = sim.run()
+```
+
+[Read the results](results.md) or [listen on headphones](listening.md).
 
 ## Main settings
+
+<details>
+<summary>Compare the settings and their defaults</summary>
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -29,6 +41,8 @@ Advanced for the final results.
 | Ambisonic order | 2 | Order of the Ambisonics responses, 1 to 5 (4 to 36 channels). See {doc}`../engine/binaural-ambisonics`. |
 | Speech level, speech effort, background noise | talker, normal, none | Used for the STI. See {doc}`results` |
 | Size-dependent scattering | on | See {doc}`materials` |
+
+</details>
 
 ## The transition frequency
 

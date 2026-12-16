@@ -13,7 +13,7 @@ level correction in both rooms.
 
 Use `engine={"eyring_tail": True, "eyring_match": True}` for one
 closed, well mixed room. Both options default to false. The
-[analytical tail](experimental-engine.md#analytical-tail-for-eyring-materials)
+[analytical tail](../experiments/analytical-tail-for-eyring-materials.md)
 sets the decay rate from the room and air losses. Matching changes
 only its level.
 

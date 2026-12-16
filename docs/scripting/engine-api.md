@@ -1,14 +1,13 @@
 # Engine API
 
-The engine is the `auralis.engine` package. The high-level API of
-{doc}`python-api` is built on it. Use the engine directly when you need a
-setting or an output that the high-level API does not expose: moving sources,
-a vibrating surface, your own loop over pairs, or the raw echograms.
-
-The examples below use the engine defaults. A high-level simulation uses
-the defaults of its selected mode.
+Use the engine for raw echograms, moving sources or a custom simulation loop.
+For a first room, use the [Python guide](python-api.md). The examples below use
+engine defaults. High-level simulations use the defaults of their selected mode.
 
 ## Engine modules
+
+<details>
+<summary>Find a solver or module</summary>
 
 The shared API is available from `auralis.engine`. For example, use
 `from auralis.engine import BakeConfig, bake` to set up a simulation.
@@ -29,6 +28,8 @@ For a specific solver, use its package.
 
 Older imports still work. For example, `auralis.engine.fdtd` and
 `auralis.engine.wave.fdtd` refer to the same module and share its caches.
+
+</details>
 
 ## Build a scene
 
@@ -153,6 +154,9 @@ the first two directional orders follow the covariance of the late sound.
 
 ## Many receivers
 
+<details>
+<summary>Reuse a scene and build receiver grids</summary>
+
 The wave solver builds one grid per source. With several receivers, compute
 the wave band once and reuse it:
 
@@ -174,7 +178,7 @@ It groups results by source name, then by receiver name. Use `domain_sources`
 to keep the same grid when running a subset of sources. Sources outside the
 air are omitted. Each call to `progress(k, n)` precedes run k of n.
 
-### Receiver grids
+<h3 id="receiver-grids">Receiver grids</h3>
 
 `grid.grid_metrics` accepts points with shape `(P, 3)` in metres. Use
 `rcv_radii` for one radius per point. For speech, `sti_mode="talker"` uses
@@ -188,7 +192,12 @@ crossover `fc` in Hz, and a `missing` mask for points outside the air.
 Pass the result to `grid_metrics` as `wave` to reuse it. The wave band affects
 levels and speech estimates. Decay times and clarity use the energy curve.
 
+</details>
+
 ## ISO 3382 parameters
+
+<details>
+<summary>Read octave parameters</summary>
 
 Auralis computes the ISO 3382 parameters on the omni response, in true
 octave bands. Do the same in a script:
@@ -201,7 +210,12 @@ m = rirmetrics.band_metrics(omni, result.fs)
 print(m["T30"], m["C80"], m["Ts"])    # one value per octave band, Ts in ms
 ```
 
+</details>
+
 ## Listen
+
+<details>
+<summary>Render and save audio</summary>
 
 ```python
 from auralis.engine import fft_convolve, make_test_signal, write_wav
@@ -223,7 +237,12 @@ filters, latency = decoder_filters(2, result.fs)
 binaural = decode(result.ambi, filters)[latency:]
 ```
 
+</details>
+
 ## Moving sources
+
+<details>
+<summary>Render a moving source</summary>
 
 ```python
 from auralis.engine import (MotionConfig, MovingSource, Trajectory,
@@ -248,7 +267,12 @@ responses at key frames. With `doppler=True` the direct path uses a variable
 delay. You can pass wave responses as `low_keys` with the key times, stereo
 responses, crossover frequency and sample rate.
 
+</details>
+
 ## Wave band only
+
+<details>
+<summary>Set the wave grid, boundaries and walls</summary>
 
 ```python
 config = BakeConfig(fdtd=True, fdtd_fcross=300.0, wave_only=True, ambisonic_order=1)
@@ -257,7 +281,7 @@ config = BakeConfig(fdtd=True, fdtd_fcross=300.0, wave_only=True, ambisonic_orde
 The response is the wave band through the low-pass of the crossover. Bands
 above the transition have no parameters.
 
-### Low-level wave settings
+<h3 id="low-level-wave-settings">Low-level wave settings</h3>
 
 `auralis.engine.wave.fdtd.run_low_band` returns the response and an `FdtdInfo` object.
 The response uses the 1/d amplitude convention. It has `round(duration * fs)`
@@ -268,7 +292,7 @@ Set `transfer_freqs` to a list of frequencies in Hz to get the complex transfer
 function. Each row represents the nearest FFT bin. Each column represents one
 receiver. See `info.transfer_freqs` for the actual frequencies.
 
-#### Sources and receivers
+<h4 id="id1">Sources and receivers</h4>
 
 - Use `src_axis` and `src_first_order` for a source pattern
   `a(f) + (1 - a(f)) cos(theta)`. This requires a second run with a dipole.
@@ -283,7 +307,7 @@ receiver. See `info.transfer_freqs` for the actual frequencies.
 - With `missing_rcv_ok=True`, receivers outside the air get a zero response.
   See `info.missing` for their indices.
 
-#### Grid and boundaries
+<h4 id="grid-and-boundaries">Grid and boundaries</h4>
 
 - `domain_box` sets the lower and upper corners. Keep the source and receivers
   inside. Surfaces extend through the absorbing layer to avoid edge diffraction.
@@ -297,7 +321,7 @@ receiver. See `info.transfer_freqs` for the actual frequencies.
 - `subsonic_hz` sets the high-pass cutoff for closed rooms. It defaults to 16 Hz.
   Set it to zero to disable the filter.
 
-#### Walls
+<h4 id="walls">Walls</h4>
 
 - `conformal_aniso` also adjusts faces parallel to the wall when cells share volume.
   Set `AURALIS_FDTD_CONFORMAL_ANISO=1` to enable it. An explicit domain box
@@ -310,7 +334,12 @@ receiver. See `info.transfer_freqs` for the actual frequencies.
   is on by default except with isotropic conformal walls or
   `AURALIS_FDTD_WALL_ORDER4=0`.
 
+</details>
+
 ## A vibrating surface
+
+<details>
+<summary>Drive a surface</summary>
 
 ```python
 source = SourceDef("panel", np.array([0.5, 1.1, 0.95]), surface="panel_material")
@@ -321,7 +350,12 @@ config = BakeConfig(fdtd=True, wave_only=True)
 material vibrates. The position only marks the air of the room. This source
 needs `wave_only=True` and a closed room.
 
+</details>
+
 ## Hardware checks
+
+<details>
+<summary>Check the native libraries and GPUs</summary>
 
 ```python
 from auralis.engine import native_available, gpu_available
@@ -329,3 +363,5 @@ print(native_available(), gpu_available())
 ```
 
 Set `AURALIS_GPU=0` to force the CPU, for example in tests.
+
+</details>

@@ -1,20 +1,27 @@
-# Listening
+(listening)=
+# Listen to a room
 
-Choose a source and receiver pair after a run. Save the binaural impulse
-response or use it to hear a dry recording in the room.
+An impulse response tells you how the room changes a sound.
+Use the [simulation results](simulation-settings.md) to hear a test signal.
 
 ```python
+from auralis.engine import make_test_signal
+
 pair = results[0]
+dry = make_test_signal(pair.fs, "speechish", duration=4.0)
+pair.auralize(dry, path="room.wav")
 pair.save_wav("listener.wav")
-pair.auralize("dry.wav", path="room.wav")
 ```
 
-You can also use a saved response from the command line.
+Play **room.wav** on headphones. **listener.wav** contains the impulse response alone.
+
+## Use your own recording
+
+Replace `dry.wav` with a dry mono recording. Use the response saved above.
 
 ```bash
 auralis auralize listener.wav dry.wav -o room.wav
 ```
 
-Listen on headphones so each ear receives its own channel. Use the same
-playback level when comparing positions. See {doc}`../engine/binaural-ambisonics`
-for head models and Ambisonic decoding.
+Keep the playback level fixed when comparing positions.
+See [head models and Ambisonics](../engine/binaural-ambisonics.md) for playback options.

@@ -1,7 +1,25 @@
-# Materials
+(materials)=
+# Assign materials
 
-Assign one material to each layer of a room. See {doc}`../scripting/materials-library`
-for examples of built-in materials, porous layers and perforated panels.
+Use one material per layer. Start by finding a floor finish.
+
+```bash
+auralis materials carpet
+```
+
+```python
+import auralis
+
+room = auralis.Room.shoebox((7, 5, 3), materials={
+    "floor": "carpet_heavy",
+    "ceiling": "acoustic_tile",
+    "walls": "plaster",
+})
+print(room.missing_materials)
+```
+
+An empty list means every layer has a material.
+See [material data](../scripting/materials-library.md) for porous layers and panels.
 
 ## What a material holds
 
@@ -15,7 +33,21 @@ for examples of built-in materials, porous layers and perforated panels.
 
 Auralis caps library absorption values at 0.95.
 
+## Scattering
+
+Scattering sends part of the reflected energy in random directions. It matters
+for the late part of the response.
+
+Auralis computes the scattering due to the **size** of each surface by
+default. A small surface scatters more at low frequencies than a large one. So
+the scattering value of a material should only describe its roughness. Use
+about 0.05 for a smooth wall and higher values for rough or structured
+surfaces.
+
 ## How the two solvers use a material
+
+<details>
+<summary>Reflection, phase and wall filters</summary>
 
 The two solvers do not need the same data.
 
@@ -39,13 +71,6 @@ repairs a filter that is not passive and prints a message when it does.
 An α value alone says nothing about the phase. When phase matters (a resonant
 panel, a thin absorber), a physical model gives a better wave band.
 
-## Scattering
+</details>
 
-Scattering sends part of the reflected energy in random directions. It matters
-for the late part of the response.
-
-Auralis computes the scattering due to the **size** of each surface by
-default. A small surface scatters more at low frequencies than a large one. So
-the scattering value of a material should only describe its roughness. Use
-about 0.05 for a smooth wall and higher values for rough or structured
-surfaces.
+Next, [place a source and listener](sources-receivers.md).

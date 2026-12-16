@@ -1,13 +1,7 @@
 # Using Auralis from Python
 
-The `auralis` package has two levels:
-
-- The **high-level API**: `Room`, `Material`, `Source`, `Receiver`,
-  `Simulation` and `Results`. This page describes the high-level API.
-- The **engine**, `auralis.engine`. It gives full control over every setting
-  and output. See {doc}`engine-api`.
-
-`import auralis` is light. The engine loads the first time you use a class.
+Create a `Room`, add sources and receivers, then call `Simulation.run()`.
+For all arguments and return types, see [Python signatures](api-reference.md).
 
 ## A first simulation
 
@@ -25,10 +19,13 @@ pair = results["talker", "listener"]
 print(pair["T30"])
 ```
 
-The code samples below follow each other. Later samples use the names
-defined earlier.
+The following examples build on this room. Use the
+[engine API](engine-api.md) for lower-level control.
 
 ## Rooms
+
+<details>
+<summary>Build a box, import a file or inspect the geometry</summary>
 
 A `Room` is a triangle mesh. Each triangle belongs to a named **layer**, and
 each layer has one material. Coordinates are in metres, with Z up.
@@ -84,7 +81,7 @@ The room keeps the materials of the manifest exactly as they are written. See
 `vertices` is an (n, 3) array, `faces` an (m, 3) array of vertex indices and
 `face_layer` the layer index of each face.
 
-### Geometry
+<h3 id="geometry">Geometry</h3>
 
 ```python
 room = auralis.Room.shoebox((7.0, 5.0, 3.0), materials="plaster")
@@ -96,7 +93,7 @@ print(room.is_closed, room.bbox)
 `volume` is `None` when the mesh is not closed. The sound then leaves the
 model, which is right for a street or an object in free field.
 
-### Reverberation estimate
+<h3 id="reverberation-estimate">Reverberation estimate</h3>
 
 ```python
 rt = room.reverberation_estimate()
@@ -108,7 +105,12 @@ print(rt["eyring"])
 Sabine and Eyring use only the volume, the areas and the absorption. They assume a
 diffuse field. A real room, or a simulation, can differ a lot from them.
 
+</details>
+
 ## Materials
+
+<details>
+<summary>Use a preset or build a porous absorber</summary>
 
 A layer takes a material in three ways:
 
@@ -138,7 +140,12 @@ complex impedance of the model, the rays use its absorption.
 Library names, licences and the local Odeon library are on
 {doc}`materials-library`.
 
+</details>
+
 ## Sources and receivers
+
+<details>
+<summary>Set positions, levels and directions</summary>
 
 ```python
 talker = auralis.Source((1.5, 2.5, 1.6), name="talker", directivity="voice",
@@ -166,7 +173,12 @@ horn and voice.
 
 The default front axis is +X.
 
+</details>
+
 ## Simulations
+
+<details>
+<summary>Choose a mode, estimate cost and run a manifest</summary>
 
 ```python
 sim = auralis.Simulation(room, [talker, speaker], [listener], mode="survey",
@@ -205,7 +217,7 @@ fast = auralis.Simulation(room, [talker], [listener], mode="survey",
                           engine={"n_rays": 20000}, seed=7)
 ```
 
-### Estimate, then run
+<h3 id="estimate-then-run">Estimate, then run</h3>
 
 ```python
 print(sim.estimate())
@@ -245,7 +257,7 @@ The pair timer `fdtd_s` only covers the final processing of a precomputed
 band. Check `results.meta["wave_failed"]` for missing bands before comparing
 hybrid results.
 
-### From a manifest
+<h3 id="from-a-manifest">From a manifest</h3>
 
 ```python
 sim = auralis.Simulation.from_manifest(
@@ -258,7 +270,12 @@ the rule of the BRAS benchmark. With a mode, the settings of that mode run,
 with the air of the manifest. Pair labels like `LS1-MP1` give the names of the
 sources and receivers. This manifest has 10 pairs: 2 sources and 5 receivers.
 
+</details>
+
 ## Results
+
+<details>
+<summary>Read parameters, plot responses and export files</summary>
 
 ```python
 pair = results["talker", "listener"]     # by names, or results[0]
@@ -278,7 +295,7 @@ A `PairResult` holds:
 | `solver_omni` | `{"geo": ..., "wave": ...}`, the omni response of each solver before the crossover (hybrid runs only) |
 | `transition_hz` | The transition frequency of a hybrid run |
 
-### Parameters
+<h3 id="parameters">Parameters</h3>
 
 Per-octave parameters have seven values, 125 Hz to 8 kHz. A value is `None`
 where it is not defined.
@@ -300,7 +317,7 @@ where it is not defined.
 Auralis measures them on the omni response in true octave
 bands (ISO 3382). In a hybrid run, the 63 Hz band comes from the wave solver.
 
-### Tables, plots and files
+<h3 id="tables-plots-and-files">Tables, plots and files</h3>
 
 ```python
 print(pair.table(["T30", "EDT", "C80"]))   # pandas DataFrame, or a list of dicts
@@ -324,7 +341,7 @@ pair.save_wav("listener_omni.wav", which="omni")
 The WAV files keep the level of the engine, so the levels of two pairs can be
 compared.
 
-### Listen
+<h3 id="listen">Listen</h3>
 
 ```python
 from auralis.engine import make_test_signal
@@ -337,7 +354,12 @@ wet = pair.auralize(dry, path="talker_at_listener.wav")
 another sample rate is resampled. The result is normalized to a peak of 0.9.
 With `which="omni"` or `which="ambisonic"` it uses the other responses.
 
+</details>
+
 ## Parametric studies
+
+<details>
+<summary>Compare materials and positions</summary>
 
 `Simulation.sweep` runs a simulation once per value of one parameter, or of
 two (a grid), and returns a `StudyResults`:
@@ -354,7 +376,12 @@ Variants that only move sources or receivers run as one simulation. The
 others reuse the cached edges and wave-solver grids. See
 {doc}`../user-guide/parametric-studies`.
 
+</details>
+
 ## Any impulse response
+
+<details>
+<summary>Measure a WAV file or a NumPy array</summary>
 
 `auralis.parameters` measures any impulse response, simulated or measured, with
 the same code:
@@ -372,7 +399,12 @@ of the two channels and says so. Use `channel=` to choose one.
 `auralis.auralize(ir, dry, fs=None)` convolves any impulse response with a dry
 recording.
 
+</details>
+
 ## Check the installation
+
+<details>
+<summary>Print library and GPU information</summary>
 
 ```python
 info = auralis.info()
@@ -382,10 +414,17 @@ print(info["version"], info["native"]["available"], info["cuda"]["gpu_available"
 `auralis.info()` lists the native libraries, the GPUs and the optional parts.
 Set the environment variable `AURALIS_GPU=0` to force the CPU.
 
+</details>
+
 ## Tutorials
+
+<details>
+<summary>Open the notebooks</summary>
 
 The notebooks in `examples/notebooks/` show the API on complete cases. They are
 also in these pages: {doc}`../tutorials/01_first_room`,
 {doc}`../tutorials/02_bras_seminar_room`,
 {doc}`../tutorials/03_materials_and_wave_solver` and
 {doc}`../tutorials/04_impulse_response_parameters`.
+
+</details>

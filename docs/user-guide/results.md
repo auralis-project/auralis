@@ -1,13 +1,27 @@
-# Results
+(results)=
+# Read the results
 
-Use `results[0].table()` to inspect one source and receiver pair. See
-{doc}`../scripting/python-api` to save the responses and compare pairs.
+Select a source and receiver from the [simulation](simulation-settings.md).
+
+```python
+pair = results["talker", "listener"]
+print(pair.table(["T30", "C50", "STI"]))
+results.save("meeting_room")
+```
+
+- **T30** tells you how long the room rings. A blank value can mean the response was too short.
+- **C50** compares early and late energy. Higher values mean a larger share arrives early.
+- **STI** is one speech intelligibility score for the whole signal.
+
+Open `meeting_room/parameters.csv` to compare positions. Use the
+[binaural response](listening.md) to listen.
 
 ## Parameters
 
-Auralis computes the ISO 3382-1 parameters on the **omnidirectional** impulse
-response, as a measurement with an omni microphone would. The bands are true
-octave bands from 125 Hz to 8 kHz.
+The octave results use the omnidirectional response, from 125 Hz to 8 kHz.
+
+<details>
+<summary>All parameters, units and frequency bands</summary>
 
 | Parameter | Unit | Meaning |
 |---|---|---|
@@ -36,6 +50,8 @@ Some details:
   they come from the geometrical solver.
 - With the wave solver, the **63 Hz band** is also given, from the wave band
   alone.
+
+</details>
 
 ## Speech intelligibility
 

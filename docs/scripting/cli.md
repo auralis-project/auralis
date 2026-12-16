@@ -1,30 +1,14 @@
 # Command line
 
-The `auralis` command runs the common tasks without writing Python. The
-install (see {doc}`../getting-started/installation`) puts it on your `PATH`.
-`python3 -m auralis` runs the same program.
+Run `auralis --help` to list commands and `auralis run --help` for options.
+You can also use `python -m auralis`. Try a cost estimate before a full run.
 
 ```bash
-auralis --help
-auralis COMMAND --help
+auralis estimate BRAS/CR2/cr2_dodecahedron_fitted31_dir_omni.json --mode survey
 ```
 
-| Command | What it does |
-|---|---|
-| `info` | Version, native libraries and GPUs |
-| `run MANIFEST` | Run every pair of a manifest |
-| `study FILE --vary ...` | Parametric study: run a manifest once per value of one or two parameters |
-| `estimate MANIFEST` | Rough run time and size of the wave solver |
-| `params IR.wav` | ISO 3382 parameters of an impulse response |
-| `auralize IR.wav DRY.wav -o OUT.wav` | Convolve a dry recording with an impulse response |
-| `materials [QUERY]` | Search the material library |
-| `check MODEL` | Check a model: closure, volume, layers, findings |
-| `convert MODEL OUT.obj` | Convert a model to OBJ |
-| `generate SHAPE ... -o OUT.obj` | Generate a room: box, inclined walls, L, T, U or polygon plan |
-
-| `mcp --root FOLDER` | Serve Auralis to an AI assistant (MCP) |
-
-## info
+<details class="lookup" id="info">
+<summary><code>auralis info</code> <span>Check the installation</span></summary>
 
 ```bash
 auralis info
@@ -36,7 +20,10 @@ its version, the CUDA library, whether a GPU answers, and which optional parts
 are installed. Without the native CPU library, Auralis runs in pure Python,
 but slowly.
 
-## run
+</details>
+
+<details class="lookup" id="run">
+<summary><code>auralis run</code> <span>Simulate a saved scene</span></summary>
 
 ```bash
 auralis run BRAS/CR2/cr2_dodecahedron_fitted31_dir_omni.json --mode survey -o cr2_survey
@@ -67,7 +54,10 @@ auralis run BRAS/CR3/cr3_dodecahedron_fitted31_dir.json --gpus 2,3
 
 Read the folder back in Python with `auralis.Results.load(folder)`.
 
-## study
+</details>
+
+<details class="lookup" id="study">
+<summary><code>auralis study</code> <span>Compare several settings</span></summary>
 
 ```bash
 auralis study room.json --vary layer=ceiling:thickness=12.5,25,50,100 --mode survey
@@ -120,7 +110,10 @@ The materials of a `material` list can also be objects, like
 `{"name": "panel", "absorption": [0.4, 0.5, 0.6, 0.6, 0.6, 0.6, 0.6]}`. Read the
 folder back in Python with `auralis.StudyResults.load(folder)`.
 
-## estimate
+</details>
+
+<details class="lookup" id="estimate">
+<summary><code>auralis estimate</code> <span>Estimate time and memory</span></summary>
 
 ```bash
 auralis estimate BRAS/CR2/cr2_dodecahedron_fitted31_dir_omni.json --mode default
@@ -138,7 +131,10 @@ for each count (1, 2, 4) its memory on each GPU, whether it fits and its wave
 time. `--gpus auto` (the default) estimates for the automatic choice, and
 `--gpus 0,1` for those GPUs.
 
-## params
+</details>
+
+<details class="lookup" id="params">
+<summary><code>auralis params</code> <span>Measure an impulse response</span></summary>
 
 ```bash
 auralis params BRAS/CR2/reference_run/LS1-MP1_sim.wav
@@ -155,7 +151,10 @@ simulated responses.
 | `--csv FILE` | Write a CSV file |
 | `--json` | Print JSON |
 
-## auralize
+</details>
+
+<details class="lookup" id="auralize">
+<summary><code>auralis auralize</code> <span>Listen to a dry recording in a room</span></summary>
 
 ```bash
 auralis auralize first_room/S1__R1.wav my_dry_voice.wav -o voice_in_room.wav
@@ -166,7 +165,10 @@ WAV file. A binaural response gives a binaural file, for headphones. A
 recording at another sample rate is resampled. The result has a peak of 0.9,
 unless you pass `--no-normalize`.
 
-## materials
+</details>
+
+<details class="lookup" id="materials">
+<summary><code>auralis materials</code> <span>Find a material</span></summary>
 
 ```bash
 auralis materials
@@ -178,7 +180,10 @@ It lists the materials whose name or description contains every word of the
 query, with their seven absorption values (125 Hz to 8 kHz) and their
 scattering. See {doc}`materials-library`.
 
-## check
+</details>
+
+<details class="lookup" id="check">
+<summary><code>auralis check</code> <span>Check geometry</span></summary>
 
 ```bash
 auralis check BRAS/CR2/CR2_RIR.obj
@@ -201,7 +206,10 @@ exits with status 0 when the model is closed and 1 when it is not.
 
 See {doc}`models` for the formats.
 
-## convert
+</details>
+
+<details class="lookup" id="convert">
+<summary><code>auralis convert</code> <span>Convert a model to OBJ</span></summary>
 
 ```bash
 auralis convert hall.dxf hall.obj --unit mm --up y
@@ -211,7 +219,10 @@ It writes an OBJ file in metres with Z up, with one `usemtl` per layer. It
 takes the same `--unit`, `--up`, `--ifc-space` and `--ifc-exclude` options as
 `check`.
 
-## generate
+</details>
+
+<details class="lookup" id="generate">
+<summary><code>auralis generate</code> <span>Build a room from dimensions</span></summary>
 
 ```bash
 auralis generate box 7 5 3 -o room.obj
@@ -245,7 +256,10 @@ corner is at the origin. The normals point into the room.
 Bad dimensions, like a cut larger than the room or a plan that crosses itself,
 stop the command with a message.
 
-## mcp
+</details>
+
+<details class="lookup" id="mcp">
+<summary><code>auralis mcp</code> <span>Start the MCP server</span></summary>
 
 ```bash
 auralis mcp --root ~/auralis-work
@@ -253,3 +267,5 @@ auralis mcp --root ~/auralis-work
 
 It serves Auralis to an AI assistant over the Model Context Protocol. The tools
 read and write only inside the folder given by `--root`. See {doc}`mcp`.
+
+</details>

@@ -1,16 +1,28 @@
-# Parametric studies
+(parametric-studies)=
+# Compare designs
 
-A parametric study runs one simulation many times. Each time, one parameter
-takes another value. You then see how an acoustic parameter, like T30 or C50,
-changes with it. Two parameters make a grid: every value of the first with
-every value of the second.
+How does a thicker ceiling absorber affect reverberation time?
+Run one survey per thickness and compare T30.
 
-Typical questions:
+## In Python
 
-- Where should a loudspeaker stand in a small room?
-- How thick should the absorber on the ceiling be?
-- Which of three wall finishes gives the best clarity?
-- How does the result change with the transition frequency?
+```python
+import auralis
+from auralis import Vary
+
+room = auralis.Room.shoebox((8.0, 5.0, 3.0), materials={
+    "floor": "carpet_thin", "walls": "plaster",
+    "ceiling": auralis.Material.porous(sigma=15000, thickness_mm=25)})
+sim = auralis.Simulation(room, [auralis.Source((1.5, 2.5, 1.2), directivity="voice")],
+                         [auralis.Receiver((5.0, 3.4, 1.2))], mode="survey")
+
+study = sim.sweep(Vary.thickness("ceiling", [12.5, 25, 50, 100, 200]))
+print(study.table(["T30"], receivers="mean"))
+study.save("ceiling_study")
+```
+
+Read one row per thickness. With the `plot` extra installed, use `study.plot("T30")`
+to draw the curve. Vary two parameters to compare every combination.
 
 ## What can vary
 
@@ -27,23 +39,8 @@ The thickness and the flow resistivity need a layer with a porous material.
 Use `Material.porous` to set both values, then vary them separately or
 together in a grid.
 
-## In Python
-
-```python
-import auralis
-from auralis import Vary
-
-room = auralis.Room.shoebox((8.0, 5.0, 3.0), materials={
-    "floor": "carpet_thin", "walls": "plaster",
-    "ceiling": auralis.Material.porous(sigma=15000, thickness_mm=25)})
-sim = auralis.Simulation(room, [auralis.Source((1.5, 2.5, 1.2), directivity="voice")],
-                         [auralis.Receiver((5.0, 3.4, 1.2))], mode="survey")
-
-study = sim.sweep(Vary.thickness("ceiling", [12.5, 25, 50, 100, 200]))
-print(study.table(["T30"], receivers="mean"))
-study.plot("T30")
-study.save("ceiling_study")
-```
+<details>
+<summary>Python constructors and study outputs</summary>
 
 `Vary` has one constructor per parameter:
 
@@ -76,7 +73,12 @@ The result is a `StudyResults`:
 | `results[k]` | The full `Results` of variant k, with its impulse responses |
 | `save(folder)`, `StudyResults.load(folder)` | `study.json`, `study.csv` and one results folder per variant |
 
+</details>
+
 ### What is reused between variants
+
+<details>
+<summary>How the engine reuses grids</summary>
 
 Variants share the geometry, so Auralis computes some things only once:
 
@@ -96,6 +98,8 @@ Variants share the geometry, so Auralis computes some things only once:
 and the cache hits, for example
 `study: 7 variants in 1 run (positions batched); reused: edges and surface
 sizes 40 of 42`.
+
+</details>
 
 ## On the command line
 

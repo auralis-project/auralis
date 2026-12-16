@@ -1,7 +1,24 @@
-# Models
+(models)=
+# Import a model
 
-Use `auralis check room.obj` to inspect the geometry before a simulation.
-For supported file formats and import options, see {doc}`../scripting/models`.
+Start with the included BRAS seminar room. Replace its path with your own model
+when you are ready.
+
+```bash
+auralis check BRAS/CR2/CR2_RIR.obj
+```
+
+Check the dimensions and the list of layers. For this file, expect **five layers**.
+Auralis uses metres and a vertical Z axis. For centimetres or a different axis,
+see [model readers and formats](../scripting/models.md).
+
+```python
+from auralis.io import load_model
+
+model = load_model("BRAS/CR2/CR2_RIR.obj")
+print(model.layer_names)
+print(model.area_by_layer())
+```
 
 ## Geometry checks
 
@@ -14,26 +31,16 @@ For supported file formats and import options, see {doc}`../scripting/models`.
 | Overlapping faces | Two faces on top of each other. The solvers see one surface with an unclear material. |
 | Small gap | A thin gap between surfaces that should touch. |
 
-A model is **watertight** when it has no open edge. The wave solver needs a
-closed volume, or a model that you declare as an open scene (see below).
-
 ## Closed rooms and open scenes
 
-The wave solver simulates the air inside a box of cells. It needs to know
-where the air ends.
+For an indoor room, close unintended gaps and remove duplicate surfaces.
+A watertight mesh has no open edges. Put the source and listener in the air volume.
 
-- A **closed room** has walls all around. The air is what is inside.
-- An **open scene** is an object in free field, a street, or an open-air
-  theatre. Set `open_scene=True` in `Simulation`. The solver then puts absorbing layers
-  at the edges of its box (a perfectly matched layer, CPML). Sound leaves the
-  model as it would outdoors.
-
-If a model is not closed and not declared open, the wave solver is not
-available. The geometrical solver always works.
-
+For a street or an outdoor stage, pass `open_scene=True` to `Simulation`.
+The wave solver uses absorbing boundaries so sound can leave the scene.
 
 ## Tips
 
-- Use metres and check the vertical axis after import.
-- Give each surface a single material and remove duplicate faces.
-- Keep sources and receivers inside the air volume, away from walls.
+A room that looks the right shape can still have the wrong scale.
+Compare a known length, such as a door height, before you
+[assign materials](materials.md).

@@ -1,19 +1,43 @@
 # Validation against BRAS
 
-Auralis is checked against **BRAS**, the Benchmark for Room Acoustical
-Simulation from TU Berlin. BRAS has measured impulse responses, room models
-and measured material data for a set of scenes. Its data is free (CC BY-SA
-4.0).
+BRAS is a set of room models, materials and acoustic measurements from TU Berlin.
+The [standard results](bras-results.md) cover four rooms and four scenes with individual
+objects. See the [data licence](../reference/data-licences.md) for reuse.
 
-Run the commands from the repository root. The scene files and reference runs are in
-`BRAS/`. The studies are in `benchmarks/bras/`. To check the published results from the
-saved tables, run the following command. It needs only the Python standard library.
+## Comparison with published Treble results
+
+Each row scores the same 50 comparisons across seven BRAS scenes.
+The experiments use different source models and solver settings.
+
+| Measurement reference | Auralis closer | Treble closer | Unresolved |
+| --- | ---: | ---: | ---: |
+| Curves in Treble’s plots | **50** | 0 | 0 |
+| Original BRAS recordings | **48** | 1 | 1 |
+
+Several margins are smaller than the uncertainty in reading the plots.
+See the [repeat with new ray seeds](bras-repeat.md) and
+[original comparison](bras-comparison.md) for the scoring rules and limits.
+
+## Check the scores
+
+Run this from the repository root. It reads the saved tables with the Python
+standard library. It does not rerun simulations.
 
 ```bash
 python -m benchmarks.treble.bras_coverage
 ```
 
-## The rules
+## Explore the evidence
+
+- [Rooms and objects](bras-results.md) for errors by scene and measurement.
+- [Solver checks](exact-solutions.md) and [convergence](convergence.md) for numerical accuracy.
+- [Research studies](research.md) for sources, grids, seating and diffraction.
+- [Experimental options](experimental-engine.md) for tests of features that are off by default.
+
+<details>
+<summary>How we report errors</summary>
+
+<h2 id="the-rules">The rules</h2>
 
 - **No fitting to the target.** Materials come from the BRAS material data
   and documents. They are never tuned to get closer to the measured responses.
@@ -21,152 +45,27 @@ python -m benchmarks.treble.bras_coverage
   and a strict way, both are published.
 - **Keep negative results.** What does not help is reported too.
 
-## Comparison with published Treble results
+</details>
 
-The [comparison tables](bras-comparison.md) cover seven BRAS scenes.
-They report room means, spatial variation and individual spectra
-separately. These experiments use specific source and solver settings.
-The standard BRAS results below use their own protocols.
+<details>
+<summary>Other checks and references</summary>
 
-```{toctree}
-:maxdepth: 1
-
-bras-comparison
-```
-
-## Rooms (CR scenes)
-
-Each room result is the mean error over the source and receiver pairs and the
-octave bands, in just noticeable differences (JND):
-
-| Parameter | One JND |
-|---|---|
-| T30 | 5 % |
-| C50 | 1 dB |
-| Ts | 10 ms |
-| Level per band | 1 dB |
-
-A value of 1 JND means the error is just at the limit of what a listener can
-hear. The parameters are computed on the omnidirectional response, like the
-omni microphone of BRAS, in true octave bands.
-
-| Scene | Room | Mean error | Share within 1 JND |
-|---|---|---|---|
-| CR2 | Seminar room | 1.14 JND | 62 % |
-| CR3 | Chamber music hall | 1.50 JND | 41 % |
-| CR4 | Auditorium | 1.84 JND | 34 % |
-| CR1 | Coupled rooms, door at 30.4° | 2.81 JND | 27 % |
-| CR1 | Coupled rooms, door at 4.1° | 3.75 JND | 22 % |
-
-What is known about the remaining errors:
-
-- **CR3 and CR4:** the simulated T30 is 10 to 16 % too long between 250 Hz
-  and 2 kHz. The BRAS "fitted" materials were tuned with the Eyring formula,
-  which assumes a diffuse field. With little scattering on the walls, the real
-  decay depends on scattering that the data does not describe. Auralis does not
-  add scattering to hide this.
-- **All rooms, 2 kHz:** the level is 3 dB too high. The source data sheet and
-  the direct sound of the room sessions do not agree at 2 kHz. Auralis keeps
-  the data sheet.
-- **CR1:** the coupling between the two rooms is right when the grid resolves
-  it. The low end of the reverberant room is too long, for the same reason as
-  CR3 and CR4. The decay of the laboratory is too slow because the BRAS model
-  puts its equipment boxes 1 to 7 cm from the walls. 12 % of the laboratory's
-  surface sits in these narrow gaps, where rays rarely go. The BRAS absorption
-  was fitted with Eyring's formula over the whole area. Details:
-  `BRAS/CR1/README.md`.
-
-### The top octave
-
-The 8 kHz analysis octave has its upper transition around
-11.3 kHz. The top synthesis band extends to Nyquist. A low-pass
-filter at 11314 Hz changes C50 and centre time by different
-amounts in those bands. The table gives the range over all ten
-CR2 dodecahedron recordings at 44100 Hz.
-
-| Band | Decrease in C50 | Increase in Ts |
-|---|---:|---:|
-| Analysis octave | 0.10 to 0.31 dB | 1.1 to 2.4 ms |
-| Synthesis band | 1.96 to 2.83 dB | 15.5 to 20.9 ms |
-
-To repeat the check, set `BRAS_CR2_WAV` to an original mono CR2
-dodecahedron WAV and run
-`python -m pytest tests/test_bras_data_checks.py -k cr2_8k -s`.
-The [published room curves](bras-comparison.md) for CR2 and
-CR4 use third octaves up to 4 kHz.
-
-## Scenes with one object (RS scenes)
-
-These scenes have a single condition. The metric is the **insertion loss**:
-the response with the object against the free-field response. It removes the
-response and the directivity of the loudspeaker. Auralis reports the Pearson
-correlation with the measurement from 160 Hz to 2 kHz, in third-octave bands
-and raw.
-
-| Scene | Content | Insertion loss, third octaves | Raw transfer function |
-|---|---|---|---|
-| RS7 | Rows of seats (seat dip) | 0.901 | 0.770 |
-| RS6 | A finite body (diffraction) | 0.888 | 0.671 |
-| RS5 | A screen edge (hybrid wave and UTD) | 0.913 | 0.642 |
-
-The loudspeaker of these scenes is a Genelec 8020. Below its 3 kHz crossover
-only its woofer radiates, so the wave solver puts the source at the woofer.
-The position comes from the maker's drawing: 44 mm below the BRAS reference
-point. With the source at the reference point, the scores are 0.890 (RS7),
-0.836 (RS6) and, for RS5, 0.71 in raw insertion loss (0.76 at the woofer).
-
-## Reflection from a plane (RS1)
-
-RS1 compares a rigid floor with an absorbing floor and with a diffuser. The
-metric is the correlation of the transfer function differences between two
-states.
-
-| Difference | Correlation |
-|---|---|
-| Rigid against absorbing | 0.825 |
-| Rigid against diffuser | 0.826 |
-
-These numbers use the anisotropic wall correction, like the other open scenes,
-on a converged grid. Two input details decide the diffuser score. With them
-wrong, it drops to 0.263:
-
-- In the diffuser state, BRAS raised every loudspeaker and microphone by
-  240 mm, the height of the slats. Its diagrams and model show it, and the
-  measured reflection arrives at the time the raised geometry predicts. The
-  SOFA files mix up the heights of the three states and give those of the rigid
-  floor.
-- The source is the woofer of the loudspeaker, 44 mm below the BRAS reference
-  point, as in RS5 to RS7. The loudspeakers of RS1 are tilted, so this changes
-  the path difference between the direct sound and the reflection by about 2 cm.
-
-Both come from the BRAS description and the maker's drawing, not from the
-measured responses. Details: `BRAS/RS1/README.md`.
-
-See {doc}`plane-reflection` for the microphone identification and the
-comparison with the two published difference plots. See {doc}`plane-spectra`
-for the 11 individual spectra and the measured loudspeaker response.
-The {doc}`plane-scattering` study checks a common wave grid on all 29 recordings.
-
-## Exact references for the geometrical solver
+<h2 id="exact-references-for-the-geometrical-solver">Exact references for the geometrical solver</h2>
 
 In a box, the geometrical solver is compared with image sources of all orders
 and with radiosity. C50 and EDT match these exact references to the second
 decimal.
 
-## Verification of the solvers
+<h2 id="verification-of-the-solvers">Verification of the solvers</h2>
 
 The comparisons with BRAS test the whole chain against measurements. Two more
 pages test the solvers alone: against exact solutions, and against their own
-resolution (grid step, number of rays).
+resolution (grid step, number of rays). See [exact solutions](exact-solutions.md) and
+[convergence](convergence.md).
 
-```{toctree}
-:maxdepth: 1
 
-exact-solutions
-convergence
-```
 
-## Outdoor propagation
+<h2 id="outdoor-propagation">Outdoor propagation</h2>
 
 Outdoor sound has its own references. The ground reflection is checked against
 the exact solution for a point source over an impedance plane (see
@@ -174,68 +73,27 @@ the exact solution for a point source over an impedance plane (see
 exact modes and against the 1995 benchmark cases of Attenborough et al. (see
 {doc}`../engine/outdoor-weather`).
 
-## Binaural responses
+<h2 id="binaural-responses">Binaural responses</h2>
 
 BRAS also has binaural responses measured with the FABIAN head in CR2, CR3 and
 CR4. {doc}`binaural` compares them with simulated binaural responses: spectra
 at each ear, time and level differences between the ears, IACC and the
 coherence of the late field.
 
-```{toctree}
-:maxdepth: 1
 
-binaural
-```
 
-## The transition frequency
+<h2 id="the-transition-frequency">The transition frequency</h2>
 
 {doc}`transition` runs CR1 and CR2 with the transition between the wave
 solver and the rays at 250 Hz, automatic, 710 Hz and 1 kHz. It also compares
 the hybrid with the wave solver alone up to 2 kHz, to check the joint.
 
-```{toctree}
-:maxdepth: 1
+</details>
 
-transition
-solver-options
-driver-heights
-driver-tail
-driver-grid
-driver-resonance
-driver-radiation
-driver-crossover
-driver-phase
-third-octave-grid
-room-offsets
-plot-deviations
-wall-grids
-grid-symmetry
-grid-subdivision
-grid-statistics
-grid-resolution
-wave-spacing
-driver-coherence
-cr4-absorption
-cr4-tablets
-cr4-slit
-bras-repeat
-cr4-rows
-cr2-geometry
-coupled-curves
-plane-reflection
-plane-spectra
-plane-scattering
-finite-body
-screen-edge
-screen-array
-screen-transmission
-screen-loading
-seat-dip
-source-response
-experimental-engine
-```
+<details>
+<summary>Run the BRAS harnesses</summary>
 
-## Reproduce the results
+<h2 id="reproduce-the-results">Reproduce the results</h2>
 
 The BRAS data goes in `data_bras/`. Each scene has a README next to its
 harness, with the exact commands:
@@ -255,3 +113,21 @@ python3 BRAS/bras_jnd.py out_cr2/report.csv
 
 The harnesses keep their intermediate results. Running the same command again
 resumes where it stopped.
+
+</details>
+
+```{toctree}
+:hidden:
+:titlesonly:
+
+Measured results <bras-results>
+Treble comparison <bras-repeat>
+Original study <bras-comparison>
+Exact solutions <exact-solutions>
+Convergence <convergence>
+Binaural responses <binaural>
+Crossover <transition>
+Research <research>
+Experimental options <experimental-engine>
+Data and licences <../reference/data-licences>
+```

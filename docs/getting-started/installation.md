@@ -1,10 +1,30 @@
 # Installation
 
-Auralis installs with `pip` from a copy of the repository. The install builds the
-native libraries for you when a compiler is present.
+Use Python 3.9 or later. You can run your first room on a CPU.
+Install from the repository with Git and pip.
 
-The Python package needs NumPy and SciPy. The optional C++ and CUDA
-libraries speed up simulations.
+## Install
+
+```bash
+git clone https://github.com/frenchmarcel/auralis.git
+cd auralis
+python -m pip install -e .
+```
+
+Use a virtual environment if you want to keep the packages separate.
+Run `python -m venv .venv` and activate it before the last command.
+
+## Check the installation
+
+```bash
+auralis info
+```
+
+Look for the version and the list of native libraries. The Python engine works
+without them. A C++ compiler speeds up CPU runs. For a build log, run
+`python -m pip install -v -e .`.
+
+[Run your first simulation](quickstart.md) or [connect an MCP client](../scripting/mcp.md).
 
 ## Requirements
 
@@ -13,40 +33,6 @@ libraries speed up simulations.
 | Engine | Python 3.9 or later |
 | CPU library | A C++17 compiler (g++, clang or MSVC) |
 | GPU library | An NVIDIA GPU and the CUDA Toolkit (nvcc 11.8 or later) |
-
-## Install
-
-```bash
-git clone https://github.com/frenchmarcel/auralis.git
-cd auralis
-pip install -e .
-```
-
-The editable install gives you the Python package and the `auralis` command.
-To keep the dependencies separate, create a virtual environment before you
-install the package.
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -v -e .
-```
-
-Use `-v` to see the native build log. Use `pip install .` for a regular install.
-
-## Check the installation
-
-```bash
-auralis info
-```
-
-It prints the version, the native libraries it found, the GPUs and the optional
-parts. A machine with a GPU shows both libraries and `GPU : available`.
-Without a GPU, Auralis runs on the CPU. Without the CPU library, it still
-works in pure Python, but slowly.
-
-If a library could not be built, `auralis info` says why. pip hides that
-message unless you pass `-v`.
 
 ## Optional parts
 
@@ -66,6 +52,9 @@ Install them as pip extras, for example `pip install -e ".[notebooks]"`.
 | `docs` | Sphinx and its extensions | Building this documentation |
 
 ## The GPU library
+
+<details>
+<summary>Check CUDA and choose a GPU build</summary>
 
 The install looks for `nvcc` on your `PATH`, in `CUDA_HOME` and in
 `CUDA_PATH`. These variables change what it builds:
@@ -94,7 +83,12 @@ conda activate auralis-cuda
 pip install -e .
 ```
 
+</details>
+
 ## Build the libraries by hand
+
+<details>
+<summary>Build the CPU, CUDA and emulation libraries</summary>
 
 You can also build the libraries with the scripts in `native/`:
 
@@ -114,6 +108,8 @@ The libraries go to `auralis/lib/<platform>/`, for example
 `auralis/lib/linux-x86_64/`. Build all three together. If one library is older
 than the others, the engine sees a version mismatch. It then prints a warning
 and falls back to slower code.
+
+</details>
 
 ## Run the tests
 

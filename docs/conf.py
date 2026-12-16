@@ -25,9 +25,23 @@ master_doc = "index"
 # the project journal is in French and stays outside the docs
 exclude_patterns = ["_build", "*.fr.md", "Thumbs.db", ".DS_Store"]
 
-html_theme = "sphinx_rtd_theme"
-html_title = "Auralis documentation"
-html_theme_options = {"navigation_depth": 3, "collapse_navigation": False}
+html_theme = "furo"
+html_title = "Auralis"
+html_static_path = ["_static"]
+html_css_files = ["auralis.css"]
+html_js_files = ["sections.js"]
+html_theme_options = {
+    "light_css_variables": {
+        "color-brand-primary": "#006f70",
+        "color-brand-content": "#006e70",
+        "color-sidebar-background": "#f6f9fa",
+    },
+    "dark_css_variables": {
+        "color-brand-primary": "#65dcd3",
+        "color-brand-content": "#65dcd3",
+        "color-sidebar-background": "#121c22",
+    },
+}
 
 autodoc_member_order = "bysource"
 autodoc_typehints = "none"

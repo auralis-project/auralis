@@ -1,27 +1,30 @@
-# Sources and receivers
+(sources-and-receivers)=
+# Place sources and listeners
+
+Positions are in metres, with Z pointing up. In a 7 m long room, put the talker
+near one end and turn the listener to face the talker.
+
+```python
+import auralis
+
+talker = auralis.Source((1.5, 2.5, 1.6), name="talker", directivity="voice",
+                        azimuth_deg=0)
+listener = auralis.Receiver((5, 2.5, 1.2), name="listener", azimuth_deg=180)
+```
 
 ## Sources
 
-A source has a position, a direction and a sound power.
+The talker faces along +X. Use `azimuth_deg` to turn from +X towards +Y.
+Use `elevation_deg` for tilt, from −90° down to +90° up.
 
-| Setting | Meaning |
-|---|---|
-| Position | x, y, z in metres |
-| Azimuth, elevation | The direction the source faces. Azimuth turns from +X towards +Y. Elevation goes from -90 (down) to +90 (up). |
-| Directivity | How the level changes with the angle from the front axis |
-| Gain | A level change in dB |
-
-Pass `directivity` to `auralis.Source` to select a radiation pattern.
-Use `spl_1m` to set the on-axis level at one metre in dB SPL.
-For the low frequencies you can give `position_low` in metres.
-See {doc}`../engine/directivity-from-geometry` for measured and computed patterns.
+- `directivity` controls how sound varies with angle. See [patterns](../engine/directivity-from-geometry.md).
+- `spl_1m` sets the on-axis level at one metre in dB SPL.
+- `gain_db` changes the level in dB.
+- `position_low` gives a separate position for a low-frequency driver.
 
 ## Receivers
 
-Use `auralis.Receiver` with a position in metres. Give a look direction
-as a vector with `forward` or in degrees with `azimuth_deg` and
-`elevation_deg`. The default direction is +X. The receiver uses the
-simulation head model unless you give it a different `head`.
+At 180° the listener looks along −X. You can also use `forward=(-1, 0, 0)`.
+Set `head` on a receiver to override the simulation head model.
 
-See {doc}`../scripting/python-api` for a full example and
-{doc}`../engine/moving-sources` for trajectories.
+[Choose a simulation mode](simulation-settings.md) or [move the listener](../engine/moving-sources.md).

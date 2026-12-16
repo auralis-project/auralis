@@ -1,9 +1,12 @@
 # API reference
 
-This page is built from the docstrings in the code. It lists the high-level
-API first, then the main classes and functions of `auralis.engine`.
+Choose a group to see its classes, arguments and return values.
+Start with the [Python guide](python-api.md) for a working example.
 
 ## High-level API
+
+<details>
+<summary>Room, Material, Simulation, Results and studies</summary>
 
 See {doc}`python-api` for a guided tour.
 
@@ -52,7 +55,12 @@ See {doc}`python-api` for a guided tour.
 .. autofunction:: auralis.info
 ```
 
+</details>
+
 ## Models
+
+<details>
+<summary>Load models and inspect geometry</summary>
 
 See {doc}`models`.
 
@@ -84,7 +92,12 @@ See {doc}`models`.
 .. autofunction:: auralis.io.roomgen.extruded_polygon
 ```
 
+</details>
+
 ## Material library
+
+<details>
+<summary>Find and build materials</summary>
 
 See {doc}`materials-library`.
 
@@ -108,7 +121,12 @@ See {doc}`materials-library`.
 
 ```
 
+</details>
+
 ## Simulation modes and parameters
+
+<details>
+<summary>Choose settings and read results</summary>
 
 ```{eval-rst}
 .. autofunction:: auralis.engine.presets.default_settings
@@ -120,7 +138,12 @@ See {doc}`materials-library`.
 .. autofunction:: auralis.engine.acoustics.parameters.iso3382
 ```
 
+</details>
+
 ## Engine: running a simulation
+
+<details>
+<summary>Configure and run a bake</summary>
 
 ```{eval-rst}
 .. autoclass:: auralis.engine.config.BakeConfig
@@ -152,7 +175,12 @@ See {doc}`materials-library`.
 .. autofunction:: auralis.engine.pipeline.estimate_max_time
 ```
 
+</details>
+
 ## Scenes and materials
+
+<details>
+<summary>Create scenes and assign materials</summary>
 
 ```{eval-rst}
 .. autoclass:: auralis.engine.geometry.SceneData
@@ -171,7 +199,12 @@ See {doc}`materials-library`.
 .. autofunction:: auralis.engine.project.build_config
 ```
 
+</details>
+
 ## Wave solver
+
+<details>
+<summary>Build the wave grid and solve the low band</summary>
 
 ```{eval-rst}
 .. autofunction:: auralis.engine.wave.fdtd.run_low_band
@@ -185,7 +218,12 @@ See {doc}`materials-library`.
 .. autofunction:: auralis.engine.wave.fdtd.surface_taps
 ```
 
+</details>
+
 ## Moving sources
+
+<details>
+<summary>Define trajectories and render motion</summary>
 
 ```{eval-rst}
 .. autoclass:: auralis.engine.rendering.motion.Trajectory
@@ -202,7 +240,12 @@ See {doc}`materials-library`.
 .. autofunction:: auralis.engine.rendering.motion.render_scene_moving
 ```
 
+</details>
+
 ## Outdoor propagation
+
+<details>
+<summary>Model weather, reflection and refraction</summary>
 
 See {doc}`../engine/outdoor-weather`.
 
@@ -237,7 +280,12 @@ See {doc}`../engine/outdoor-weather`.
 .. autofunction:: auralis.engine.propagation.curved_rays.pressure
 ```
 
+</details>
+
 ## Turbulence
+
+<details>
+<summary>Model scattering and fluctuations</summary>
 
 See {doc}`../engine/outdoor-turbulence`.
 
@@ -260,7 +308,12 @@ See {doc}`../engine/outdoor-turbulence`.
 .. autofunction:: auralis.engine.propagation.turbulence.render_fluctuating
 ```
 
+</details>
+
 ## Parameters
+
+<details>
+<summary>Measure room responses</summary>
 
 ```{eval-rst}
 .. autofunction:: auralis.engine.acoustics.rirmetrics.band_metrics
@@ -270,7 +323,12 @@ See {doc}`../engine/outdoor-turbulence`.
 .. autofunction:: auralis.engine.acoustics.metrics.format_report
 ```
 
+</details>
+
 ## Binaural and Ambisonics
+
+<details>
+<summary>Decode and rotate spatial audio</summary>
 
 ```{eval-rst}
 .. autofunction:: auralis.engine.rendering.ambidecode.decoder_filters
@@ -282,7 +340,12 @@ See {doc}`../engine/outdoor-turbulence`.
 .. autofunction:: auralis.engine.rendering.ir_synthesis.sh_sn3d
 ```
 
+</details>
+
 ## Directivity
+
+<details>
+<summary>Set source radiation patterns</summary>
 
 ```{eval-rst}
 .. autoclass:: auralis.engine.acoustics.directivity.Directivity
@@ -297,7 +360,12 @@ See {doc}`../engine/outdoor-turbulence`.
 .. autofunction:: auralis.engine.acoustics.radiator.sphere_cap_far_field
 ```
 
+</details>
+
 ## Audio files
+
+<details>
+<summary>Read, write and convolve signals</summary>
 
 ```{eval-rst}
 .. autofunction:: auralis.engine.rendering.wavio.read_wav
@@ -308,3 +376,5 @@ See {doc}`../engine/outdoor-turbulence`.
 
 .. autofunction:: auralis.engine.rendering.convolve.make_test_signal
 ```
+
+</details>

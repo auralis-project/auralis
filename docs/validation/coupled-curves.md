@@ -144,7 +144,7 @@ on LS2 is smaller than Treble's below the crossover but larger above it.
 
 To test the late energy, keep the same middle source, three seeds,
 materials and four wall configurations. Replace the late ray response
-with the [coupled model](experimental-engine.md) after mixing.
+with the [coupled model](../experiments/two-rooms-connected-by-an-opening.md) after mixing.
 The door mesh gives a 1.50009 m² clear slot. The separating plane
 is halfway through the wall at x = 0.285238 m. Neither quantity uses
 the measured responses. The model assumes diffuse energy on each
@@ -203,7 +203,7 @@ The laboratory sees the back of the open door through the passage.
 The 1.57 × 2.17 m panel has a 1.43 × 2.14 m inset on this side.
 Counting both rectangles in full includes 3.060 m² of covered surface.
 
-The `--leaf` run uses [explicit area shares](experimental-engine.md)
+The `--leaf` run uses [explicit area shares](../experiments/two-rooms-connected-by-an-opening.md)
 for those two rectangles. It assigns the inset and the uncovered rim
 to the laboratory, a total of 3.407 m². The other 4.012 m² remain
 in the chamber. The script checks the orientation, extent and area

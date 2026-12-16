@@ -1,26 +1,16 @@
-# Your first simulation in 5 minutes
+(your-first-simulation-in-5-minutes)=
+# Your first simulation
 
-Run your first simulation from Python or the command line.
-Start in the root of the repository.
+Build a small room, place a talker and a listener, and save a stereo response.
+Survey mode uses rays and runs on a CPU.
 
 ## Install
 
-```bash
-git clone https://github.com/frenchmarcel/auralis.git
-cd auralis
-pip install -e .
-auralis info
-```
-
-`auralis info` prints the version, the native libraries and the GPUs it found.
-See {doc}`installation` for the details and the options.
-
-Auralis works without a GPU. The geometrical solver is fast on a CPU. The wave
-solver is much slower on a CPU, so start with the Survey mode.
+[Install Auralis](installation.md) once. Run the examples from the repository root.
 
 ## In Python
 
-Save this script as `first_room.py` and run it with `python3 first_room.py`.
+Save this as `first_room.py` and run `python first_room.py`.
 
 ```python
 import auralis
@@ -36,23 +26,13 @@ print(results[0].table(["T30", "C50", "D50", "STI"]))
 results.save("first_room")
 ```
 
-What happens:
+Open `first_room/parameters.csv` to see the results by frequency.
+**T30** estimates how long the room rings. **C50** compares early and late sound.
+The file `first_room/S1__R1.wav` is the binaural impulse response.
 
-1. `Room.shoebox` builds a 7 m by 5 m by 3 m room. Its surfaces are on three
-   layers, `floor`, `ceiling` and `walls`. Each layer gets a material from the
-   built-in library.
-2. `Source` and `Receiver` place a talker and a listener. Positions are in
-   metres, Z is up. The listener looks along the -X axis (`azimuth_deg=180`).
-3. In `Simulation`, `survey` runs the geometrical
-   solver only. It takes a few seconds on a CPU.
-4. `table` gives the parameters per octave band. STI is one value for the
-   whole band.
-5. `save` writes `results.json`, `parameters.csv` and the impulse responses as
-   WAV files in the folder `first_room/`.
+## Hear the room
 
-The source and the receiver have the default names `S1` and `R1`. The binaural
-response is `first_room/S1__R1.wav`. To hear the room, convolve a dry signal
-with it:
+Add this to the script and run it again. Listen to `speech_in_room.wav` on headphones.
 
 ```python
 from auralis.engine import make_test_signal
@@ -62,45 +42,17 @@ dry = make_test_signal(pair.fs, "speechish", duration=4.0)
 pair.auralize(dry, path="speech_in_room.wav")
 ```
 
-`speech_in_room.wav` is binaural: listen with headphones. To use your own
-recording, pass the path of a dry mono WAV file instead of `dry`.
-
-To add the wave solver at low frequencies, use `mode="default"`. It is the
-right choice for small rooms and for the low end, but on a CPU it takes minutes
-instead of seconds. `sim.estimate()` gives a rough run time first. The
-tutorials show it step by step.
-
 ## On the command line
 
-The `auralis` command covers the common tasks. Measure the impulse response you
-just made:
+Read the acoustic parameters from the saved omnidirectional response.
 
 ```bash
 auralis params first_room/S1__R1_omni.wav
 ```
 
-Search the material library:
-
-```bash
-auralis materials carpet
-```
-
-Run every pair of a manifest. This one describes the BRAS seminar room, with
-its measured materials and 10 source and microphone pairs:
-
-```bash
-auralis estimate BRAS/CR2/cr2_dodecahedron_fitted31_dir_omni.json --mode survey
-auralis run BRAS/CR2/cr2_dodecahedron_fitted31_dir_omni.json --mode survey -o cr2_survey
-```
-
-See {doc}`../scripting/cli` for every command.
-
 ## Next steps
 
-- The {doc}`../tutorials/01_first_room` notebook goes further with the same room:
-  plots, listening, saving and loading.
-- {doc}`../scripting/python-api` explains the Python API.
-- {doc}`../scripting/models` shows how to load your own model.
-- `python3 examples/standalone_demo.py` runs a small club and writes test
-  signals heard in it. `python3 examples/demo_motion.py` renders a moving source
-  with the Doppler effect.
+- [Try the notebook](../tutorials/01_first_room.ipynb) to plot the same room.
+- [Import a model](../user-guide/models.md) to work with your own geometry.
+- [Choose a simulation mode](../user-guide/simulation-settings.md) to include low frequencies.
+- [Use the CLI](../scripting/cli.md) to run a saved scene.
