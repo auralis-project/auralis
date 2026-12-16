@@ -467,7 +467,7 @@ def to_directivity(table, name="computed"):
 
 def directivity_record(name, table, spread=None, valid=None, notes=(), geometry=None,
                        method="computed: wave solver in free field, Kirchhoff far field"):
-    """JSON record in the app's import format: energy table against angle, 125 Hz to 8 kHz."""
+    """Return energy by angle from 125 Hz to 8 kHz as a JSON record."""
     rec = {"name": name, "method": method, "notes": list(notes),
            "n_theta": int(np.asarray(table).shape[1]),
            "table": np.round(np.maximum(np.asarray(table, float), 0.0), 6).tolist(),

@@ -2562,7 +2562,7 @@ def check_wave_memory(vox, is_open, pml_n, engine, order, aniso, f_cross, c, dur
     if on_gpu and bud["gpu"] is None:
         _mem.warn_once("[Auralis] WARNING: free GPU memory unknown (nvidia-smi did not "
                        "answer): the wave grid is held to %d cells. Set "
-                       "BakeConfig.fdtd_max_cells (app: AURALIS_FDTD_MAX_CELLS) to choose "
+                       "BakeConfig.fdtd_max_cells (AURALIS_FDTD_MAX_CELLS) to choose "
                        "the limit." % _mem.LEGACY_MAX_CELLS)
         if counts["n_cells"] > _mem.LEGACY_MAX_CELLS:
             raise _mem.WaveMemoryError(
@@ -2574,7 +2574,7 @@ def check_wave_memory(vox, is_open, pml_n, engine, order, aniso, f_cross, c, dur
         msg = ("FDTD grid too large for this machine: %d cells (%d of air) at %.0f Hz %s. "
                % (counts["n_cells"], counts["n_air"], f_cross, why)
                + ("A crossover of about %.0f Hz fits. " % fc_fit if fc_fit >= 30.0 else "")
-               + "BakeConfig.fdtd_max_cells (app: AURALIS_FDTD_MAX_CELLS) overrides this "
+               + "BakeConfig.fdtd_max_cells (AURALIS_FDTD_MAX_CELLS) overrides this "
                  "check.")
         print("[Auralis] WAVE RUN REFUSED: " + msg)
         raise _mem.WaveMemoryError(msg, need, fc_fit)

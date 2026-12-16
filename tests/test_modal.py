@@ -42,12 +42,7 @@ def test_transfer_matches_the_ir_spectrum_and_the_modes():
     assert 0.9 * 42.875 < f_peak < 1.09 * 42.875, f_peak
 
 
-def test_field_animation_wavefront_travels_at_c():
-    """The field frames (wave band on a plane of points, high-passed) carry a wavefront
-    that travels at the speed of sound (the DC term of the closed room removed)."""
-    import sys as _s
-    _s.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-    from webapp.server.field_runner import causal_fade, high_pass
+def test_wavefront_travels_at_sound_speed():
     sc = make_shoebox((8.0, 6.0, 3.0), wall_material="concrete")
     sc.absorption[:] = 0.2
     src = np.array([1.0, 3.0, 1.5])
@@ -56,7 +51,16 @@ def test_field_animation_wavefront_travels_at_c():
     fs = 1500
     ir, _ = run_low_band(sc, src, pts, fs=fs, duration=0.1, f_cross=300.0,
                          speed_of_sound=343.0, conformal=False, subsonic_hz=0.0)
-    fr = np.abs(high_pass(ir, fs) * causal_fade((xs - 1.0) / 343.0, len(ir), fs, 300.0))
+    # Remove the closed room's DC offset without shifting the wavefront.
+    nfft = 1 << (2 * len(ir) - 1).bit_length()
+    f = np.fft.rfftfreq(nfft, 1.0 / fs)
+    gain = 0.5 - 0.5 * np.cos(np.pi * np.minimum(f / 15.0, 1.0))
+    traces = np.fft.irfft(np.fft.rfft(ir, nfft, axis=0) * gain[:, None], nfft, axis=0)
+    # Suppress ringing more than one wave period before the direct arrival.
+    t = np.arange(len(ir))[:, None] / fs
+    start = (xs - 1.0) / 343.0 - 2.0 / 300.0
+    ramp = np.clip((t - start) * 300.0, 0.0, 1.0)
+    fr = np.abs(traces[:len(ir)] * (0.5 - 0.5 * np.cos(np.pi * ramp)))
     t_first = np.array([np.argmax(fr[:, i] > 0.5 * fr[:, i].max()) for i in range(len(pts))]) / fs
     k = np.polyfit(xs - 1.0, t_first, 1)
     assert abs(1.0 / k[0] - 343.0) < 0.1 * 343.0, 1.0 / k[0]

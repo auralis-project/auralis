@@ -168,7 +168,7 @@ python tools/spatial_check.py CR2 spatial-cr2
 ## Multiple listeners
 
 A simulation reuses one native scene, the reflector planes and CUDA trace
-buffers across listeners. Each web worker owns its own scene. The buffers grow
+buffers across listeners. Each worker owns its own scene. The buffers grow
 to the largest trace on that handle and are released with it. Counters are
 cleared and materials, scattering and directivity inputs are uploaded for
 each trace. The parameter calculations also reuse octave energies.

@@ -12,7 +12,7 @@ renders it for listening. It is a hybrid engine:
 - a crossover that joins both into one impulse response, rendered binaural or Ambisonics.
 
 It is validated against BRAS, the room acoustics benchmark of TU Berlin. It has a Python API,
-an `auralis` command, a local web app and an MCP server for AI assistants.
+an `auralis` command, and an MCP server for AI assistants.
 
 ## Install
 
@@ -21,7 +21,7 @@ Auralis installs from a clone. There is no release on PyPI.
 ```bash
 git clone https://github.com/frenchmarcel/auralis.git
 cd auralis
-pip install -e ".[dev,app,mcp]"
+pip install -e ".[dev,mcp]"
 auralis info
 ```
 
@@ -53,8 +53,6 @@ AURALIS_GPU=0 python -m pytest tests -q -m "not slow"
 - Tests must pass without the local data folders. A test that needs one skips with a
   reason (see `tests/test_bras_data_checks.py`).
 - `pytest tests` runs everything, slow tests included (about 20 minutes on 4 cores).
-- The web app tests import `webapp.server.app`, which opens the store named by
-  `AURALIS_PROJECTS`. Always point it at a throwaway folder.
 
 ## Layout
 
@@ -66,7 +64,6 @@ AURALIS_GPU=0 python -m pytest tests -q -m "not slow"
 | `auralis/materials/` | The built-in material library. |
 | `auralis/mcp/` | The MCP server (`auralis mcp`). |
 | `native/` | C++ and CUDA sources of the native libraries, and their build scripts. |
-| `webapp/` | The local web app. `server/` (FastAPI), `web/` (React and three.js), `API.md` (the contract between them). |
 | `BRAS/` | The benchmark harnesses against the BRAS measurements. One folder per scene, each with a README and its reference run. |
 | `tools/` | Engine checks and utilities. Nothing specific to BRAS. |
 | `tests/` | pytest tests. |
@@ -95,7 +92,7 @@ Local data folders are not in the repository: `data_bras/` (BRAS measurements), 
    material files, data sheets, physical models), never from the curves a test compares
    against. A good score reached by tuning on the target has no value.
 2. **Loud fallbacks.** A fallback prints a warning. A silent fallback hides bugs.
-3. **Bit for bit.** A refactor of the engine or the app must give identical arrays and dicts.
+3. **Bit for bit.** A refactor of the engine must give identical arrays and dicts.
    Prove it with a test that compares the old and new paths exactly. The published BRAS
    numbers must not move.
 4. **New behaviour behind an option.** A change of engine behaviour that is not a pure bug fix
@@ -107,9 +104,7 @@ Local data folders are not in the repository: `data_bras/` (BRAS measurements), 
    three libraries and in `auralis/engine/native.py`. Never bypass the version guard. Every
    ctypes function that takes a pointer declares its `argtypes`.
 7. **No personal paths or account names** in any file of the repository. It is public.
-8. **The web app server never opens a CUDA context.** Runs go through
-   `webapp/server/runner.py`, one process per run.
-9. **Measure first.** Justify an engine change with a number from a test or a benchmark.
+8. **Measure first.** Justify an engine change with a number from a test or a benchmark.
 
 ## Run a simulation
 

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""auralis.materials: get / search / all over the built-in library, the shipped data, and the app on top."""
+"""Check material lookup, search and built-in data."""
 
 import hashlib
 import json
@@ -115,18 +115,3 @@ def test_builders():
     p = am.perforated_alpha(kind="perforated", size_mm=5, t_mm=12, open_pct=8, plenum_mm=200,
                             wool_mm=50)
     assert len(p) == 7 and all(0.0 <= x <= 1.0 for x in p)
-
-
-def test_app_library_uses_the_package(tmp_path):
-    from webapp.server.library import Library
-    app = Library(str(tmp_path / "materials_custom.json"))
-    assert app.builtin == lib.builtin_materials()
-    listing = app.all()
-    assert listing["bands_hz"] == list(am.BANDS_HZ)
-    assert [m["id"] for m in listing["materials"]] == [m.id for m in am.all()]
-    for d in listing["materials"]:
-        m = am.get(d["id"])
-        assert list(m.absorption) == d["absorption"] and m.scattering == d["scattering"]
-        assert m.absorption_63 == d["absorption_63"] and m.clipped == d["clipped"]
-    from webapp.server import library as app_lib
-    assert app_lib.porous_alpha is am.porous_alpha and app_lib.PRA_FILE == lib.PRA_FILE

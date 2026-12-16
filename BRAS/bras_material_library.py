@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write BRAS/materials/bras_rooms_materials.json, the room materials of BRAS as an app library.
+"""Write BRAS/materials/bras_rooms_materials.json, the room materials of BRAS as a material library.
 Usage: bras_material_library.py [--data DIR]  (DIR: the BRAS "3 Surface descriptions" folder)"""
 import argparse
 import glob

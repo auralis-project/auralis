@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""ISO 3382 parameters of a baked pair as the app reports them (omni IR, true octaves)."""
+"""Calculate ISO 3382 parameters from the omni response of a source and receiver pair."""
 from __future__ import annotations
 
 import numpy as np
@@ -168,13 +168,7 @@ def omni_ir(res):
 
 
 def pair_parameters(res, settings, src, rcv):
-    """Every parameter the app reports for one baked pair (a BakeResult of bake_pair):
-    ISO 3382 T20, T30, EDT (s), C50, C80 (dB), D50, Ts_ms (ms) on the omni IR in true
-    octaves; G_db and SPL_db (dB, per octave); STI, STI_band, MTI, STI_signal_db; JLF, LJ_db;
-    SPL_dbz, SPL_dba, SPL_dbc (overall dB); decay_range_db (dB reached at the end of the
-    IR); by_solver (the same per solver, hybrid only) and band63 (the 63 Hz octave from the
-    wave band, when the transition is at least 125 Hz). `settings`: speech_effort,
-    background_noise and sti_mode (see extra_metrics)."""
+    """Return room metrics for a pair, including the 63 Hz band when available."""
     omni = omni_ir(res)
     parts = {}
     only_wave = bool(res.metrics.get("wave_only"))

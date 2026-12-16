@@ -102,9 +102,9 @@ python3 <repo>/BRAS/CR2/cr2_run.py my_cr2.json -o out
 ## Listening test
 
 ```bash
-webapp/.venv/bin/python BRAS/CR2/listening_test.py      # ~15 min on the GPU (needs h5py)
+python BRAS/CR2/listening_test.py      # ~15 min on the GPU (needs h5py)
 # --quick: no wave band, 20k rays, to test the chain. --no-session-fit: see below
-webapp/.venv/bin/python BRAS/CR2/listening_test.py --set voice   # speech and isolated events
+python BRAS/CR2/listening_test.py --set voice   # speech and isolated events
 ```
 
 The test compares the measured binaural responses of BRAS (FABIAN head at MP6, QSC-K8 speaker

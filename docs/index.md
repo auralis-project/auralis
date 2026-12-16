@@ -35,19 +35,12 @@ hybrid impulse response.
   turbulence.
 - Run the simulation on a GPU or on the CPU.
 - Read ISO 3382 parameters, STI, maps and curves.
-- Listen with head tracking, or render moving sources with the Doppler effect.
+- Render binaural sound and moving sources with the Doppler effect.
 - Script everything in Python, or from the `auralis` command.
 
 Auralis is checked against the BRAS database of room acoustic measurements,
 and against exact solutions and outdoor benchmark cases. See
 {doc}`validation/index`.
-
-```{figure} images/example-paris.jpg
-:alt: The Auralis web app showing a Paris street in 3D, with its sources
-:width: 100%
-
-The web app with the Paris street example, built from OpenStreetMap.
-```
 
 ```{toctree}
 :maxdepth: 2
@@ -55,7 +48,6 @@ The web app with the Paris street example, built from OpenStreetMap.
 
 getting-started/installation
 getting-started/quickstart
-getting-started/web-app
 ```
 
 ```{toctree}
@@ -73,14 +65,12 @@ tutorials/04_impulse_response_parameters
 :caption: User guide
 
 user-guide/models
-user-guide/3d-views
 user-guide/materials
 user-guide/sources-receivers
 user-guide/simulation-settings
 user-guide/results
 user-guide/parametric-studies
 user-guide/listening
-user-guide/examples
 ```
 
 ```{toctree}

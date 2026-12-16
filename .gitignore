@@ -5,12 +5,7 @@ data_hrtf/
 data_odeon/
 data_materials/
 
-# env, packages and assets
-webapp/.venv/
-webapp/web/node_modules/
-webapp/web/dist/
-webapp/assets/visual/
-webapp/assets/textures/
+# Python caches
 __pycache__/
 *.pyc
 

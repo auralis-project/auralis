@@ -24,46 +24,8 @@ Typical questions:
 | Transition frequency | Values in Hz (Advanced mode with the wave solver) |
 
 The thickness and the flow resistivity need a layer with a porous material.
-Create one in the material library (New material, Porous), give it to the
-layer, then vary it. The thickness and the flow resistivity of the same layer
-can make a grid together.
-
-A source or receiver that moves along a trajectory cannot vary its position.
-
-## In the web app
-
-In the editor, open the menu of the simulation (the three dots next to its
-name) and choose **Parametric study…**.
-
-1. Choose what to vary, then the layer, the source or the receiver.
-2. Give the values. Type numbers separated by commas, like `25, 50, 100`, or
-   a range, like `25..200/5`. A range gives N values from the first to the
-   last, both included. For materials, tick them in the list.
-3. Click **+ Second parameter (grid)** to vary a second parameter.
-4. Click **Create and run**.
-
-Each value makes a copy of the simulation, called a variant. The variants
-appear in the project like any other simulation. They run in the queue, one
-after the other. Auralis checks every variant before it creates any. If one
-variant cannot run, for example because a receiver leaves the model, nothing
-is created and the dialog says why.
-
-The study page opens. It shows the chosen parameter against the varied value,
-with one line per octave band. For a grid, the x axis is one parameter and
-each line is a value of the other, at one band. **Swap axes** exchanges them.
-Choose one receiver, or the mean of all receivers. The mean is arithmetic for
-times, ratios and STI, and energetic for levels (G, SPL, L_J), as in the
-comparison cards of the results page.
-
-**Compare in Results** opens the results page with one comparison card per
-variant. There you get the report, the decay curves and the frequency
-responses of all variants. When the simulation has receiver grids, every
-variant has its own maps. Open **Grid maps**, choose a variant, and compare it
-with another one in the difference map.
-
-**Run missing** queues the variants that have no up-to-date results, for
-example after you edit one. The menu next to it deletes the study, with or
-without its simulations.
+Use `Material.porous` to set both values, then vary them separately or
+together in a grid.
 
 ## In Python
 

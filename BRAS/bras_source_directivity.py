@@ -106,7 +106,7 @@ def main():
     ap.add_argument("--dx", type=float, default=0.002, help="cell size (m)")
     ap.add_argument("--edge-radius", type=float, default=None, help="override (m)")
     ap.add_argument("--conformal", default="off", choices=("off", "aniso", "default"))
-    ap.add_argument("--out", help="directivity JSON (the app's import format)")
+    ap.add_argument("--out", help="directivity JSON file")
     ap.add_argument("--measured-spread", action="store_true",
                     help="also the ring spread of the measured MPS data (when on disk)")
     a = ap.parse_args()

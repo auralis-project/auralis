@@ -62,8 +62,7 @@ directivity, record, far = radiator.cabinet_directivity(
     0.151, 0.230, 0.142, drivers, dx=0.002, edge_radius=0.015, name="My monitor")
 ```
 
-From the command line, the tool writes a JSON file that the app imports in its
-directivity library:
+The command line tool writes a JSON file with the directivity data.
 
 ```bash
 python tools/loudspeaker_directivity.py box --width 0.151 --height 0.230 \

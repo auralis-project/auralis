@@ -217,8 +217,7 @@ class C at 50 m. The bench is `tools/ground_effect_check.py`.
 - The wave solver runs at fc = 600 Hz (dx = 4.2 cm, 30.1 million cells, 258 s on
   32 cores) over a plate of 26.5 × 24.5 m. The plate's edges are heard only
   after a 40 ms time gate, so it acts as an infinite ground. The exact solution
-  goes through the same gate. The anisotropic correction is used, as in the
-  app's open scenes.
+  goes through the same gate. The solver uses the anisotropic correction.
 
 **Exact solution.** The same Weyl-Van der Pol field as above, with the
 admittance of the ground model at each frequency. The figure gives it in

@@ -60,7 +60,7 @@ GPU. Some measured peaks on one B200:
 To measure a scene yourself, run `tools/wave_memory_probe.py`.
 
 A fixed limit replaces the check: `BakeConfig.fdtd_max_cells` in a script, or
-`AURALIS_FDTD_MAX_CELLS` for the app. A run above that number of cells is
+`AURALIS_FDTD_MAX_CELLS` in the environment. A run above that number of cells is
 refused, whatever the memory. When `nvidia-smi` cannot report the free
 memory, the limit falls back to 12 million cells, with a warning.
 
@@ -152,7 +152,7 @@ echogram in fixed point (see {doc}`geometrical-solver`).
 | Variable | Use |
 |---|---|
 | `AURALIS_FDTD_GPUS` | GPUs to use, for example `0,1,2,3` |
-| `AURALIS_FDTD_MAX_CELLS` | A fixed cell limit for the app, instead of the free memory |
+| `AURALIS_FDTD_MAX_CELLS` | A fixed cell limit for the wave solver |
 | `AURALIS_SUBGRID_MAX` | Memory for the conformal correction, in millions of sub-cells |
 | `AURALIS_FDTD_ALIGN` | Turn the grid to follow a scene that is not aligned with the axes |
 

@@ -85,8 +85,3 @@ Please report the scene if it happens with normal materials.
 
 The response does not decay by 35 dB within its length. Make the response
 longer with the IR length or the stop decay setting.
-
-## The app shows old results
-
-Results become stale when you change materials, sources, receivers or
-settings. Run the simulation again.

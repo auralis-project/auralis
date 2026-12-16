@@ -12,7 +12,6 @@ import numpy as np
 
 from .room import Material, Room, _load_manifest
 
-DEFAULT_STORE = os.path.join(os.path.expanduser("~"), "AuralisProjects")
 ADVANCED_ONLY = ("ism_order", "n_rays", "rbs_scattering", "waterhouse", "weather", "solvers",
                  "stop_decay_db")
 HEAD_FILES = {"fabian": os.path.join("data_hrtf", "fabian", "fabian_measured_hato0.npz")}
@@ -54,8 +53,6 @@ class Source:
         self.spl_1m = float(spl_1m)
         self.position_low = None if position_low is None else _vec3(position_low, "position_low")
         self.id = None
-        self._def = None              # an engine SourceDef given as is (web-app simulations)
-        self._eq = None               # per-octave EQ of a web-app source (dB)
 
     def __repr__(self):
         return "Source(%r, %s)" % (self.name, np.round(self.position, 3).tolist())
@@ -63,8 +60,6 @@ class Source:
     def engine_def(self):
         """The engine's SourceDef of this source."""
         from .engine.pipeline import SourceDef
-        if self._def is not None:
-            return self._def
         return SourceDef(name=self.id or self.name, position=self.position.copy(),
                          gain_db=self.gain_db, position_low=self.position_low,
                          spl_1m=self.spl_1m, directivity=self.directivity,
@@ -81,7 +76,6 @@ class Receiver:
         self.forward = _axis(forward, azimuth_deg, elevation_deg, "receiver")
         self.head = head
         self.id = None
-        self._def = None
 
     def __repr__(self):
         return "Receiver(%r, %s)" % (self.name, np.round(self.position, 3).tolist())
@@ -89,8 +83,6 @@ class Receiver:
     def engine_def(self):
         """The engine's ReceiverDef of this receiver (up = +Z, or +X when looking up or down)."""
         from .engine.pipeline import ReceiverDef
-        if self._def is not None:
-            return self._def
         fwd = self.forward
         up = np.array([0.0, 0.0, 1.0]) if abs(fwd[2]) < 0.99 else np.array([1.0, 0.0, 0.0])
         return ReceiverDef(name=self.id or self.name, position=self.position.copy(),
@@ -145,7 +137,7 @@ def _apply_overrides(cfg, overrides):
 
 
 def _choose_engine(cfg):
-    """No usable GPU: the native CPU engine, said once (the app's rule, without waiting)."""
+    """Select an available engine and warn if the GPU is unavailable."""
     from .engine.native import find_gpu_library
     from .engine.pipeline import gpu_available
     if cfg.engine not in ("auto", "gpu") or gpu_available():
@@ -182,20 +174,20 @@ class Simulation:
                   temperature_c=float(temperature_c), humidity_percent=float(humidity_percent),
                   ambisonic_order=ambisonic_order, head=head)
         presets.ambisonic_order(st)
-        app_keys = set(st) | {"spherical_reflection"}
+        setting_keys = set(st) | {"spherical_reflection"}
         fields = _bake_fields()
         overrides = {}
         for k, v in settings.items():
-            if k in app_keys:
+            if k in setting_keys:
                 st[k] = v
                 if k in ADVANCED_ONLY and mode != "advanced":
-                    print("[Auralis] WARNING: %s is an advanced setting: ignored in %s mode, as "
-                          "in the app (mode='advanced', or engine={'%s': ...} to force it)."
+                    print("[Auralis] WARNING: %s is an advanced setting: ignored in %s mode. "
+                          "Use mode='advanced' or engine={'%s': ...} to force it."
                           % (k, mode, k), flush=True)
             elif k in fields:
                 overrides[k] = v
             else:
-                raise TypeError("unknown setting '%s' (an app setting or a BakeConfig field)" % k)
+                raise TypeError("unknown setting '%s' (expected a preset or BakeConfig field)" % k)
         for k in engine or {}:
             if k not in fields:
                 raise ValueError("engine.%s: unknown BakeConfig field" % k)
@@ -213,7 +205,6 @@ class Simulation:
                 raise ValueError("pairs %s name no source and receiver of this simulation" % bad)
         self.pairs = pairs
         self._raw = None          # an engine manifest's own settings (from_manifest, no mode)
-        self._app = None          # a web-app simulation (from_app)
 
     def __repr__(self):
         return "Simulation(%r, mode=%r, %d sources, %d receivers)" % (
@@ -249,58 +240,8 @@ class Simulation:
                   "mode sets them)." % (mode, ", ".join(sorted(eng))), flush=True)
         return cls(room, srcs, rcvs, mode=mode, pairs=pairs, **dict(air, **kwargs))
 
-    @classmethod
-    def from_app(cls, simulation_id, store=None):
-        """Load a saved simulation by ID from the web app project store."""
-        app = _app_modules()
-        root = _store_root(store)
-        st = app["store"].Store(root)
-        try:
-            m = st.get_simulation(simulation_id)
-        except KeyError:
-            raise ValueError("no simulation '%s' in the store %s" % (simulation_id, root))
-        gid = m["geometry_id"]
-        geometry, mesh = st.get_geometry(gid), st.load_mesh(gid)
-        library = app["library"].Library(os.path.join(st.root, "materials_custom.json"))
-        simlib = app["sim"]
-        check = simlib.validate(m, geometry, mesh, library, st.load_closure(gid))
-        if not check["ok_to_run"]:
-            raise ValueError("not runnable: " + "; ".join(check["blocking"]))
-        open_scene = simlib.is_open_scene(m["settings"], geometry)
-        man = simlib.build_manifest(m, mesh, library, open_scene)
-        verts, faces, face_layer, _closed, names = mesh
-        mats = {n: Material.from_entry(library.get(m["layers"][n]["material_id"])) for n in names}
-        room = Room(verts, faces, face_layer, names, mats, name=m.get("name", simulation_id))
-        runner = app["runner"]
-        srcs, rcvs = [], []
-        for s in m["sources"]:
-            src = Source(s["position"], name=s.get("name") or s["id"])
-            src.id, src._def = s["id"], runner.source_def(s, st.root)
-            src._eq = app["sourceeq"].clean_eq(s.get("eq_db"))
-            srcs.append(src)
-        for r in m["receivers"]:
-            rcv = Receiver(r["position"], name=r.get("name") or r["id"])
-            rcv.id, rcv._def = r["id"], runner.receiver_def(r)
-            rcvs.append(rcv)
-        if len({x.name for x in srcs}) < len(srcs):
-            for x in srcs:
-                x.name = x.id
-        if len({x.name for x in rcvs}) < len(rcvs):
-            for x in rcvs:
-                x.name = x.id
-        sim = cls.__new__(cls)
-        sim.room, sim.sources, sim.receivers = room, srcs, rcvs
-        sim.settings = dict(m["settings"])
-        sim.engine_overrides, sim.open_scene, sim.head = {}, open_scene, m["settings"].get("head")
-        sim.pairs, sim._raw = None, None
-        sim._app = {"store": st, "simulation": m, "geometry": geometry, "mesh": mesh,
-                    "library": library, "manifest": man, "closure": st.load_closure(gid)}
-        return sim
-
     # Engine settings
     def _open(self):
-        if self._app is not None:
-            return bool(self.open_scene)
         if self.open_scene is None:
             is_open = not self.room.is_closed
             if is_open and not getattr(self, "_open_noted", False):
@@ -313,8 +254,6 @@ class Simulation:
     def manifest(self):
         """The engine manifest of this simulation (auralis.engine.project format)."""
         from .engine import presets
-        if self._app is not None:
-            return self._app["manifest"]
         self.room.check_materials()
         room = self.room
         mats = {n: room._materials[n] for n in room.layer_names}
@@ -502,8 +441,8 @@ class Simulation:
         radii = presets.receiver_radii(rdefs, self.room.triangles, cfg.rcv_radius)
         groups = {}
         for r, rd in zip(self.receivers, rdefs):
-            path = (cfg.hrtf_path if (self._app is not None or self._raw is not None
-                                      or r.head is None) else head_path(r.head))
+            path = (cfg.hrtf_path if self._raw is not None or r.head is None
+                    else head_path(r.head))
             groups.setdefault(path, []).append(rd)
         n_ch = presets.ambi_channels(self._saved_ambi_order(cfg))
         want = {(s.id, r.id) for s, r in todo}
@@ -605,7 +544,7 @@ class Simulation:
 
                     def cb(frac, stage, _k=n_done, _l="%s -> %s" % (s.name, r.name)):
                         report((_k + float(frac)) / n_all, "%s: %s" % (_l, stage))
-                    job = (sd, rd, pair_cfg, lr, radii[rd.name], s._eq, s.name, r.name)
+                    job = (sd, rd, pair_cfg, lr, radii[rd.name], s.name, r.name)
                     if pool is None:
                         accept(_render_pair(context, job, cb))
                     else:
@@ -663,16 +602,14 @@ def _worker_render(job):
 
 
 def _render_pair(context, job, progress):
-    """Render one pair using the precomputed wave band, including source EQ."""
+    """Render one pair using the precomputed wave band."""
     from .engine import parameters as P
     from .engine.pipeline import bake_pair
     from .results import PairResult
     scene, settings, channels, keep, resources = context
-    sd, rd, cfg, low, radius, eq, source, receiver = job
+    sd, rd, cfg, low, radius, source, receiver = job
     res = bake_pair(scene, sd, rd, cfg, low, rcv_radius=radius,
                     own_wave_pass=False, progress=progress, resources=resources)
-    if eq:
-        _app_modules()["sourceeq"].apply_to_result(res, eq)
     met = P.pair_parameters(res, settings, sd, rd)
     short = P.short_decay_bands(met)
     if short:
@@ -757,22 +694,3 @@ def _manifest_points(man, base):
     pairs = [(snames[index(spos, np.asarray(p["source"], float))],
               rnames[index(rpos, np.asarray(p["receiver"], float))]) for p in pts]
     return srcs, rcvs, pairs
-
-
-def _store_root(store):
-    root = os.path.abspath(store or os.environ.get("AURALIS_PROJECTS") or DEFAULT_STORE)
-    if not os.path.isdir(os.path.join(root, "simulations")):
-        raise FileNotFoundError("no web-app project store at %s" % root)
-    return root
-
-
-def _app_modules():
-    """The web app's server modules (a source checkout's webapp package), imported lazily.
-    Never webapp.server.app: importing it opens the store and starts its jobs."""
-    try:
-        from webapp.server import library, runner, sim, sourceeq, store
-    except ImportError as exc:
-        raise ImportError("this needs the web app's 'webapp' package of an Auralis source "
-                          "checkout on the Python path (%s)" % exc)
-    return {"library": library, "runner": runner, "sim": sim, "sourceeq": sourceeq,
-            "store": store}

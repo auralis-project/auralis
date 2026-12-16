@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Simulation modes to engine settings and manifests, shared by the app and the API."""
+"""Build engine settings and manifests from simulation modes."""
 from __future__ import annotations
 
 import json

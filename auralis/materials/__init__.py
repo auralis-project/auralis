@@ -74,7 +74,7 @@ def _transmission(d):
 
 
 def from_dict(d):
-    """A LibraryMaterial from a library dict (as the app stores them)."""
+    """A LibraryMaterial from a library dict."""
     lib = LIBRARIES.get(d["library"], {})
     return LibraryMaterial(
         id=d["id"], name=d["name"], library=d["library"], category=d["category"],

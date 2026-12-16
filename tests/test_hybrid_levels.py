@@ -5,7 +5,7 @@ import numpy as np
 from auralis.engine.level import level_stats
 from auralis.engine.pipeline import hybrid_level_shift_db
 from auralis.engine.rirmetrics import strength_db
-from webapp.server.runner import band63_levels
+from auralis.engine.parameters import band63_levels
 
 FS = 44100
 

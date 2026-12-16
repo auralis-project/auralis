@@ -3,13 +3,8 @@
 Auralis installs with `pip` from a copy of the repository. The install builds the
 native libraries for you when a compiler is present.
 
-Auralis has three parts:
-
-1. The **engine**, the Python package `auralis`. It needs NumPy and SciPy.
-2. The **native libraries**, in C++ and CUDA. They make the engine much faster.
-   They are optional, but recommended.
-3. The **web app**, a local server and a browser interface. It lives in the
-   `webapp/` folder of the repository.
+The Python package needs NumPy and SciPy. The optional C++ and CUDA
+libraries speed up simulations.
 
 ## Requirements
 
@@ -18,41 +13,26 @@ Auralis has three parts:
 | Engine | Python 3.9 or later |
 | CPU library | A C++17 compiler (g++, clang or MSVC) |
 | GPU library | An NVIDIA GPU and the CUDA Toolkit (nvcc 11.8 or later) |
-| Web app | Node.js with npm, and an internet connection for the first start |
 
 ## Install
 
 ```bash
 git clone https://github.com/frenchmarcel/auralis.git
 cd auralis
-pip install -e ".[app]"
+pip install -e .
 ```
 
-This command:
-
-- installs the `auralis` package and the `auralis` command,
-- builds the CPU library,
-- builds the GPU library when it finds `nvcc`,
-- installs the packages of the web app.
-
-Use a virtual environment if you prefer to keep Auralis apart from your other
-Python packages:
+The editable install gives you the Python package and the `auralis` command.
+To keep the dependencies separate, create a virtual environment before you
+install the package.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[app]"
+pip install -v -e .
 ```
 
-`-e` makes an editable install. The package stays in the folder you cloned, so
-`git pull` updates it. The web app needs this layout, because its files are not
-part of the package. Use `pip install .` if you only want the engine.
-
-Add `-v` to see the build log of the native libraries:
-
-```bash
-pip install -v -e ".[app]"
-```
+Use `-v` to see the native build log. Use `pip install .` for a regular install.
 
 ## Check the installation
 
@@ -68,31 +48,12 @@ works in pure Python, but slowly.
 If a library could not be built, `auralis info` says why. pip hides that
 message unless you pass `-v`.
 
-## Start the web app
-
-```bash
-auralis app
-```
-
-The first start downloads free 3D models and textures, and builds the interface
-with npm. Then your browser opens <http://127.0.0.1:8765>. Useful options:
-
-| Option | Effect |
-|---|---|
-| `--port N` | Use another port |
-| `--no-browser` | Do not open the browser |
-| `--rebuild` | Build the interface again |
-
-The script `bash webapp/start.sh` also starts the app. It creates its own environment
-in `webapp/.venv`.
-
 ## Optional parts
 
-Install them as pip extras, for example `pip install -e ".[app,notebooks]"`.
+Install them as pip extras, for example `pip install -e ".[notebooks]"`.
 
 | Extra | Installs | Used for |
 |---|---|---|
-| `app` | FastAPI, Uvicorn and the file readers below | The web app |
 | `dxf` | ezdxf | Reading DXF models |
 | `rhino` | rhino3dm | Reading Rhino 3DM models |
 | `ifc` | ifcopenshell | Reading IFC models |
@@ -120,8 +81,8 @@ nvcc asks the GPU it sees for its architecture. If no GPU is visible at build
 time, set it yourself:
 
 ```bash
-AUR_CUDA_ARCH=sm_89 pip install -e ".[app]"    # RTX 40 series, RTX 2000 Ada
-AUR_CUDA_ARCH=sm_86 pip install -e ".[app]"    # RTX 30 series
+AUR_CUDA_ARCH=sm_89 pip install -e .    # RTX 40 series, RTX 2000 Ada
+AUR_CUDA_ARCH=sm_86 pip install -e .    # RTX 30 series
 ```
 
 If your system nvcc is too old for your GPU, install a recent one in a separate
@@ -130,7 +91,7 @@ conda environment and put it first in your `PATH`:
 ```bash
 conda create -n auralis-cuda -c nvidia/label/cuda-12.4.1 cuda-nvcc cuda-cudart-dev
 conda activate auralis-cuda
-pip install -e ".[app]"
+pip install -e .
 ```
 
 ## Build the libraries by hand
@@ -157,7 +118,7 @@ and falls back to slower code.
 ## Run the tests
 
 ```bash
-pip install -e ".[dev,app]"
+pip install -e ".[dev,mcp,dxf,rhino,ifc]" h5py
 AURALIS_GPU=0 pytest tests -m "not slow"
 ```
 

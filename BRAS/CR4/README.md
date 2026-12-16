@@ -63,7 +63,7 @@ Python environment with that reader (MIT). The 8 areas per material match
 python -I BRAS/skp_to_obj.py \
     "data_bras/1 Scene descriptions/CR4 large room (auditorium)/Geometry/CR4_RIR_Dodecahedron.skp" \
     BRAS/CR4/CR4_RIR.obj --keep mat_CR4_
-webapp/.venv/bin/python BRAS/bras_room_manifest.py CR4 --obj CR4_RIR.obj \
+python BRAS/bras_room_manifest.py CR4 --obj CR4_RIR.obj \
     -o BRAS/CR4/cr4_dodecahedron_fitted31_dir.json            # --estimates initial
 python3 BRAS/CR2/cr2_run.py \
     BRAS/CR4/cr4_dodecahedron_fitted31_dir.json -o BRAS/CR4/reference_run

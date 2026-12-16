@@ -29,7 +29,7 @@ jobs:
           AURALIS_BUILD_EMU: "1"
         run: |
           python -m pip install --upgrade pip
-          pip install -v -e ".[dev,app,mcp]"
+          pip install -v -e ".[dev,mcp,dxf,rhino,ifc]" h5py
       - name: Check the native libraries
         run: |
           auralis info

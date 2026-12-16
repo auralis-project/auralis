@@ -21,7 +21,7 @@ auralis COMMAND --help
 | `check MODEL` | Check a model: closure, volume, layers, findings |
 | `convert MODEL OUT.obj` | Convert a model to OBJ |
 | `generate SHAPE ... -o OUT.obj` | Generate a room: box, inclined walls, L, T, U or polygon plan |
-| `app` | Start the local web app |
+
 | `mcp --root FOLDER` | Serve Auralis to an AI assistant (MCP) |
 
 ## info
@@ -49,7 +49,7 @@ responses. Then it prints a table of T30, EDT, C80, D50 and G.
 | Option | Meaning |
 |---|---|
 | `-o, --output FOLDER` | The results folder. The default is the manifest name followed by `_results`. |
-| `--mode survey/default/advanced` | Use the settings of this mode of the web app, with the air of the manifest. Without it, the engine settings of the manifest run as they are. |
+| `--mode survey/default/advanced` | Use the settings of this mode, with the air of the manifest. Without it, the engine settings of the manifest run as they are. |
 | `--no-wav` | Write the parameters only |
 | `-q, --quiet` | No progress and no table |
 | `--gpus auto` or `--gpus 0,1` | The GPUs of the wave solver. `auto` takes the fewest GPUs that hold the run, then more while they make it at least 10 % faster. A list names the GPUs, as `nvidia-smi` numbers them. The default is one GPU, or `AURALIS_FDTD_GPUS` when it is set. |
@@ -98,7 +98,7 @@ labels of its pairs, like `LS1-MP1`).
 | Option | Meaning |
 |---|---|
 | `-o, --output FOLDER` | The study folder. The default is the file name followed by `_study`. |
-| `--mode survey/default/advanced` | Use the settings of this mode of the web app, as `run` |
+| `--mode survey/default/advanced` | Use the settings of this mode, as `run` |
 | `--param NAME` | A parameter of the printed table (repeat it). The default is T30, EDT, C80, D50, G_db and STI. |
 | `--plot FILE.png` | Plot the first parameter against the varied value (needs matplotlib) |
 | `--wav` | Also write the WAV files of every variant |
@@ -146,8 +146,8 @@ auralis params room_ir.wav --csv room_ir_parameters.csv
 ```
 
 It measures T20, T30, EDT, C50, C80, D50, Ts and the decay range per octave
-band, from 125 Hz to 8 kHz. It uses the same code as the web app, so a
-measured response and a simulated one are read the same way.
+band, from 125 Hz to 8 kHz. The same analysis applies to measured and
+simulated responses.
 
 | Option | Meaning |
 |---|---|
@@ -186,7 +186,7 @@ auralis check hall.ifc --json
 auralis check hall.dxf --unit mm --up y --transition-hz 500
 ```
 
-It prints the geometry check of the web app: closure, volume, surface, the
+It prints the geometry checks for closure, volume, surface, the
 area of each layer, and the open edges, overlapping faces and small gaps. It
 exits with status 0 when the model is closed and 1 when it is not.
 
@@ -244,17 +244,6 @@ corner is at the origin. The normals point into the room.
 
 Bad dimensions, like a cut larger than the room or a plan that crosses itself,
 stop the command with a message.
-
-## app
-
-```bash
-auralis app
-```
-
-It starts the local web app and opens it in your browser. The options after
-`app` go to the app launcher: `--port N`, `--no-browser` and `--rebuild`.
-`bash webapp/start.sh` starts the app too.
-See {doc}`../getting-started/web-app`.
 
 ## mcp
 

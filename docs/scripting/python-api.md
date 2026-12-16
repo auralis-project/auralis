@@ -3,8 +3,7 @@
 The `auralis` package has two levels:
 
 - The **high-level API**: `Room`, `Material`, `Source`, `Receiver`,
-  `Simulation` and `Results`. It runs the same modes as the web app and gives
-  the same parameters. This page describes it.
+  `Simulation` and `Results`. This page describes the high-level API.
 - The **engine**, `auralis.engine`. It gives full control over every setting
   and output. See {doc}`engine-api`.
 
@@ -106,8 +105,7 @@ print(rt["sabine"])
 print(rt["eyring"])
 ```
 
-Sabine and Eyring use only the volume, the areas and the absorption. They are
-the same estimates as the check of the web app before a run. They assume a
+Sabine and Eyring use only the volume, the areas and the absorption. They assume a
 diffuse field. A real room, or a simulation, can differ a lot from them.
 
 ## Materials
@@ -166,7 +164,7 @@ The directivity presets are `auralis.engine.DIRECTIVITY_NAMES`: omni,
 subcardioid, cardioid, supercardioid, hypercardioid, figure8, speaker_2way,
 horn and voice.
 
-The default front axis is +X, as in the web app.
+The default front axis is +X.
 
 ## Simulations
 
@@ -175,7 +173,7 @@ sim = auralis.Simulation(room, [talker, speaker], [listener], mode="survey",
                          temperature_c=22.0, humidity_percent=45.0)
 ```
 
-The three modes are the modes of the web app:
+Choose a mode for the simulation.
 
 | Mode | What it runs |
 |---|---|
@@ -192,11 +190,11 @@ Other keywords:
 - `head` is the default head of the receivers.
 - `open_scene` declares an open scene. `None`, the default, decides from the
   mesh: a mesh that is not closed is open.
-- The settings of the web app, with the same meaning: `ism_order`, `n_rays`,
+- Simulation settings include `ism_order`, `n_rays`,
   `solvers`, `conformal`, `diffraction`, `rbs_scattering`, `waterhouse`,
   `weather`, `spherical_reflection`, `speech_effort`, `background_noise`,
   `sti_mode` and `stop_decay_db`. See {doc}`../user-guide/simulation-settings`.
-  As in the app, some of them apply in the advanced mode only. Auralis prints a warning when
+  Some of these settings apply in the advanced mode only. Auralis prints a warning when
   it ignores one.
 - Any field of `auralis.engine.BakeConfig`, for example `seed=7`. It overrides
   what the mode chose. `engine={"n_rays": 5000}` always wins, even over a
@@ -227,8 +225,7 @@ For GPU calibration, CUDA filters, the experimental
 seconds (`total_s`, `pairs_s`, `wave_s`). It also gives the transition frequency
 in Hz (`transition_hz`), the response length in seconds (`ir_length_s`) and
 the wave runs (`wave_runs`). For wave runs, `memory` gives the grid size and
-host and GPU memory in GB. The estimate uses the mesh and excludes receiver
-grids from the web app. CPU wave times can be too high by a factor of ten.
+host and GPU memory in GB. The estimate uses the mesh. CPU wave times can be too high by a factor of ten.
 
 Use `estimate(gpu=False)` for a CPU estimate. By default Auralis checks for a GPU.
 `estimate(gpus=2)` gives the memory and time on 2 GPUs, and the default
@@ -248,7 +245,7 @@ The pair timer `fdtd_s` only covers the final processing of a precomputed
 band. Check `results.meta["wave_failed"]` for missing bands before comparing
 hybrid results.
 
-### From a manifest or from the web app
+### From a manifest
 
 ```python
 sim = auralis.Simulation.from_manifest(
@@ -260,12 +257,6 @@ Without `mode`, the engine settings of the manifest run as they are. This is
 the rule of the BRAS benchmark. With a mode, the settings of that mode run,
 with the air of the manifest. Pair labels like `LS1-MP1` give the names of the
 sources and receivers. This manifest has 10 pairs: 2 sources and 5 receivers.
-
-`Simulation.from_app(simulation_id)` reads a simulation of the web app from its
-project store. It runs the same manifest, sources, receivers and settings as
-the app. It needs a clone of the repository, which holds the `webapp` package.
-Use `store` to choose a project folder. The default comes from
-`AURALIS_PROJECTS` or the AuralisProjects folder in your home directory.
 
 ## Results
 
@@ -306,7 +297,7 @@ where it is not defined.
 | `STI_band` | Qualification band of the STI (IEC 60268-16), `"A+"` to `"U"` | text |
 | `SPL_dbz`, `SPL_dba`, `SPL_dbc` | Overall levels, one value each | dB |
 
-They are measured as in the web app: on the omni response, in true octave
+Auralis measures them on the omni response in true octave
 bands (ISO 3382). In a hybrid run, the 63 Hz band comes from the wave solver.
 
 ### Tables, plots and files
@@ -331,8 +322,7 @@ pair.save_wav("listener_omni.wav", which="omni")
 ```
 
 The WAV files keep the level of the engine, so the levels of two pairs can be
-compared. `Results.from_app(simulation_id)` reads the finished run of a web app
-simulation.
+compared.
 
 ### Listen
 

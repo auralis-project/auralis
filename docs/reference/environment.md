@@ -1,18 +1,15 @@
 # Environment variables
 
 These variables change how Auralis runs. Most users never need them. Set them
-in the shell before you start a script or the web app.
+in the shell before you start a script.
 
 ## Everyday use
 
 | Variable | Default | Effect |
 |---|---|---|
-| `AURALIS_PROJECTS` | `~/AuralisProjects` | Folder where the web app stores your projects |
-| `AURALIS_PYTHON` | `python3` | Python on which `webapp/start.sh` builds the app's environment, the first time. It needs NumPy. |
 | `AURALIS_GPU` | (unset) | `0` turns the GPU off. The engine then uses the CPU library. |
-| `AURALIS_FDTD_GPUS` | (unset) | GPUs for the wave solver, for example `0,1,2,3`. The grid is split between them. Unset, the web app chooses 1, 2 or 4 GPUs for each run (see {doc}`../user-guide/simulation-settings`). Set for the server, it fixes them. |
-| `AURALIS_FDTD_MAX_CELLS` | (unset) | A fixed limit on the wave grid in the web app, in cells, for example `4e9`. Unset, the limit comes from the free memory of the GPU or the host. |
-| `AURALIS_PAIR_WORKERS` | automatic | Processes that compute the source and receiver pairs of a run side by side. With the GPU tracer, the default is a third of the CPU cores, at most 6. Without it, the default is 1. `1` computes the pairs one at a time. |
+| `AURALIS_FDTD_GPUS` | (unset) | GPUs for the wave solver, for example `0,1,2,3`. The grid is split between them. |
+| `AURALIS_FDTD_MAX_CELLS` | (unset) | A fixed limit on the wave grid, in cells, for example `4e9`. Unset, the limit comes from the free memory of the GPU or the host. |
 | `AURALIS_SUBGRID_MAX` | 450 | Memory for the conformal correction, in millions of sub-cells (about 4 bytes each). Raise it on machines with a lot of memory. |
 
 ## Libraries
@@ -56,12 +53,9 @@ in the shell before you start a script or the web app.
 | `AURALIS_CONFORMAL_AXIS_NUMPY` | `1` keeps the older, slower path of the conformal correction |
 | `AURALIS_FDTD_SUBCELL_SCALE` | Scales the conductance of small openings (sensitivity studies) |
 | `AURALIS_FDTD_SUBCELL_WIDEN` | `1` gives back, on the fine grid of small openings, the air that the fine rule drops along the walls (studies) |
-| `AURALIS_RESUME_JOBS` | Set by the server. `0` means interrupted runs are not restarted. |
 
 ## Build scripts
 
 | Variable | Effect |
 |---|---|
 | `AUR_CUDA_ARCH` | GPU architecture for `build_cuda.sh`, for example `sm_89` |
-| `PORT` | Port of the web app for `start.sh` (8765 by default) |
-| `REBUILD` | `1` rebuilds the web interface in `start.sh` |

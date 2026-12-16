@@ -1,9 +1,6 @@
-"""GPU count of the wave runs: the rule, the split time model, the app's estimate and endpoints."""
-import json
+"""Check GPU selection, timing estimates and command line options."""
 import os
-import shutil
 import sys
-import tempfile
 
 import numpy as np
 import pytest
@@ -139,11 +136,6 @@ def test_estimate_takes_the_fewest_gpus_that_hold_the_run(monkeypatch):
     # one GPU asked for: refused, and the refusal says what to do
     one = _room_estimate(gpus=1)
     assert one["n_gpus"] == 1 and "GPU" in one["refusal"] and one["fc_fit_hz"] < 300
-    from webapp.server import sim as simlib
-    msg = simlib.launch_refusal({"memory": one}, {"mode": "advanced", "transition_hz": 300})
-    assert "use 2 GPUs (this machine has 4)" in msg and "about %d Hz" % one["fc_fit_hz"] in msg
-    # an automatic transition is lowered by the engine: no refusal
-    assert simlib.launch_refusal({"memory": one}, {"mode": "default"}) is None
     with pytest.raises(ValueError):
         _room_estimate(gpus=8)                           # not a split count
     _fake_machine(monkeypatch, [free, free])
@@ -158,29 +150,8 @@ def test_environment_fixes_the_gpus(monkeypatch):
     assert est["n_gpus"] == 3 and est["gpu_plan"]["fixed_by"] == "AURALIS_FDTD_GPUS"
 
 
-def test_runner_sets_the_chosen_gpus_and_leaves_one_gpu_machines_alone():
-    from webapp.server.runner import apply_gpu_plan
-    devs = [{"ordinal": 1, "index": "1", "uuid": "GPU-1", "name": "B", "free_gb": 9.0,
-             "total_gb": 9.0}, {"ordinal": 3, "index": "3", "uuid": "GPU-3", "name": "B",
-                                "free_gb": 9.0, "total_gb": 9.0}]
-    est = {"memory": {"gpu_gb": 3.0, "gpu_plan": {"fixed_by": None, "available": 4,
-                                                   "n_gpus": 2, "devices": devs,
-                                                   "reason": "fits on 1 GPU"}}}
-    env = {}
-    apply_gpu_plan(est, env)
-    assert env == {"CUDA_VISIBLE_DEVICES": "GPU-1,GPU-3", "AURALIS_FDTD_GPUS": "0,1"}
-    env = {"AURALIS_GPU": "0"}
-    apply_gpu_plan(est, env)
-    assert env == {"AURALIS_GPU": "0"}
-    est["memory"]["gpu_plan"].update(available=1, n_gpus=1, devices=devs[:1])
-    env = {}
-    apply_gpu_plan(est, env)
-    assert env == {}
-
-
-def test_split_chosen_by_the_app_equals_one_device(monkeypatch):
-    """The environment the app sets for two GPUs, on the emulation library: the same response
-    bit for bit as one device (the engine's guarantee, through the app's path)."""
+def test_split_grid_equals_one_device(monkeypatch):
+    """Check that a split grid matches a single device in emulation."""
     import test_fdtd_multi_device as T
     lib = T._lib("emu")
     if lib is None:
@@ -189,56 +160,6 @@ def test_split_chosen_by_the_app_equals_one_device(monkeypatch):
     env = G.gpu_env(_gpus([1e9, 1e9]))
     out = T._run(T._closed, lib, env["AURALIS_FDTD_GPUS"], monkeypatch)
     assert np.abs(ref).max() > 0 and np.array_equal(out, ref)
-
-
-@pytest.fixture
-def app_module(monkeypatch):
-    """webapp.server.app on a throwaway store whose examples never install."""
-    pytest.importorskip("fastapi")
-    root = tempfile.mkdtemp()
-    with open(os.path.join(root, "examples.json"), "w") as fh:
-        json.dump({"version": 999}, fh)
-    monkeypatch.setenv("AURALIS_PROJECTS", root)
-    monkeypatch.setenv("AURALIS_GPU", "0")
-    if "webapp.server.app" in sys.modules:
-        mod = sys.modules["webapp.server.app"]
-        if mod.store.root != root:
-            pytest.skip("the app module is already open on another store")
-    import webapp.server.app as mod
-    yield mod
-    shutil.rmtree(root, ignore_errors=True)
-
-
-def test_estimate_and_run_endpoints(app_module, monkeypatch):
-    from fastapi import HTTPException
-    from test_webapp_resume import _store_with_sim
-    mod = app_module
-    _store, m = _store_with_sim(mod.store.root)
-    m = mod.store.get_simulation(m["id"])
-    m["settings"].update(mode="advanced", transition_hz=200.0, solvers="both")
-    mod.store.save_simulation(m)
-    mod.jobs.wait_probe()                     # its answer would overwrite the GPU flag below
-    monkeypatch.setattr(mod.jobs, "gpu", True)
-    submitted = []
-    monkeypatch.setattr(mod.jobs, "submit", lambda sim, gpus="auto": submitted.append(gpus)
-                        or {"id": "j", "gpus": gpus})
-    _fake_machine(monkeypatch, [1e12] * 2)
-    est = mod.estimate(m["id"])
-    plan = est["memory"]["gpu_plan"]
-    assert plan["n_gpus"] == 1 and plan["available"] == 2 and est["launch_refusal"] is None
-    assert mod.estimate(m["id"], gpus="2")["memory"]["n_gpus"] == 2
-    assert mod.run(m["id"], {"gpus": 2})["gpus"] == 2
-    # no GPU memory at all: refused with what to do, unless forced
-    _fake_machine(monkeypatch, [M.GPU_RESERVE + 1e6] * 2)
-    est = mod.estimate(m["id"])
-    assert "lower the transition frequency" in est["launch_refusal"]
-    with pytest.raises(HTTPException) as e:
-        mod.run(m["id"], {})
-    assert e.value.status_code == 409 and "does not fit in memory" in e.value.detail
-    assert mod.run(m["id"], {"force": True})["gpus"] == "auto"
-    with pytest.raises(ValueError):
-        mod.run(m["id"], {"gpus": 3})
-    assert submitted == [2, "auto"]
 
 
 def test_cli_gpus_option(monkeypatch):

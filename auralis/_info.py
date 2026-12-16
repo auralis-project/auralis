@@ -42,10 +42,7 @@ def _module_present(name):
 
 
 def info():
-    """What this installation can run, as a dict: version, Python, NumPy, the native CPU
-    library (path, version with its ABI), the CUDA library, whether a GPU answers, the GPUs
-    nvidia-smi lists, and which optional parts are installed (auralis.io: model readers,
-    auralis.materials: material library, webapp: the web app, matplotlib, pandas, scipy)."""
+    """Return versions, available hardware and installed optional packages."""
     import numpy as np
 
     from . import __version__
@@ -63,19 +60,9 @@ def info():
                      "disabled": os.environ.get("AURALIS_GPU", "") == "0",
                      "gpus": _gpus()},
             "build": native.build_report(),
-            "webapp": _checkout(),
             "optional": {name: _module_present(mod) for name, mod in (
                 ("auralis.io", "auralis.io"), ("auralis.materials", "auralis.materials"),
                 ("matplotlib", "matplotlib"), ("pandas", "pandas"), ("scipy", "scipy"))}}
-
-
-def _checkout():
-    """Root of the source checkout that holds the web app, or None."""
-    from .applaunch import LaunchError, find_checkout
-    try:
-        return find_checkout()
-    except LaunchError:
-        return None
 
 
 def format_info(d):
@@ -100,8 +87,6 @@ def format_info(d):
         if lib.get("status") != "built":
             lines.append("pip build          : %s %s (%s)" % (name, lib.get("status"),
                                                             lib.get("detail")))
-    lines.append("%-19s: %s" % ("web app", d.get("webapp") or
-                                "no (needs a source checkout, see auralis app --help)"))
     for k, v in d["optional"].items():
         lines.append("%-19s: %s" % (k, "yes" if v else "no"))
     return "\n".join(lines)

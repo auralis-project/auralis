@@ -62,7 +62,7 @@ reader (MIT).
 python -I BRAS/skp_to_obj.py \
     "data_bras/1 Scene descriptions/CR3 medium room (chamber music hall)/Geometry/CR3_RIR_Dodecahedron.skp" \
     BRAS/CR3/CR3_RIR.obj --keep mat_CR3_
-webapp/.venv/bin/python BRAS/bras_room_manifest.py CR3 --obj CR3_RIR.obj \
+python BRAS/bras_room_manifest.py CR3 --obj CR3_RIR.obj \
     -o BRAS/CR3/cr3_dodecahedron_fitted31_dir.json            # --estimates initial
 python3 BRAS/CR2/cr2_run.py \
     BRAS/CR3/cr3_dodecahedron_fitted31_dir.json -o BRAS/CR3/reference_run

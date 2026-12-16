@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Scene manifest -> engine objects, shared by the BRAS harnesses and the web app."""
+"""Build engine objects from a scene manifest."""
 from __future__ import annotations
 
 import os

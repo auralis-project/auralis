@@ -1,4 +1,4 @@
-"""Wave runs of an app simulation by the direct and the reciprocal path, and their times."""
+"""Compare direct and reciprocal wave runs for an ensemble in a BRAS room."""
 import argparse
 import dataclasses
 import json
@@ -10,27 +10,6 @@ import numpy as np
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
-
-
-def example_sim(store, library, key):
-    """The concert of one Odeon hall example (examples.HALLS), built once in this store."""
-    from webapp.server import examples
-    mark = os.path.join(store.root, "ensemble_wave_runs.json")
-    known = {}
-    if os.path.exists(mark):
-        with open(mark) as fh:
-            known = json.load(fh)
-    if key not in known:
-        spec = next(h for h in examples.HALLS if h[0] == key)
-        p = store.create_project("Wave runs", "")
-        s = store.create_space(p["id"], "Halls", "")
-        r = examples._hall(store, library, s["id"], *spec)
-        if not r:
-            raise SystemExit("example '%s' needs the local Odeon data (data_odeon/)" % key)
-        known[key] = r["simulation"]
-        with open(mark, "w") as fh:
-            json.dump(known, fh)
-    return known[key]
 
 
 def own_box(scene, srcs, rcvs, cfg, fc, c):
@@ -63,10 +42,7 @@ PATTERNS = ["cardioid"] * 12 + ["supercardioid"] * 8 + ["subcardioid"] * 8 + \
 
 
 def bras_ensemble(path, n_players, obj_dir=""):
-    """A synthetic ensemble in a BRAS room: n players on a 1 m grid around the room's loudspeaker
-    positions (cells with air two cells around them), facing the audience, with preset patterns,
-    and two binaural listeners at the first two microphone positions. Configured as the app's
-    Default mode (fc automatic, two ears and the ambisonic centre)."""
+    """Place players on a 1 m grid facing two listeners in a BRAS room."""
     from auralis.engine.fdtd import voxelize, wave_dx
     from auralis.engine.pipeline import ReceiverDef, SourceDef, low_band_setup
     from auralis.engine.project import build_config, build_scene
@@ -122,23 +98,15 @@ def compare(a, b, fs, fc):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=(
-        "Counts the wave runs of an app simulation both ways (an Odeon hall example built in a "
-        "throwaway store, or a simulation of a store). --run times both paths and compares "
-        "their wave bands below the transition. --export saves the scene to run it elsewhere "
-        "with --load."),
-        epilog="e.g. --store /tmp/wr --example rfh --run | --load scene.pkl --run")
-    ap.add_argument("--store", default="", help="a throwaway store directory")
+    ap = argparse.ArgumentParser(description=__doc__)
+    source = ap.add_mutually_exclusive_group(required=True)
+    source.add_argument("--load", help="load a trusted scene saved with --export")
+    source.add_argument("--bras", help="build an ensemble from a BRAS manifest")
     ap.add_argument("--export", default="", help="save the scene, sources, receivers and "
                     "settings to this pickle")
-    ap.add_argument("--load", default="", help="run from a pickle of --export instead")
-    ap.add_argument("--bras", default="", help="a BRAS bench manifest: a synthetic ensemble "
-                    "in that room instead (bras_ensemble)")
     ap.add_argument("--players", type=int, default=47, help="players of --bras")
     ap.add_argument("--obj-dir", default="", help="folder of the manifest's OBJ (default: the "
                     "manifest's folder)")
-    ap.add_argument("--example", default="rfh", help="rfh | musikverein | goteborg")
-    ap.add_argument("--sim", default="", help="a simulation id of the store instead")
     ap.add_argument("--run", action="store_true", help="time both paths and compare them")
     ap.add_argument("--fc", type=float, default=0.0, help="transition (Hz), 0: automatic")
     ap.add_argument("--max-cells", type=float, default=0.0, help="fdtd_max_cells, 0: default")
@@ -147,37 +115,9 @@ def main():
     from auralis.engine.pipeline import ensemble_low_bands, low_band_setup, wave_plan
     if a.bras:
         mid, scene, srcs, rcvs, cfg = bras_ensemble(a.bras, a.players, a.obj_dir)
-        counted = None
-    elif a.load:
+    else:
         with open(a.load, "rb") as fh:
             mid, scene, srcs, rcvs, cfg = pickle.load(fh)
-        counted = None
-    else:
-        if not a.store:
-            raise SystemExit("--store or --load")
-        os.makedirs(a.store, exist_ok=True)
-        os.environ["AURALIS_PROJECTS"] = os.path.abspath(a.store)
-        from auralis.engine.project import build_config, build_scene
-        from webapp.server import runner
-        from webapp.server import sim as simlib
-        from webapp.server.library import Library
-        from webapp.server.store import Store
-        store = Store(os.path.abspath(a.store))
-        library = Library(os.path.join(store.root, "materials_custom.json"))
-        mid = a.sim or example_sim(store, library, a.example)
-        sim = store.get_simulation(mid)
-        geometry = store.get_geometry(sim["geometry_id"])
-        mesh = store.load_mesh(sim["geometry_id"])
-        sim["settings"] = dict(sim["settings"], mode="default")
-        open_scene = simlib.is_open_scene(sim["settings"], geometry)
-        man = simlib.build_manifest(sim, mesh, library, open_scene)
-        scene = build_scene(man, "")
-        cfg = build_config(man)
-        srcs = [runner.source_def(s, store.root) for s in sim["sources"]]
-        rcvs = [runner.receiver_def(r) for r in sim["receivers"]]
-
-        def counted(fc):
-            return simlib.wave_run_counts(sim, store.root, fc)
     if a.fc > 0:
         cfg.fdtd_fcross = a.fc
     if a.max_cells > 0:
@@ -191,9 +131,8 @@ def main():
     n_dir = sum(1 for s in srcs if s.directivity is not None)
     print("simulation %s: %d sources (%d with a directivity), %d receivers, transition %.0f Hz, "
           "IR %.2f s" % (mid, len(srcs), n_dir, len(rcvs), fc, dur))
-    print("wave runs: direct %d, reciprocal %d -> %s path%s"
-          % (plan["direct"], plan["reciprocal"], plan["path"], "" if counted is None else
-             " (the app's estimate counts %s)" % "/".join(str(x) for x in counted(fc))))
+    print("wave runs: direct %d, reciprocal %d -> %s path"
+          % (plan["direct"], plan["reciprocal"], plan["path"]))
     if not a.run:
         return
     shifted = own_box(scene, srcs, rcvs, cfg, fc, c)

@@ -287,7 +287,7 @@ def extruded_polygon(points, height, layers="surfaces", origin=(0.0, 0.0, 0.0)):
                   % (len(p), _fmt(height), abs(_area(p))))
 
 
-# id -> (function, label, numeric parameters (key, label, default)); used by the CLI and the app
+# id -> (function, label, numeric parameters (key, label, default))
 SHAPES = {
     "box": (box, "Box", [("lx", "Length x", 7.0), ("ly", "Width y", 5.0),
                          ("lz", "Height z", 3.0)]),

@@ -276,7 +276,7 @@ class Workspace:
 
     def check_model(self, path: str, unit: str = "m", up_axis: str = "z",
                     transition_hz: Optional[float] = None) -> Dict[str, Any]:
-        """The geometry check of a model, as the web app runs it on import: closure, volume,
+        """Check model geometry, including closure, volume,
         open edges, overlapping faces, small gaps, with blocking problems listed. Short edges
         and gaps are judged against a quarter wavelength at transition_hz when given."""
         m = self._model(path, unit, up_axis)

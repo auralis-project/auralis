@@ -1560,9 +1560,6 @@ def precompute_low_bands(scene: SceneData, source: SourceDef,
     return out
 
 
-# The per-source loop shared by the app's runner and the BRAS harnesses: both take the
-# same decisions on one code path.
-
 def source_low_bands(scene: SceneData, source: SourceDef,
                      receivers: List[ReceiverDef], config: BakeConfig = None,
                      fallback: bool = False):
@@ -1727,11 +1724,7 @@ def bake_pair(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
               rcv_radius: Optional[float] = None, own_wave_pass: bool = True,
               progress: Optional[Callable[[float, str], Optional[bool]]] = None,
               resources=None) -> BakeResult:
-    """One pair with its source's precomputed wave band `low` (the dict of
-    source_low_bands). A pair whose wave band is missing runs bake()'s own FDTD
-    pass, or with own_wave_pass=False the geometrical solver alone (the app:
-    that pass is the one that just failed). rcv_radius overrides
-    config.rcv_radius (smaller spheres near walls)."""
+    """Render a pair and retry a missing wave band only if own_wave_pass is set."""
     cfg = config or BakeConfig()
     lb = (low or {}).get(receiver.name)
     if cfg.fdtd and lb is None and not own_wave_pass:

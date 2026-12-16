@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Manifest to scene, shared by the BRAS harnesses and the app: OBJ layers, material fallback."""
+"""Check manifest geometry and materials against the BRAS harness."""
 
 import json
 import os
@@ -75,18 +75,15 @@ def test_harness_uses_the_engine_code_path():
     assert bras_bench.build_config is project.build_config
 
 
-def test_one_per_source_loop_for_the_app_and_the_bench(monkeypatch):
-    """The runner and bras_bench share source_low_bands / bake_pair. Their policies differ
-    only by explicit arguments."""
+def test_one_wave_run_per_source(monkeypatch):
+    """Check shared wave runs and the fallback for a missing wave response."""
     import inspect
     from auralis.engine import pipeline
     sys.path.insert(0, os.path.join(ROOT, "BRAS"))
     import bras_bench
-    from webapp.server import runner
-    for mod in (bras_bench, runner):
-        src = inspect.getsource(mod)
-        assert "source_low_bands(" in src and "bake_pair(" in src
-        assert "precompute_low_bands(" not in src and " bake(" not in src
+    src = inspect.getsource(bras_bench)
+    assert "source_low_bands(" in src and "bake_pair(" in src
+    assert "precompute_low_bands(" not in src and " bake(" not in src
     s = pipeline.SourceDef(name="s", position=np.zeros(3))
     r = pipeline.ReceiverDef(name="r", position=np.ones(3))
 
@@ -105,7 +102,7 @@ def test_one_per_source_loop_for_the_app_and_the_bench(monkeypatch):
                         seen.append((cfg.fdtd, cfg.rcv_radius, low_band)))
     cfg = pipeline.BakeConfig(fdtd=True)
     pipeline.bake_pair(None, s, r, cfg, {}, own_wave_pass=True)        # bench: own FDTD pass
-    pipeline.bake_pair(None, s, r, cfg, {}, own_wave_pass=False)       # app: geometrical
+    pipeline.bake_pair(None, s, r, cfg, {}, own_wave_pass=False)       # geometrical only
     pipeline.bake_pair(None, s, r, cfg, {"r": "LOW"}, rcv_radius=0.12, own_wave_pass=False)
     assert seen == [(True, cfg.rcv_radius, None), (False, cfg.rcv_radius, None),
                     (True, 0.12, "LOW")]

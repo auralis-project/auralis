@@ -91,7 +91,7 @@ def run_bench(manifest_path: str, out_dir: str = None,
 
     scene = build_scene(man, base_dir)
     cfg = build_config(man)
-    # "metrics_ir": "omni" judges the omnidirectional IR (ambisonic W), like the app and the
+    # "metrics_ir": "omni" judges the omnidirectional IR (ambisonic W), like the
     # BRAS microphone. The mean of the two ears is not a pressure (up to 10 % on T30, 2 dB on
     # C80).
     omni = man.get("metrics_ir", "ears") == "omni"

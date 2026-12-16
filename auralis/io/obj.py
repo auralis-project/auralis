@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Wavefront OBJ: the reader shared by the engine and the app, and a writer that keeps layers."""
+"""Read and write Wavefront OBJ files with material layers."""
 from __future__ import annotations
 
 import numpy as np

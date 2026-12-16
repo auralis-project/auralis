@@ -23,10 +23,10 @@ See {doc}`python-api` for a guided tour.
    :members: engine_def
 
 .. autoclass:: auralis.Simulation
-   :members: from_manifest, from_app, mode, manifest, config, estimate, run, sweep
+   :members: from_manifest, mode, manifest, config, estimate, run, sweep
 
 .. autoclass:: auralis.Results
-   :members: keys, fs, ir_scale, table, plot, save, load, from_app
+   :members: keys, fs, ir_scale, table, plot, save, load
 
 .. autoclass:: auralis.PairResult
    :members: table, response, save_wav, auralize, plot
@@ -108,7 +108,7 @@ See {doc}`materials-library`.
 
 ```
 
-## Modes and parameters of the web app
+## Simulation modes and parameters
 
 ```{eval-rst}
 .. autofunction:: auralis.engine.presets.default_settings

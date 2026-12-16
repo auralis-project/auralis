@@ -8,7 +8,7 @@ import os
 import numpy as np
 
 BANDS_HZ = (125, 250, 500, 1000, 2000, 4000, 8000)
-ALPHA_MAX = 0.95          # the app's material library caps alpha here (no surface absorbs all)
+ALPHA_MAX = 0.95          # Upper limit for library absorption coefficients
 
 _NOTED = set()
 
@@ -104,17 +104,12 @@ class Material:
 
     @classmethod
     def from_library(cls, name):
-        """A material of the library by id or name (auralis.materials.get), with the same
-        values as in the web app. Without auralis.materials: the engine presets
-        (auralis.engine.materials.PRESET_NAMES)."""
+        """Find a material by name or library ID."""
         return resolve_material(name)
 
     @classmethod
     def from_entry(cls, entry):
-        """A material from a library entry: an auralis.materials.LibraryMaterial or the app
-        library's dict (absorption, scattering, absorption_63, physical, name). Its
-        transmission is not used, as in the app, so a library material gives the app's
-        numbers. Use Material(transmission=...) to model transmission."""
+        """Read absorption and scattering from a library entry. Set transmission separately."""
         sc = _field(entry, "scattering", 0.1)
         if isinstance(sc, (np.ndarray, tuple)):
             sc = list(sc)
@@ -140,7 +135,7 @@ class Material:
         return m
 
     def entry(self):
-        """This material as a library entry (the format of the web app's material library)."""
+        """This material as a library entry."""
         d = {"name": self.name, "absorption": list(self.absorption),
              "absorption_63": self.absorption_63, "scattering": self.scattering,
              "transmission": self.transmission, "physical": self.physical}
@@ -194,9 +189,7 @@ def resolve_material(m):
 
 
 def preset_material(name):
-    """An engine preset (auralis.engine.materials.PRESET_NAMES, "auralis:" prefix optional)
-    in the app library's form: alphas capped at 0.95 and rounded, mean scattering, no
-    transmission."""
+    """Convert a preset to a library material with absorption capped at 0.95."""
     from .engine import materials as mat_lib
     key = name.split(":", 1)[1] if name.startswith("auralis:") else name
     if key not in mat_lib.PRESETS:
@@ -435,9 +428,7 @@ class Room:
         return float(abs(np.einsum("ij,ij->i", t[:, 0], np.cross(t[:, 1], t[:, 2])).sum()) / 6.0)
 
     def reverberation_estimate(self):
-        """Sabine and Eyring reverberation times (s) per octave, 125 Hz - 8 kHz, from the
-        volume, the layer areas and the materials' alphas (no air absorption), as the app's
-        pre-run check: {"bands_hz", "sabine", "eyring"}."""
+        """Return Sabine and Eyring times in seconds per octave, without air absorption."""
         from .engine.presets import rt_estimate
         if self.missing_materials:
             raise ValueError("layers without material: %s" % ", ".join(self.missing_materials))

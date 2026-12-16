@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The public API: the app's semantics, and the same arrays as the engine calls it makes."""
+"""Check the simulation API against direct engine calls."""
 import json
 import os
 import subprocess
@@ -118,7 +118,7 @@ def test_room_from_obj_file():
     assert abs(r2.volume - 30.0) < 1e-9 and not r2.missing_materials
 
 
-def test_modes_mean_what_they_mean_in_the_app():
+def test_simulation_modes():
     from auralis.engine import presets
     room = _small_room()
     src, rcv = auralis.Source([1.0, 1.0, 1.2]), auralis.Receiver([2.2, 1.6, 1.2])

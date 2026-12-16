@@ -1,8 +1,8 @@
 # Manifests
 
 A manifest is a JSON file that describes a whole simulation: the geometry,
-the materials, the settings and the source and receiver pairs. The web app and
-the BRAS benchmark both use this format. The same manifest always gives the
+the materials, the settings and the source and receiver pairs. The BRAS
+benchmark uses this format. The same manifest always gives the
 same scene and the same settings.
 
 ## Example

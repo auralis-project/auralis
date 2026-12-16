@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""auralis.io: every format the app imports, OBJ round trip, CLI helpers, and the app using it."""
+"""Check model readers, OBJ round trips and conversion commands."""
 
 import hashlib
 import os
@@ -75,7 +75,7 @@ def _same(model, r):
 
 
 @pytest.mark.parametrize("key", sorted(GOLDEN))
-def test_readers_match_the_previous_app_code_bit_for_bit(tmp_path, key):
+def test_readers_match_the_reference_bit_for_bit(tmp_path, key):
     name, unit, up = key
     p = _write(tmp_path, name, OBJ if name.endswith(".obj") else PAR)
     r = aio.read_model(p, unit=unit, up_axis=up)
@@ -158,17 +158,7 @@ def test_par_report_and_parametric_refusal(tmp_path):
         aio.load_model(_write(tmp_path, "p.Par", "For i 1 3\nPt i 0 0 0\nEnd\n"))
 
 
-def test_app_modules_are_fronts_for_auralis_io():
-    from auralis.io import cad, ifc, meshcheck, par, skp
-    from webapp.server import cadfile, ifcfile, parfile, skpfile
-    from webapp.server import meshcheck as app_mc
-    assert app_mc.analyse is meshcheck.analyse and app_mc.voxel_closure is meshcheck.voxel_closure
-    assert app_mc.import_model is aio.read_model and app_mc._weld is meshcheck._weld
-    assert app_mc.import_obj is aio.obj.import_obj and app_mc.MAX_EXCLUSIONS == meshcheck.MAX_EXCLUSIONS
-    assert parfile.read_par is par.read_par and parfile._triangulate is par._triangulate
-    assert cadfile.read_dxf is cad.read_dxf and cadfile.read_3dm is cad.read_3dm
-    assert ifcfile.read_ifc is ifc.read_ifc and ifcfile.DEFAULT_EXCLUDE is ifc.DEFAULT_EXCLUDE
-    assert skpfile.to_obj is skp.to_obj
+def test_project_uses_the_obj_reader():
     from auralis.engine import project
     assert project.read_obj is aio.read_obj
 
@@ -197,7 +187,7 @@ def test_ifc_and_sketchup_frames_warn_when_overridden(tmp_path, monkeypatch):
         aio.load_model(p)
 
 
-def test_supported_formats_lists_the_app_formats():
+def test_supported_formats_lists_all_readers():
     fm = aio.supported_formats()
     assert set(fm) == {".obj", ".par", ".dxf", ".3dm", ".ifc", ".skp"}
     assert fm[".obj"]["installed"] and fm[".par"]["installed"]
@@ -221,9 +211,8 @@ def test_cli_convert_and_check(tmp_path, capsys):
 
 # Optional formats (each skipped without its reader)
 
-def _app_path_equals_load_model(path, **kw):
-    from webapp.server import meshcheck as app_mc
-    r = app_mc.import_model(path, **kw)
+def _check_load_model(path, **kw):
+    r = aio.read_model(path, **kw)
     m = aio.load_model(path, **kw)
     _same(m, r)
     return m
@@ -240,10 +229,10 @@ def test_dxf(tmp_path):
     msp.add_line((0, 0, 0), (1, 1, 1))
     p = str(tmp_path / "box.dxf")
     doc.saveas(p)
-    m = _app_path_equals_load_model(p)
+    m = _check_load_model(p)
     assert m.format == "dxf" and m.report["file_unit"] == "m"
     assert m.volume() == pytest.approx(60.0) and any("LINE x1" in n for n in m.notes)
-    _app_path_equals_load_model(p, unit="mm", up_axis="y")
+    _check_load_model(p, unit="mm", up_axis="y")
 
 
 def test_3dm(tmp_path):
@@ -264,7 +253,7 @@ def test_3dm(tmp_path):
     model.Objects.AddMesh(mesh, attr)
     p = str(tmp_path / "box.3dm")
     assert model.Write(p, 7)
-    m = _app_path_equals_load_model(p)
+    m = _check_load_model(p)
     assert m.format == "3dm" and m.layer_names == ["room"] and m.volume() == pytest.approx(60.0)
 
 
@@ -274,18 +263,14 @@ def test_ifc(tmp_path):
         import ifcopenshell.geom  # noqa: F401
     except ImportError as exc:
         pytest.skip("ifcopenshell installed but not usable here: %s" % exc)
-    import importlib.util
-    spec = importlib.util.spec_from_file_location(
-        "ifc_fixture", os.path.join(ROOT, "tests", "test_webapp_ifc.py"))
-    fixture = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(fixture)
+    from test_ifc import _model
     p = str(tmp_path / "room.ifc")
-    fixture._model(p)
+    _model(p)
     from auralis.io import ifc
     space = ifc.inventory(p)["spaces"][0]["id"]
-    m = _app_path_equals_load_model(p, ifc_space=space)
+    m = _check_load_model(p, ifc_space=space)
     assert m.format == "ifc" and m.volume() == pytest.approx(60.0)
-    m = _app_path_equals_load_model(p)
+    m = _check_load_model(p)
     assert len(m.faces) == 6 * 12
 
 
@@ -308,7 +293,7 @@ def test_sketchup():
     from auralis.io import skp
     if not skp.available():
         pytest.skip("no Python with OpenSKP (pip install 'auralis[skp]' or AURALIS_SKP_PYTHON)")
-    m = _app_path_equals_load_model(SKP)
+    m = _check_load_model(SKP)
     assert m.format == "skp" and m.units == "m" and m.up_axis == "z"
     areas = m.area_by_layer()
     rows = [ln.split() for ln in m.report["converter"] if ln.startswith("  ")]

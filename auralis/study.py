@@ -20,7 +20,7 @@ KINDS = ("material", "thickness", "flow_resistivity", "scattering", "source_posi
 LAYER_KINDS = ("material", "thickness", "flow_resistivity", "scattering")
 POSITION_KINDS = ("source_position", "receiver_position")
 AXES = {"x": 0, "y": 1, "z": 2}
-# the app's averaging rule over receivers: energetic for levels, arithmetic for the others
+# Receiver averages use energetic for levels, arithmetic for the others
 ENERGETIC = frozenset(("G_db", "SPL_db", "LJ_db", "STI_signal_db", "SPL_dbz", "SPL_dba",
                        "SPL_dbc"))
 FORMAT = "auralis-study"
@@ -408,9 +408,6 @@ class Study:
         from .simulation import Simulation
         if not isinstance(simulation, Simulation):
             raise TypeError("simulation must be an auralis.Simulation")
-        if simulation._app is not None:
-            raise ValueError("a web-app simulation runs its study in the app (Parametric "
-                             "study), or build it with Simulation.from_manifest")
         varies = [vary] if isinstance(vary, Vary) else list(vary)
         if not 1 <= len(varies) <= 2 or not all(isinstance(v, Vary) for v in varies):
             raise ValueError("vary: one Vary, or a list of one or two")
@@ -614,7 +611,7 @@ def _split(res, mapping):
 
 def mean_parameters(pairs):
     """Mean of the parameters of several pairs (receivers): arithmetic for times, ratios and
-    STI, energetic for levels in dB (the app's rule). None where no pair has a value."""
+    STI, energetic for levels in dB. None where no pair has a value."""
     out = {}
     params = [p.parameters if isinstance(p, PairResult) else p for p in pairs]
     for k in BAND_KEYS + SINGLE_KEYS:

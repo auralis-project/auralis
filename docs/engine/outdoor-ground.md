@@ -21,7 +21,7 @@ the ground is hard or the path is steep, it tends to the plane-wave factor.
   `BakeConfig.spherical_reflection` is on. By default (`None`) it turns itself
   on in an open scene, when test rays from the source escape the model, and
   off in a closed room. In a room it changes little: CR2 gives 1.10 JND with
-  it, 1.09 without. The web app follows the scene's open flag.
+  it, 1.09 without.
 - A material with a physical model uses the model itself. This covers the
   ground classes below, porous layers and measured tables. An α-only material
   uses its fitted admittance. Its phase is then an assumption.
@@ -81,8 +81,8 @@ presets below come from the 2011 paper, so they match the formula above. The
 
 ### Published presets
 
-The ground builder of the app has a preset list, and `ground.GROUND_PRESETS`
-holds the same values for scripts. Each preset keeps its source.
+`ground.GROUND_PRESETS` lists the available ground types.
+Each preset keeps its source.
 
 - Two-parameter fits from Attenborough, Bashir and Taherzadeh (JASA 129, 2011):
   26 grassland sites (Table II), three grass sites measured in narrow bands
@@ -301,8 +301,8 @@ The wave solver handles the ground as a wall with the same model.
   wavelength at the lowest frequency, and a thicker absorbing layer helps (28
   cells). With a 6 m margin, a rigid ground at 10 m is within 0.2 dB of the exact
   solution from 50 to 500 Hz.
-- **Use the anisotropic conformal correction** (`fdtd_conformal_aniso`). The web
-  app does it in open scenes, and a domain box turns it on. The default
+- **Use the anisotropic conformal correction** (`fdtd_conformal_aniso`). A domain
+  box enables this option. The default
   correction slows waves that graze a wall, which moves the ground dip. Over a
   class D ground at 5 m (source at 1 m, receiver at 1.5 m, transition at 300 Hz,
   3 m margin), the largest error up to 315 Hz is 0.2 dB with the anisotropic

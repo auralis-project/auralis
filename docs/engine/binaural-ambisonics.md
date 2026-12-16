@@ -31,16 +31,14 @@ AmbiX convention).
 
 - The engine supports orders 1 to 5. Order N has (N + 1)² channels: 4, 9,
   16, 25 or 36.
-- The app sets the order in the simulation settings. Order 2 (9 channels) is
-  the default.
+- Set `ambisonic_order` in `Simulation`. The default is 2 (9 channels).
 - The x axis points to the front, y to the left and z up.
 
 The late reverberation of each channel is shaped noise. The noise of degrees 0 to 2
 is drawn the same way at every order from 2 up, and each higher degree has its own
 random stream. So the omni channel W does not change with the order, and neither do
 the parameters computed on it. A response of order N is exactly the first
-(N + 1)² channels of a response of a higher order. The app never synthesises below
-order 2, so its order 1 is the first 4 channels of order 2.
+(N + 1)² channels of a response of a higher order.
 
 For a hybrid response, `wave_ambi_order` selects which directional channels
 receive the low frequency wave field. Its default of 0 keeps the wave field
@@ -59,7 +57,7 @@ Two decoder designs are available:
 - **Dual-band** (the engine's default). Below 700 Hz, mode matching keeps the
   exact phase. Above, the max-rE weights give a better energy distribution. A diffuse-field
   equaliser keeps the timbre.
-- **MagLS** (the app's default for listening). Above N c / (2πa), where N is
+- **MagLS**. Above N c / (2πa), where N is
   the order and a the head radius, a low order cannot follow the phase between the ears. MagLS then
   fits only the magnitude of the HRTFs. Below the cutoff it is the same as
   the dual-band decoder.
@@ -72,8 +70,7 @@ Mean level error with FABIAN at order 2, over 300 directions:
 | MagLS | 1.0 dB | 1.3 dB | 2.5 dB |
 
 Use `ambidecode.decoder_filters(order, fs, hrtf_set=..., method="magls")` to
-choose MagLS in Python. The app's listening uses MagLS, and
-`/api/ambisonic/decoder?method=dual` gives the dual-band decoder.
+choose MagLS in Python.
 
 ## Higher orders
 
@@ -95,10 +92,7 @@ head, because the head is then large against the wavelength.
 
 Higher orders also cost more. Each pair stores (N + 1)² channels, so order 5 takes
 4 times the disk space of order 2. The synthesis of a 3.3 s response took 0.84 s at
-order 2 and 2.97 s at order 5 on a laptop. Head tracking in the browser runs one
-convolver per channel, and the field turns in an AudioWorklet. In the browser, the
-decoded output matches the engine's rotation and decoder within 3e-7 of its peak, at
-orders 1 to 5.
+order 2 and 2.97 s at order 5 on a laptop.
 
 ## Equations and references
 

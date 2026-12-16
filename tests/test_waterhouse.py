@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Waterhouse correction near walls, edges and corners: formula, bake, grids, app setting."""
+"""Check the Waterhouse correction near walls, edges and corners."""
 from dataclasses import replace
 
 import numpy as np
@@ -216,12 +216,12 @@ def test_static_animated_render_matches_the_corrected_bake():
     assert float(np.abs(plain[:n] - ref[:n]).max()) > 1e-3 * float(np.abs(ref).max())
 
 
-def test_app_setting_reaches_the_engine_in_advanced_mode_only():
-    from webapp.server import sim as simlib
-    from webapp.server.store import default_settings
+def test_waterhouse_in_advanced_mode_only():
+    from auralis.engine.presets import default_settings, engine_settings
+
     st = dict(default_settings(), mode="advanced")
-    assert "waterhouse" not in simlib.engine_settings(st)[0]        # the engine default
-    assert simlib.engine_settings(dict(st, waterhouse=True))[0]["waterhouse"] is True
-    assert simlib.engine_settings(dict(st, waterhouse=False))[0]["waterhouse"] is False
+    assert "waterhouse" not in engine_settings(st)[0]        # the engine default
+    assert engine_settings(dict(st, waterhouse=True))[0]["waterhouse"] is True
+    assert engine_settings(dict(st, waterhouse=False))[0]["waterhouse"] is False
     survey = dict(default_settings(), mode="survey", waterhouse=True)
-    assert "waterhouse" not in simlib.engine_settings(survey)[0]
+    assert "waterhouse" not in engine_settings(survey)[0]

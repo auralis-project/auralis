@@ -1,6 +1,7 @@
 # Materials
 
-A material tells the solvers how a surface absorbs and scatters sound.
+Assign one material to each layer of a room. See {doc}`../scripting/materials-library`
+for examples of built-in materials, porous layers and perforated panels.
 
 ## What a material holds
 
@@ -11,141 +12,8 @@ A material tells the solvers how a surface absorbs and scatters sound.
 | Scattering s | The share of reflected energy sent in random directions. One value, or one value per octave band. |
 | Physical model | Optional. A porous layer, a resonant panel, a stack of layers, a perforated panel or a measured complex impedance. |
 
-Absorption values above 0.95 are clipped to 0.95, the physical limit for
-random incidence. The app shows it when this happens.
 
-```{figure} ../images/materials-tab.jpg
-:alt: The Materials tab of the BRAS seminar room with five layers
-:width: 100%
-
-The Materials tab of the seminar room. Each layer has a material and a
-scattering value. Below the list is a statistical estimate of the
-reverberation time (Sabine and Eyring).
-```
-
-To change a material, select one or more layers and click **Assign**. The
-material library opens.
-
-## A material for one surface
-
-A layer often holds several surfaces: the four walls of a room, or each placed
-copy of an object. One of them can have its own material, for example the
-back wall with an absorber.
-
-1. Click the arrow before a layer name. The list shows its surfaces, largest
-   first. Hover a surface to see it in the 3D view. Double-click it to frame
-   it.
-2. Click the material cell of a surface. It says **layer's** while the surface
-   takes the material of its layer.
-3. Pick a material in the library and click **Assign**. The library title
-   names the surface.
-
-The layer row then shows a badge such as **1 own**. The × at the end of the
-surface row gives the surface the layer's material again. The other surfaces
-of the layer keep the layer's material. The 3D view still colours the surface
-like its layer.
-
-A surface of the room keeps its material for the life of the geometry. A
-surface of an object follows the object when you move it, and loses its own
-material when you delete the object.
-
-## Libraries
-
-| Library | Content | Licence |
-|---|---|---|
-| Auralis presets | Common materials (concrete, plaster, glass, carpet, wood and more), and the seven Nord2000 ground classes (see {doc}`../engine/outdoor-ground`) | MIT |
-| pyroomacoustics | Tables from the literature (Vorländer) | MIT |
-| Odeon (local) | The Odeon library, with 63 Hz values | Local use with an Odeon licence only |
-| BRAS room materials | The surfaces of the BRAS rooms CR1 to CR4, in third octaves, as initial and fitted estimates | CC BY-SA 4.0, credit to BRAS (TU Berlin) |
-| My materials | Your own materials | Yours |
-
-Some libraries only show when their data is on disk. The BRAS room materials
-come with a source checkout of Auralis (folder `BRAS/materials`). The fitted
-estimates were matched by BRAS to the measured reverberation time of their own
-room with the Eyring equation. They hold for that room model, not as general
-material data. Each BRAS material keeps its third-octave table, and the wave
-solver follows it, as in the benchmark.
-
-```{figure} ../images/material-library.jpg
-:alt: The material library with the measured plaster of the BRAS seminar room
-:width: 100%
-
-The material library, with the measured plaster of the BRAS seminar room. The
-panel shows the absorption per octave band, the scattering, the source of the
-data and its licence.
-```
-
-## Your own materials
-
-You can create a material in several ways:
-
-- **From absorption values.** Type seven α values, and an optional 63 Hz value.
-  You can also drag the points of the curve, paste a table, or import a file
-  (see below).
-- **Porous absorber.** Give the flow resistivity, the thickness and the air
-  gap behind it. Auralis uses the Miki model. You can also give a glass wool or
-  rock wool density instead of the flow resistivity.
-- **Physical model.** Use the models of the engine directly (see below): a
-  porous layer with the JCA model, a resonant panel, or a stack of layers.
-- **Perforated, slotted or micro-perforated panel.** Give the hole size or the
-  slot width, the panel thickness, the open area and the cavity depth.
-- **Outdoor ground.** Pick a Nord2000 ground class, a published preset or a
-  flow resistivity. You can add a porosity rate for the two-parameter model, a
-  roughness class and small bosses on the surface. Each preset shows its
-  source. See {doc}`../engine/outdoor-ground`.
-- **Measured complex data.** Import a table of normal-incidence impedance or
-  reflection factor over frequency.
-
-Your materials have a stable id. Renaming one does not change the simulations
-that use it. You can duplicate any material, including library ones, and edit
-the copy.
-
-Two of your materials cannot have the same name. Case and extra spaces do not
-count. You cannot delete a material that a simulation still uses, on a layer
-or on a surface. The message names the simulations. Assign another material
-there first.
-
-### Absorption from a file or a drawing
-
-In **From α**, click **Import file** and choose a CSV or text file. The app
-reads these layouts:
-
-- One line per band: frequency and α. A third column is read as scattering.
-- A row of frequencies, then a row of α values, then an optional row of
-  scattering values. This is the layout of the BRAS material files.
-- One line of 7 values (125 Hz to 8 kHz), or 8 values with 63 Hz first.
-
-Commas or points work as decimal marks. Header lines are skipped. Values
-written in percent are divided by 100, with a note.
-
-The file can give octaves or third octaves. With third octaves, each octave
-value is the mean of its three third octaves, as the BRAS benchmark does. The
-table must cover the thirds from 100 Hz to 10 kHz. The material keeps the
-third-octave table, and the wave solver follows it. **Paste as text** reads
-the same layouts.
-
-The chart on the right is an editor. Drag a point up or down to change α in
-that band. You can also click a point and use the arrow keys (Shift moves by
-0.05). With a third-octave table, you drag the third-octave points and the
-dashed line shows the octave values that follow from them.
-
-### Physical models
-
-The **Physical model** tab exposes the models that the engine computes. The
-curve of α against frequency updates as you type.
-
-| Model | What you give |
-|---|---|
-| Porous layer | JCA, Miki or Delany-Bazley. The flow resistivity, the thickness and the air gap. JCA also needs the porosity, the tortuosity and the viscous and thermal lengths. |
-| Resonant panel | A limp panel (plasterboard, glazing, wood) over an air cavity. The surface mass, the cavity depth, the quality factor, an optional mounting stiffness and an optional porous fill. The app shows the resonance frequency. |
-| Layered stack | Any layers from the room side to a rigid wall: air gaps, porous layers, limp panels and resistive screens. |
-
-Take the parameters from datasheets or measurements of the material. Do not
-tune them to make a room match a measurement.
-
-The material stores the model in the format of the engine and sends it
-unchanged to the simulation. The wave solver uses its phase and its α. The
-geometrical solver uses its random-incidence α per octave band.
+Auralis caps library absorption values at 0.95.
 
 ## How the two solvers use a material
 
@@ -181,17 +49,3 @@ default. A small surface scatters more at low frequencies than a large one. So
 the scattering value of a material should only describe its roughness. Use
 about 0.05 for a smooth wall and higher values for rough or structured
 surfaces.
-
-## How a material looks in 3D
-
-The realistic 3D view guesses the look of a surface from the name of its
-material. If the guess is wrong, select the layers and click **Look…** in the
-Materials tab to choose the look by hand. The look is display only. See
-{doc}`3d-views`.
-
-## Air
-
-Air absorbs high frequencies over long distances. Auralis computes it from
-the temperature and the humidity (ISO 9613-1). The speed of sound also comes
-from the temperature, the humidity and the pressure (Cramer formula). Set them
-in the simulation settings.

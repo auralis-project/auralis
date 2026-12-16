@@ -5,8 +5,8 @@ The engine is the `auralis.engine` package. The high-level API of
 setting or an output that the high-level API does not expose: moving sources,
 a vibrating surface, your own loop over pairs, or the raw echograms.
 
-The high-level API gives the same numbers as the web app. The engine calls
-below use the engine defaults, which are not the modes of the app.
+The examples below use the engine defaults. A high-level simulation uses
+the defaults of its selected mode.
 
 ## Build a scene
 
@@ -168,7 +168,7 @@ levels and speech estimates. Decay times and clarity use the energy curve.
 
 ## ISO 3382 parameters
 
-The web app computes the ISO 3382 parameters on the omni response, in true
+Auralis computes the ISO 3382 parameters on the omni response, in true
 octave bands. Do the same in a script:
 
 ```python

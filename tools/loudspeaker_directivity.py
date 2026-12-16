@@ -90,7 +90,7 @@ def parse_driver(s):
 
 
 def box(a):
-    """Box cabinet with flat pistons: writes the JSON the app imports."""
+    """Write the directivity of a box cabinet with flat pistons to JSON."""
     _, rec, ff = radiator.cabinet_directivity(
         a.width, a.height, a.depth, a.driver, a.dx, f_max=a.f_max, name=a.name,
         notes=a.note or [], conformal=a.conformal, engine=a.engine, edge_radius=a.edge_radius,
@@ -122,7 +122,7 @@ def main():
                         "the baffle centre (m, z up), crossover frequencies (Hz, '-' none)")
     b.add_argument("--name", default="loudspeaker")
     b.add_argument("--note", action="append", help="note stored in the file (repeatable)")
-    b.add_argument("--out", required=True, help="output JSON (the app's import format)")
+    b.add_argument("--out", required=True, help="output JSON file")
     for p in (s, b):
         p.add_argument("--dx", type=float, default=0.003, help="cell size (m)")
         p.add_argument("--f-max", type=float, default=None,

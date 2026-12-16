@@ -1,7 +1,7 @@
 # Engine settings (BakeConfig)
 
-`BakeConfig` holds every setting of a run. The web app fills it from the
-simulation settings. In a script you set it yourself. See
+`BakeConfig` holds every setting of a run. Use it directly or select
+a mode with `Simulation`. See
 {doc}`../scripting/python-api`.
 
 ## Output

@@ -136,7 +136,7 @@ def infer(alpha, centers=CENTERS, max_rms=0.035, max_low=0.03, min_alpha=0.2) ->
 
 
 def describe(res: dict) -> str:
-    """One-line description of an inference result, for logs and the app."""
+    """One-line description of an inference result, for logs."""
     if res.get("family") is None:
         return "alpha-only fit kept: " + res["reason"]
     p = res["params"]

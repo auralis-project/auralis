@@ -1,15 +1,14 @@
 # Your first simulation in 5 minutes
 
-This page gets you from a fresh install to a first result in three ways: a
-Python script, the command line and the web app. All commands run from the
-root of the repository.
+Run your first simulation from Python or the command line.
+Start in the root of the repository.
 
 ## Install
 
 ```bash
 git clone https://github.com/frenchmarcel/auralis.git
 cd auralis
-pip install -e ".[app]"
+pip install -e .
 auralis info
 ```
 
@@ -44,7 +43,7 @@ What happens:
    built-in library.
 2. `Source` and `Receiver` place a talker and a listener. Positions are in
    metres, Z is up. The listener looks along the -X axis (`azimuth_deg=180`).
-3. `Simulation` uses the modes of the web app. `survey` runs the geometrical
+3. In `Simulation`, `survey` runs the geometrical
    solver only. It takes a few seconds on a CPU.
 4. `table` gives the parameters per octave band. STI is one value for the
    whole band.
@@ -95,17 +94,6 @@ auralis run BRAS/CR2/cr2_dodecahedron_fitted31_dir_omni.json --mode survey -o cr
 ```
 
 See {doc}`../scripting/cli` for every command.
-
-## In the web app
-
-```bash
-auralis app
-```
-
-Your browser opens <http://127.0.0.1:8765>. A short guided tour starts on the
-first visit. Open the **Meeting room** example first: it runs in a few
-seconds, even without a GPU. The next page, {doc}`web-app`, walks through a
-first project.
 
 ## Next steps
 

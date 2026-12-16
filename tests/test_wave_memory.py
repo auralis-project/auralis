@@ -195,33 +195,24 @@ def test_bench_room_fits_a_laptop_gpu_and_the_old_limit():
 
 
 def test_run_estimate_reports_the_memory_and_the_refusal(monkeypatch):
-    import shutil
-    import tempfile
-    sys.path.insert(0, os.path.join(ROOT, "tests"))
-    from test_webapp_resume import _store_with_sim
-    from webapp.server import sim as simlib
-    from webapp.server.library import Library
-    root = tempfile.mkdtemp()
-    try:
-        store, m = _store_with_sim(root)
-        m["settings"]["mode"] = "default"
-        geometry = store.get_geometry(m["geometry_id"])
-        mesh = store.load_mesh(m["geometry_id"])
-        library = Library(os.path.join(store.root, "materials_custom.json"))
-        monkeypatch.delenv("AURALIS_FDTD_MAX_CELLS", raising=False)
-        monkeypatch.setattr(M, "budget", lambda on_gpu, devs=None: {
-            "gpu": 1e12 if on_gpu else None, "host": 1e12, "n_dev": 1, "gpu_total": None})
-        est = simlib.estimate_runtime(m, geometry, mesh, library, gpu=True)
-        mem = est["memory"]
-        assert mem["refusal"] is None and mem["gpu_gb"] > M.GPU_CONTEXT / 1e9
-        assert mem["host_gb"] > 0 and mem["cells"] >= mem["air_cells"] > 0
-        monkeypatch.setattr(M, "budget", lambda on_gpu, devs=None: {
-            "gpu": M.GPU_CONTEXT + 1e6, "host": 1e12, "n_dev": 1, "gpu_total": None})
-        mem = simlib.estimate_runtime(m, geometry, mesh, library, gpu=True)["memory"]
-        assert "GPU" in mem["refusal"] and 0 < mem["fc_fit_hz"] < est["transition_hz"]
-        monkeypatch.setenv("AURALIS_FDTD_MAX_CELLS", "1000")       # the fixed limit wins
-        mem = simlib.estimate_runtime(m, geometry, mesh, library, gpu=True)["memory"]
-        assert mem["fixed_cap"] == 1000 and "fixed limit" in mem["refusal"]
-        assert mem["fc_fit_hz"] is None
-    finally:
-        shutil.rmtree(root, ignore_errors=True)
+    import auralis
+
+    room = auralis.Room.shoebox((8, 6, 3), materials={"walls": "plaster",
+                                                      "floor": "parquet", "ceiling": "plaster"})
+    sim = auralis.Simulation(room, [auralis.Source((1, 1, 1))], [auralis.Receiver((3, 2, 1))],
+                             mode="advanced", transition_hz=300, ir_length=1.0)
+    monkeypatch.delenv("AURALIS_FDTD_MAX_CELLS", raising=False)
+    monkeypatch.setattr(M, "budget", lambda on_gpu, devs=None: {
+        "gpu": 1e12 if on_gpu else None, "host": 1e12, "n_dev": 1, "gpu_total": None})
+    est = sim.estimate(gpu=True)
+    mem = est["memory"]
+    assert mem["refusal"] is None and mem["gpu_gb"] > M.GPU_CONTEXT / 1e9
+    assert mem["host_gb"] > 0 and mem["cells"] >= mem["air_cells"] > 0
+    monkeypatch.setattr(M, "budget", lambda on_gpu, devs=None: {
+        "gpu": M.GPU_CONTEXT + 1e6, "host": 1e12, "n_dev": 1, "gpu_total": None})
+    mem = sim.estimate(gpu=True)["memory"]
+    assert "GPU" in mem["refusal"] and 0 < mem["fc_fit_hz"] < est["transition_hz"]
+    monkeypatch.setenv("AURALIS_FDTD_MAX_CELLS", "1000")
+    mem = sim.estimate(gpu=True)["memory"]
+    assert mem["fixed_cap"] == 1000 and "fixed limit" in mem["refusal"]
+    assert mem["fc_fit_hz"] is None

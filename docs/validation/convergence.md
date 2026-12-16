@@ -288,7 +288,7 @@ from 0.1 to 1 m, and 0.3 m keeps the spread at about 1 %.
 ### The grid density `fdtd_ppw`
 
 `BakeConfig.fdtd_ppw` sets the points per wavelength at 1.5 times the
-transition (9 by default, so 13.5 at fc). The app does not expose it. In a
+transition (9 by default, so 13.5 at fc). In a
 script, a higher value refines the grid without moving the transition.
 
 | `fdtd_ppw` | ppw at fc | Phase speed error at fc | Path error over 10 m at fc | Error at 1.5 fc | Cost |

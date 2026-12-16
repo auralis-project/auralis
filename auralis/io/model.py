@@ -195,7 +195,7 @@ class Model:
     def check(self, transition_hz=None, exclusions=None):
         """The geometry check report (dict): layers, closure, volume, findings (open edges,
         overlaps, small gaps...). Short edges and gaps are judged against a quarter wavelength
-        at `transition_hz` when given. Same report as the app's import check."""
+        at `transition_hz` when given."""
         from . import meshcheck
         default = transition_hz is None and exclusions is None
         if default and self._checked is not None:

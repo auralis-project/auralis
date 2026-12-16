@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The auralis command: run manifests, measure and auralize responses, start the app."""
+"""Run simulations, measure responses and render audio from the command line."""
 from __future__ import annotations
 
 import argparse
@@ -237,16 +237,6 @@ def _cmd_materials(args):
     return 0
 
 
-def _cmd_app(args, rest):
-    try:
-        applaunch = importlib.import_module("auralis.applaunch")
-    except ImportError:
-        print("auralis app: the web app launcher (auralis.applaunch) is not installed in this "
-              "copy of Auralis.", file=sys.stderr)
-        return 2
-    return applaunch.main(rest)
-
-
 def _cmd_mcp(rest):
     from .mcp.server import main as mcp_main
     return mcp_main(rest)
@@ -280,7 +270,7 @@ def _parser():
     s.add_argument("manifest", help="manifest JSON file")
     s.add_argument("-o", "--output", help="results folder (default: MANIFEST_results)")
     s.add_argument("--mode", choices=modes,
-                   help="the app's mode (default: the manifest's own engine settings)")
+                   help="simulation mode (default: the manifest's own engine settings)")
     s.add_argument("--no-wav", action="store_true", help="parameters only, no WAV files")
     s.add_argument("-q", "--quiet", action="store_true", help="no progress or table")
     s.add_argument("--gpus", type=_gpu_spec, metavar="auto|0,1,...",
@@ -302,7 +292,7 @@ def _parser():
                    help="a varied parameter (repeat once for a grid of two)")
     s.add_argument("-o", "--output", help="results folder (default: FILE_study)")
     s.add_argument("--mode", choices=modes,
-                   help="the app's mode (default: the file's own engine settings)")
+                   help="simulation mode (default: the file's own engine settings)")
     s.add_argument("--param", action="append", metavar="NAME",
                    help="parameter of the printed table (repeat; default %s)"
                    % ", ".join(STUDY_PARAMS))
@@ -316,7 +306,7 @@ def _parser():
 
     s = sub.add_parser("estimate", help="rough run time and wave-solver size of a manifest")
     s.add_argument("manifest", help="manifest JSON file")
-    s.add_argument("--mode", choices=modes, help="the app's mode (default: the manifest's)")
+    s.add_argument("--mode", choices=modes, help="simulation mode (default: the manifest's)")
     s.add_argument("--gpu", choices=("yes", "no"), help="estimate for a GPU or the CPU "
                    "(default: this machine)")
     s.add_argument("--gpus", type=_gpu_spec, metavar="auto|0,1,...",
@@ -339,10 +329,6 @@ def _parser():
     s.add_argument("query", nargs="?", default="", help="text in the name (default: all)")
     s.add_argument("--json", action="store_true", help="print JSON")
 
-    s = sub.add_parser("app", help="start the local web app", add_help=False)
-    s.add_argument("rest", nargs=argparse.REMAINDER, help="options of the app (--port, "
-                   "--no-browser ...)")
-
     s = sub.add_parser("mcp", help="serve Auralis to an AI assistant over MCP (auralis mcp -h)",
                        add_help=False)
     s.add_argument("rest", nargs=argparse.REMAINDER, help="options of the server (--root ...)")
@@ -359,8 +345,6 @@ def _parser():
 def main(argv=None):
     """Entry point of the auralis command. Returns the exit status."""
     argv = list(sys.argv[1:] if argv is None else argv)
-    if argv and argv[0] == "app":
-        return _cmd_app(None, argv[1:])
     if argv and argv[0] == "mcp":
         return _cmd_mcp(argv[1:])
     if argv and argv[0] in ("convert", "check", "generate"):

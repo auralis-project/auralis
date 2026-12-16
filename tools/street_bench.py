@@ -99,8 +99,7 @@ def main():
     ap.add_argument("--conformal", action="store_true",
                     help="conformal correction ON (default OFF: open scene with sharp edges)")
     ap.add_argument("--aniso", action="store_true",
-                    help="the ANISOTROPIC conformal correction (used by the app for open scenes, "
-                         "split over several GPUs since ABI 2.7)")
+                    help="use anisotropic conformal correction")
     ap.add_argument("--save", default="", help="write the IR to this .npy")
     ap.add_argument("--max-cells", type=float, default=2 ** 31 - 2,
                     help="grid size limit (cells); above 2^31 air cells the grid is built slab "

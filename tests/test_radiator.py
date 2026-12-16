@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Directivity computed from geometry: closed-form checks and the app's import format."""
+"""Check directivity calculations and JSON export."""
 import json
 import os
 import sys
@@ -89,8 +89,7 @@ def test_crossover_is_flat_on_axis():
     assert np.allclose(np.abs(tot[:, 0, 0]), 1.0, atol=1e-12)
 
 
-def test_record_imports_in_the_app(tmp_path):
-    from webapp.server import directivities as dl
+def test_directivity_record_round_trip(tmp_path):
     th = np.linspace(0.0, np.pi, radiator.N_THETA)
     table = np.stack([(0.5 + 0.5 * np.cos(th)) ** (2 * b / N_BANDS) for b in range(N_BANDS)])
     spread = np.zeros_like(table)
@@ -99,13 +98,12 @@ def test_record_imports_in_the_app(tmp_path):
                                       notes=["flat pistons"])
     p = tmp_path / "box.json"
     p.write_text(json.dumps(rec))
-    out = dl.import_file(str(tmp_path), str(p), "", "box.json")
+    out = json.loads(p.read_text())
     got = np.asarray(out["table"])
-    assert got.shape == (N_BANDS, dl.N_THETA)
+    assert got.shape == (N_BANDS, radiator.N_THETA)
     assert np.allclose(got, table, atol=1e-5)
     assert "flat pistons" in out["notes"]
     assert out["asymmetry_db"] == 2.5
-    assert any("not axisymmetric" in n for n in out["notes"])
-    d = dl.engine_directivity(str(tmp_path), out["id"])
+    d = radiator.to_directivity(got)
     assert np.allclose(d.directivity_index_db(),
                        radiator.to_directivity(table).directivity_index_db(), atol=1e-3)

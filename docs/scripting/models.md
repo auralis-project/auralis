@@ -1,7 +1,7 @@
 # Loading models
 
-`auralis.io` reads models of rooms and open scenes from files. It is the same
-reader as the import of the web app. Every format gives a `Model`: triangles in metres with Z up,
+`auralis.io` reads models of rooms and open scenes from files. Each format
+gives a `Model` with triangles in metres and the Z axis pointing up,
 each on a named layer. You then assign one material per layer.
 
 ## Load a model
@@ -132,7 +132,7 @@ for finding in report["check"]["findings"]:
         print(finding["severity"], finding["message"])
 ```
 
-The check is the one of the web app. It finds open edges, overlapping faces,
+The geometry check finds open edges, overlapping faces,
 small gaps and very short edges. `model.check(transition_hz=500)` judges short
 edges and gaps against a quarter of the wavelength at that transition
 frequency. `model.is_closed()` and `model.volume()` are short forms.

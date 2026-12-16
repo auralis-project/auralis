@@ -110,15 +110,7 @@ def test_materials(capsys):
     assert len(_json_out(capsys.readouterr().out)) > 5
 
 
-def test_app_convert_and_check_delegate(monkeypatch, capsys):
-    calls = []
-    fake = types.ModuleType("auralis.applaunch")
-    fake.main = lambda argv: calls.append(list(argv)) or 0
-    monkeypatch.setitem(sys.modules, "auralis.applaunch", fake)
-    monkeypatch.setattr(auralis, "applaunch", fake, raising=False)
-    assert main(["app", "--port", "8767", "--no-browser"]) == 0
-    assert calls == [["--port", "8767", "--no-browser"]]
-
+def test_convert_and_check_delegate(monkeypatch):
     seen = []
     io = types.ModuleType("auralis.io")
     io.cli = types.SimpleNamespace(convert=lambda argv: seen.append(("convert", argv)) or 0,
@@ -133,9 +125,6 @@ def test_app_convert_and_check_delegate(monkeypatch, capsys):
 
 
 def test_missing_parts_fail_clearly(monkeypatch, capsys):
-    monkeypatch.setitem(sys.modules, "auralis.applaunch", None)
-    assert main(["app"]) == 2
-    assert "not installed" in capsys.readouterr().err
     monkeypatch.setitem(sys.modules, "auralis.io", None)
     monkeypatch.setitem(sys.modules, "auralis.io.cli", None)
     assert main(["check", "x.dxf"]) == 2

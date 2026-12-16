@@ -8,7 +8,7 @@ https://creativecommons.org/licenses/by-sa/4.0/). They are:
 - the materials, source and receiver positions and air conditions in the bench manifests
   (`*.json`), and the source directivity tables derived from the BRAS source data,
 - the reports and figures that compare simulations with the BRAS measurements,
-- the room material table of the app's material library (`materials/bras_rooms_materials.json`).
+- the BRAS room material table (`materials/bras_rooms_materials.json`).
 
 Source: BRAS, a Benchmark for Room Acoustical Simulation, TU Berlin, published on
 DepositOnce (Brinkmann, Aspöck, Ackermann, Lepa, Vorländer and Weinzierl). Changes: geometry

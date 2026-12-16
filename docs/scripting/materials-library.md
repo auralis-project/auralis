@@ -1,7 +1,7 @@
 # The material library
 
-`auralis.materials` is the built-in material library. It is the library of the
-web app, with the same values. Each entry has seven absorption values, one per
+`auralis.materials` is the built-in material library.
+Each entry has seven absorption values, one per
 octave band from 125 Hz to 8 kHz, and one scattering value.
 
 ## Find a material
@@ -119,8 +119,7 @@ its complex impedance:
 wool = auralis.Material.porous(sigma=10000, thickness_mm=50, air_gap_mm=100)
 ```
 
-A perforated panel is built the same way as in the material editor of the web
-app:
+Use a perforated panel to model a resonant absorber.
 
 ```python
 params = {"kind": "perforated", "size_mm": 5.0, "t_mm": 12.0, "open_pct": 8.0,

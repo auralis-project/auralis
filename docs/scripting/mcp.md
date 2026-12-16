@@ -84,7 +84,7 @@ force the CPU, add `"env": {"AURALIS_GPU": "0"}`.
 | `list_files` | Files of the working folder |
 | `read_docs` | The list of documentation pages, or one page |
 | `load_model` | Read a model file: layers, areas, closure, volume |
-| `check_model` | The full geometry check of a model, as on import in the web app |
+| `check_model` | Check a model for gaps and other geometry errors |
 | `search_materials`, `get_material` | Search the material library, or read one material |
 | `build_room` | A room from a shoebox or a model file, with a material per layer, sources and receivers |
 | `update_room` | Change the materials, sources, receivers or air of a room |

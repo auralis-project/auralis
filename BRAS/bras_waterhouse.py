@@ -35,7 +35,7 @@ def source_spec(man, base_dir):
 
 
 def omni_metrics(res):
-    """G from the result (what the app reports), G and T30 of the omni IR."""
+    """G from the result, G and T30 of the omni IR."""
     w = np.asarray(res.ambi[:, 0], dtype=np.float64)
     m = rm.band_metrics(w, res.fs)
     return {"G": [float(x) for x in res.metrics["g_bands"]],

@@ -29,7 +29,7 @@ yet.
 ```bash
 git clone https://github.com/frenchmarcel/auralis.git
 cd auralis
-pip install -e ".[app]"
+pip install -e .
 auralis info
 ```
 
@@ -61,15 +61,6 @@ auralis params first_room/S1__R1_omni.wav      # ISO 3382 parameters of any resp
 auralis materials carpet                       # search the material library
 auralis run BRAS/CR2/cr2_dodecahedron_fitted31_dir_omni.json --mode survey
 ```
-
-**Web app:**
-
-```bash
-auralis app
-```
-
-Your browser opens <http://127.0.0.1:8765>. A guided tour starts on the first
-visit, and the Meeting room example runs in a few seconds, even without a GPU.
 
 The tutorial notebooks in [`examples/notebooks/`](examples/notebooks) run on a
 CPU in a few minutes.
@@ -111,9 +102,6 @@ licences:
   that use it carry its credit.
 - **pyroomacoustics** material tables (EPFL-LCAV, from Vorländer's tables):
   MIT.
-- **OpenStreetMap** geometry of the Paris street: ODbL, © OpenStreetMap
-  contributors.
-- **Freesound** recordings and **Poly Haven** models and textures: CC0.
 - **Odeon** materials, models and recordings: local research use only, with
   an Odeon licence. They are never in the repository.
 

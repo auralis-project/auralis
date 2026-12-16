@@ -90,7 +90,7 @@ class PairResult:
 
     ir: binaural impulse response (n, 2), left and right ear. omni: omnidirectional response
     (n,), the ambisonic W channel the parameters are measured on. ambisonic: (n, channels)
-    ACN/SN3D, or None. fs: sample rate (Hz). parameters: the app's parameters, one value per
+    ACN/SN3D, or None. fs: sample rate (Hz). parameters: room parameters, one value per
     octave 125 Hz - 8 kHz (None where undefined), or one overall value (SPL_dba ...). T20,
     T30 and EDT are in s, C50, C80, G_db, SPL_db and LJ_db in dB, Ts_ms in ms. D50, JLF and
     STI go from 0 to 1. solver_omni: {"geo", "wave"} omni response of each solver before the
@@ -335,46 +335,6 @@ class Results:
                                     receiver_id=e.get("receiver_id")))
         return cls(pairs, doc.get("meta"))
 
-    @classmethod
-    def from_app(cls, simulation_id, store=None):
-        """The finished run of a web-app simulation: its saved responses and parameters, read
-        from the project store (default $AURALIS_PROJECTS or ~/AuralisProjects)."""
-        from .simulation import _store_root
-        root = _store_root(store)
-        sdir = os.path.join(root, "simulations", simulation_id)
-        try:
-            with open(os.path.join(sdir, "simulation.json"), encoding="utf-8") as fh:
-                sim = json.load(fh)
-        except FileNotFoundError:
-            raise ValueError("no simulation '%s' in the store %s" % (simulation_id, root))
-        rdir = os.path.join(sdir, "results")
-        try:
-            with open(os.path.join(rdir, "meta.json"), encoding="utf-8") as fh:
-                meta = json.load(fh)
-        except FileNotFoundError:
-            raise ValueError("simulation '%s' has no finished run" % simulation_id)
-        names = {x["id"]: x.get("name") or x["id"] for x in sim["sources"] + sim["receivers"]}
-        snames = [names.get(p["source_id"], p["source_id"]) for p in meta["pairs"]]
-        rnames = [names.get(p["receiver_id"], p["receiver_id"]) for p in meta["pairs"]]
-        if len(set(zip(snames, rnames))) < len(snames):
-            snames = [p["source_id"] for p in meta["pairs"]]
-            rnames = [p["receiver_id"] for p in meta["pairs"]]
-        pairs = []
-        for p, sn, rn in zip(meta["pairs"], snames, rnames):
-            stem = os.path.join(rdir, "irs", "%s__%s" % (p["source_id"], p["receiver_id"]))
-            ir = np.load(stem + ".npy")
-            ambi = np.load(stem + "_ambi.npy") if os.path.exists(stem + "_ambi.npy") else None
-            parts = None
-            if os.path.exists(stem + "_omni_geo.npy"):
-                parts = {k: np.load("%s_omni_%s.npy" % (stem, k)) for k in ("geo", "wave")}
-            pairs.append(PairResult(sn, rn, ir, meta["fs"], p["metrics"], ambisonic=ambi,
-                                    solver_omni=parts, transition_hz=meta.get("transition_hz"),
-                                    engine_used=meta.get("engine_used"),
-                                    source_id=p["source_id"], receiver_id=p["receiver_id"]))
-        meta = {k: v for k, v in meta.items() if k != "pairs"}
-        meta.update(mode=meta.get("settings", {}).get("mode"), simulation_id=simulation_id)
-        return cls(pairs, meta)
-
 
 def _safe(name):
     return re.sub(r"[^A-Za-z0-9._-]+", "_", str(name)).strip("_") or "pair"
@@ -410,7 +370,7 @@ def _read_audio(x, fs, what):
 
 def parameters(ir, fs=None, channel=None):
     """ISO 3382 parameters of any impulse response, measured or simulated, in true octaves
-    125 Hz - 8 kHz, as the app measures them: T20, T30, EDT (s), C50, C80 (dB), D50, Ts_ms (ms)
+    125 Hz - 8 kHz, T20, T30, EDT (s), C50, C80 (dB), D50, Ts_ms (ms)
     and decay_range_db (dB reached at the end of the IR).
 
     ir: an array (n,) or (n, channels), or a WAV path. fs: sample rate (Hz), read from the
