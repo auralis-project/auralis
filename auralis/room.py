@@ -86,7 +86,7 @@ class Material:
         sigma: flow resistivity (Pa s/m^2, 200 - 5e6). thickness_mm, air_gap_mm: in mm.
         model: "miki" or "jca". scattering, name: as for Material. The wave solver uses the
         model's complex impedance, the rays its diffuse-field alphas."""
-        from .engine import poromat
+        from .engine.acoustics import poromat
         model = str(model or "miki").lower()
         if model not in ("miki", "jca"):
             raise ValueError("model must be 'miki' or 'jca'")
@@ -127,7 +127,7 @@ class Material:
         if "absorption" in entry:
             a = entry["absorption"]
         else:
-            from .engine import poromat
+            from .engine.acoustics import poromat
             a = poromat.alpha_bands(poromat.normalize_spec(dict(entry["phys"]))).tolist()
         m = cls(np.clip(a, 0.0, 1.0), scattering=entry.get("scattering", 0.15),
                 transmission=entry.get("transmission", 0.0), name=name)
@@ -184,13 +184,13 @@ def resolve_material(m):
             raise ValueError(exc.args[0] if exc.args else "unknown material '%s'" % m)
         return Material.from_entry(entry)
     _note_once("presets", "auralis.materials is not available: material names resolve to the "
-                          "engine presets only (auralis.engine.materials.PRESET_NAMES).")
+                          "engine presets only (auralis.engine.PRESET_NAMES).")
     return preset_material(m)
 
 
 def preset_material(name):
     """Convert a preset to a library material with absorption capped at 0.95."""
-    from .engine import materials as mat_lib
+    from .engine.acoustics import materials as mat_lib
     key = name.split(":", 1)[1] if name.startswith("auralis:") else name
     if key not in mat_lib.PRESETS:
         raise ValueError("unknown material '%s' (engine presets: %s)"

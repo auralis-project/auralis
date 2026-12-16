@@ -90,7 +90,7 @@ def voxel_closure(v, f):
     """Flood the outside air on a voxel grid from beyond the model: what it cannot
     reach is enclosed. Tolerates T-junctions and gaps smaller than dx, like the
     wave solver's own grid. Returns the closure (closed, volume, grid)."""
-    from auralis.engine.fdtd import voxelize
+    from auralis.engine.wave.voxelization import voxelize
     from auralis.engine.project import build_scene
     tri = v[f]
     lo, hi = v.min(axis=0), v.max(axis=0)

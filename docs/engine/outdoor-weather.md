@@ -9,10 +9,10 @@ zone near the ground. This happens upwind, or on a sunny afternoon. Beyond about
 
 Auralis has three tools for this, in three modules:
 
-- `auralis.engine.weather` builds sound speed profiles.
-- `auralis.engine.pe` solves the parabolic equation. It is a wave method for long
+- `auralis.engine.propagation.weather` builds sound speed profiles.
+- `auralis.engine.propagation.pe` solves the parabolic equation. It is a wave method for long
   ranges and low frequencies.
-- `auralis.engine.curved_rays` finds the curved rays of a linear profile. It is
+- `auralis.engine.propagation.curved_rays` finds the curved rays of a linear profile. It is
   fast and works best at high frequencies.
 
 They work as standalone functions, and `bake` uses them in open scenes through
@@ -42,7 +42,7 @@ logarithmic form fits the lowest tens of metres of a windy atmosphere. Its
 parameter z0 is the roughness length of the terrain.
 
 ```python
-from auralis.engine import weather
+from auralis.engine.propagation import weather
 
 downwind = weather.effective(c_ground=343.0, temperature_c=15.0,
                              lapse_rate=-0.0098, wind_ref=5.0, wind_height=10.0,
@@ -93,7 +93,7 @@ Two details keep the solver accurate over many steps:
 
 ```python
 import numpy as np
-from auralis.engine import pe, weather
+from auralis.engine.propagation import pe, weather
 
 res = pe.gfpe(100.0, source_height=5.0, max_range=2000.0, heights=[1.5],
               profile=weather.linear(343.0, 0.1), ground="D",
@@ -128,7 +128,7 @@ the spherical-wave reflection coefficient of the ground at the ray's grazing
 angle (see {doc}`outdoor-ground`).
 
 ```python
-from auralis.engine import curved_rays
+from auralis.engine.propagation import curved_rays
 
 rays = curved_rays.eigenrays(1000.0, zs=5.0, zr=1.0, c0=343.0, gradient=0.1)
 for ray in rays:

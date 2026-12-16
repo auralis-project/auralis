@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Build engine settings and manifests from simulation modes."""
 from __future__ import annotations
 
@@ -8,7 +7,7 @@ import os
 
 import numpy as np
 
-from .bands import CENTERS
+from .acoustics.bands import CENTERS
 
 BAND63_HZ = 63.0        # nominal centre of the 63 Hz octave, as in the band63 metrics
 PERFORATED_KEYS = ("kind", "size_mm", "t_mm", "open_pct", "plenum_mm", "wool_mm", "wool_sigma",
@@ -221,7 +220,7 @@ def manifest_material(m, scattering=None, perforated_spec=None):
     elif phys and phys.get("type") == "ground":
         # The ground model serves the wave band and the complex and spherical-wave
         # reflections. The rays take its random-incidence alphas.
-        from .ground import ground_spec
+        from .propagation.ground import ground_spec
         d["phys"] = ground_spec(float(phys["sigma"]), roughness=phys.get("roughness"),
                                 alpha_e=phys.get("alpha_e"), bosses=phys.get("bosses"))
         d["absorption"] = list(m["absorption"])
@@ -332,7 +331,8 @@ def wave_gcells(volume_m3, duration, c, fc, ppw=9.0, order=4):
 
     From the air volume, the IR length in s, the speed of sound in m/s and the transition in
     Hz, plus 30 % for the absorbing layer and the walls."""
-    from .fdtd import _LAMBDA, _LAMBDA4, wave_dx
+    from .wave.grid import _LAMBDA, _LAMBDA4
+    from .wave.fdtd import wave_dx
     h = wave_dx(fc, c, ppw)
     lam = _LAMBDA4 if order == 4 else _LAMBDA
     return 1.3 * volume_m3 * duration * c / (lam * h ** 4) / 1e9
@@ -343,7 +343,7 @@ def wave_runs_of(directivity, fc):
 
     2 when it is directional below about 2 fc (monopole and dipole, as in
     pipeline.wave_source_pattern), else 1."""
-    from .directivity import as_directivity
+    from .acoustics.directivity import as_directivity
     d = as_directivity(directivity)
     if d is None:
         return 1
@@ -353,9 +353,10 @@ def wave_runs_of(directivity, fc):
 def wave_memory_estimate(mesh, fc, c, duration, eng, open_scene, volume_m3, gpu, n_probes=2,
                          gpus="auto", wave_time=None):
     """Estimate memory from the mesh and report why a wave run may exceed the budget."""
-    from . import gpuplan
-    from . import memory as mem
-    from .fdtd import _LAMBDA, _LAMBDA4, _fdtd_devices
+    from .gpu import plan as gpuplan
+    from .gpu import memory as mem
+    from .wave.grid import _LAMBDA, _LAMBDA4
+    from .wave.fdtd import _fdtd_devices
     order = int(eng.get("fdtd_order", 4))
     request = gpuplan.parse_request(gpus)
     counts = mem.mesh_counts(np.asarray(mesh[0])[np.asarray(mesh[1])], fc, c,
@@ -410,8 +411,8 @@ def _gpu_plan(counts, n_steps, need_on, request, wave_time, cap):
     '_ordinals' holds the CUDA ordinals of the chosen GPUs, or None when no GPU is listed and
     the default one is used. Each count takes the GPUs with the most free memory
     (gpuplan.gpu_env sets them)."""
-    from . import gpuplan
-    from . import memory as mem
+    from .gpu import plan as gpuplan
+    from .gpu import memory as mem
     gpus = mem.visible_gpus()
     avail = len(gpus)
     if isinstance(request, int) and request > max(avail, 1):

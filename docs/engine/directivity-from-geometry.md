@@ -54,7 +54,7 @@ corrections make the rear of the pattern too strong.
 From Python:
 
 ```python
-from auralis.engine import radiator
+from auralis.engine.acoustics import radiator
 
 drivers = [radiator.Driver("woofer", 0.088, 0.0, -0.026, (None, 3000.0)),
            radiator.Driver("tweeter", 0.0235, 0.0, 0.062, (3000.0, None))]

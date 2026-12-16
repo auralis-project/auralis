@@ -162,7 +162,8 @@ validate this part. Neither is one here.
 In a script:
 
 ```python
-from auralis.engine import ground, poromat
+from auralis.engine.propagation import ground
+from auralis.engine.acoustics import poromat
 
 spec = ground.ground_spec("C")          # or a flow resistivity in Pa·s/m²
 # ground.ground_spec("C", roughness="M", alpha_e=10.0) for a rough two-parameter ground

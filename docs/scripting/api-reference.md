@@ -115,18 +115,18 @@ See {doc}`materials-library`.
 
 .. autofunction:: auralis.engine.presets.engine_settings
 
-.. autofunction:: auralis.engine.parameters.pair_parameters
+.. autofunction:: auralis.engine.acoustics.parameters.pair_parameters
 
-.. autofunction:: auralis.engine.parameters.iso3382
+.. autofunction:: auralis.engine.acoustics.parameters.iso3382
 ```
 
 ## Engine: running a simulation
 
 ```{eval-rst}
-.. autoclass:: auralis.engine.pipeline.BakeConfig
+.. autoclass:: auralis.engine.config.BakeConfig
    :no-members:
 
-.. autoclass:: auralis.engine.pipeline.BakeResult
+.. autoclass:: auralis.engine.config.BakeResult
    :no-members:
 
 .. autoclass:: auralis.engine.pipeline.SourceDef
@@ -164,7 +164,7 @@ See {doc}`materials-library`.
 
 .. autofunction:: auralis.engine.geometry.box_triangles
 
-.. autofunction:: auralis.engine.materials.get_preset
+.. autofunction:: auralis.engine.acoustics.materials.get_preset
 
 .. autofunction:: auralis.engine.project.build_scene
 
@@ -174,32 +174,32 @@ See {doc}`materials-library`.
 ## Wave solver
 
 ```{eval-rst}
-.. autofunction:: auralis.engine.fdtd.run_low_band
+.. autofunction:: auralis.engine.wave.fdtd.run_low_band
 
-.. autofunction:: auralis.engine.fdtd.voxelize
+.. autofunction:: auralis.engine.wave.fdtd.voxelize
 
-.. autofunction:: auralis.engine.fdtd.design_crossover
+.. autofunction:: auralis.engine.wave.fdtd.design_crossover
 
-.. autofunction:: auralis.engine.fdtd.fuse_low_high
+.. autofunction:: auralis.engine.wave.fdtd.fuse_low_high
 
-.. autofunction:: auralis.engine.fdtd.surface_taps
+.. autofunction:: auralis.engine.wave.fdtd.surface_taps
 ```
 
 ## Moving sources
 
 ```{eval-rst}
-.. autoclass:: auralis.engine.motion.Trajectory
+.. autoclass:: auralis.engine.rendering.motion.Trajectory
    :no-members:
 
-.. autoclass:: auralis.engine.motion.MovingSource
+.. autoclass:: auralis.engine.rendering.motion.MovingSource
    :no-members:
 
-.. autoclass:: auralis.engine.motion.MotionConfig
+.. autoclass:: auralis.engine.rendering.motion.MotionConfig
    :no-members:
 
-.. autofunction:: auralis.engine.motion.render_moving
+.. autofunction:: auralis.engine.rendering.motion.render_moving
 
-.. autofunction:: auralis.engine.motion.render_scene_moving
+.. autofunction:: auralis.engine.rendering.motion.render_scene_moving
 ```
 
 ## Outdoor propagation
@@ -207,34 +207,34 @@ See {doc}`materials-library`.
 See {doc}`../engine/outdoor-weather`.
 
 ```{eval-rst}
-.. autoclass:: auralis.engine.weather.SoundSpeedProfile
+.. autoclass:: auralis.engine.propagation.weather.SoundSpeedProfile
    :no-members:
 
-.. autofunction:: auralis.engine.weather.linear
+.. autofunction:: auralis.engine.propagation.weather.linear
 
-.. autofunction:: auralis.engine.weather.logarithmic
+.. autofunction:: auralis.engine.propagation.weather.logarithmic
 
-.. autofunction:: auralis.engine.weather.piecewise_linear
+.. autofunction:: auralis.engine.propagation.weather.piecewise_linear
 
-.. autofunction:: auralis.engine.weather.effective
+.. autofunction:: auralis.engine.propagation.weather.effective
 
-.. autofunction:: auralis.engine.weather.linear_fit
+.. autofunction:: auralis.engine.propagation.weather.linear_fit
 
-.. autofunction:: auralis.engine.pe.gfpe
+.. autofunction:: auralis.engine.propagation.pe.gfpe
 
-.. autoclass:: auralis.engine.pe.PEResult
+.. autoclass:: auralis.engine.propagation.pe.PEResult
    :members: level_re_free_field, level_re_1m
 
-.. autofunction:: auralis.engine.pe.transfer_function
+.. autofunction:: auralis.engine.propagation.pe.transfer_function
 
-.. autofunction:: auralis.engine.pe.ground_admittance
+.. autofunction:: auralis.engine.propagation.pe.ground_admittance
 
-.. autofunction:: auralis.engine.curved_rays.eigenrays
+.. autofunction:: auralis.engine.propagation.curved_rays.eigenrays
 
-.. autoclass:: auralis.engine.curved_rays.Eigenray
+.. autoclass:: auralis.engine.propagation.curved_rays.Eigenray
    :no-members:
 
-.. autofunction:: auralis.engine.curved_rays.pressure
+.. autofunction:: auralis.engine.propagation.curved_rays.pressure
 ```
 
 ## Turbulence
@@ -242,69 +242,69 @@ See {doc}`../engine/outdoor-weather`.
 See {doc}`../engine/outdoor-turbulence`.
 
 ```{eval-rst}
-.. autoclass:: auralis.engine.turbulence.Turbulence
+.. autoclass:: auralis.engine.propagation.turbulence.Turbulence
    :no-members:
 
-.. autofunction:: auralis.engine.turbulence.coherence
+.. autofunction:: auralis.engine.propagation.turbulence.coherence
 
-.. autofunction:: auralis.engine.turbulence.spherical_correlation
+.. autofunction:: auralis.engine.propagation.turbulence.spherical_correlation
 
-.. autofunction:: auralis.engine.turbulence.mean_square_two_path
+.. autofunction:: auralis.engine.propagation.turbulence.mean_square_two_path
 
-.. autofunction:: auralis.engine.turbulence.cross_section
+.. autofunction:: auralis.engine.propagation.turbulence.cross_section
 
-.. autofunction:: auralis.engine.turbulence.scattered_floor
+.. autofunction:: auralis.engine.propagation.turbulence.scattered_floor
 
-.. autofunction:: auralis.engine.turbulence.fluctuation_series
+.. autofunction:: auralis.engine.propagation.turbulence.fluctuation_series
 
-.. autofunction:: auralis.engine.turbulence.render_fluctuating
+.. autofunction:: auralis.engine.propagation.turbulence.render_fluctuating
 ```
 
 ## Parameters
 
 ```{eval-rst}
-.. autofunction:: auralis.engine.rirmetrics.band_metrics
+.. autofunction:: auralis.engine.acoustics.rirmetrics.band_metrics
 
-.. autofunction:: auralis.engine.metrics.compute_metrics
+.. autofunction:: auralis.engine.acoustics.metrics.compute_metrics
 
-.. autofunction:: auralis.engine.metrics.format_report
+.. autofunction:: auralis.engine.acoustics.metrics.format_report
 ```
 
 ## Binaural and Ambisonics
 
 ```{eval-rst}
-.. autofunction:: auralis.engine.ambidecode.decoder_filters
+.. autofunction:: auralis.engine.rendering.ambidecode.decoder_filters
 
-.. autofunction:: auralis.engine.ambidecode.decode
+.. autofunction:: auralis.engine.rendering.ambidecode.decode
 
-.. autofunction:: auralis.engine.ambidecode.rotation_matrix
+.. autofunction:: auralis.engine.rendering.ambidecode.rotation_matrix
 
-.. autofunction:: auralis.engine.ir_synthesis.sh_sn3d
+.. autofunction:: auralis.engine.rendering.ir_synthesis.sh_sn3d
 ```
 
 ## Directivity
 
 ```{eval-rst}
-.. autoclass:: auralis.engine.directivity.Directivity
+.. autoclass:: auralis.engine.acoustics.directivity.Directivity
    :no-members:
 
-.. autofunction:: auralis.engine.directivity.get_directivity
+.. autofunction:: auralis.engine.acoustics.directivity.get_directivity
 
-.. autofunction:: auralis.engine.radiator.cabinet_directivity
+.. autofunction:: auralis.engine.acoustics.radiator.cabinet_directivity
 
-.. autofunction:: auralis.engine.radiator.far_field
+.. autofunction:: auralis.engine.acoustics.radiator.far_field
 
-.. autofunction:: auralis.engine.radiator.sphere_cap_far_field
+.. autofunction:: auralis.engine.acoustics.radiator.sphere_cap_far_field
 ```
 
 ## Audio files
 
 ```{eval-rst}
-.. autofunction:: auralis.engine.wavio.read_wav
+.. autofunction:: auralis.engine.rendering.wavio.read_wav
 
-.. autofunction:: auralis.engine.wavio.write_wav
+.. autofunction:: auralis.engine.rendering.wavio.write_wav
 
-.. autofunction:: auralis.engine.convolve.fft_convolve
+.. autofunction:: auralis.engine.rendering.convolve.fft_convolve
 
-.. autofunction:: auralis.engine.convolve.make_test_signal
+.. autofunction:: auralis.engine.rendering.convolve.make_test_signal
 ```

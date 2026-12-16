@@ -45,7 +45,7 @@ class Source:
         self.position = _vec3(position, "source position")
         self.name = None if name is None else str(name)
         if isinstance(directivity, str) and directivity != "omni":
-            from .engine.directivity import get_directivity
+            from .engine.acoustics.directivity import get_directivity
             get_directivity(directivity)                  # raises on an unknown preset
         self.directivity = None if directivity == "omni" else directivity
         self.forward = _axis(forward, azimuth_deg, elevation_deg, "source")
@@ -59,7 +59,7 @@ class Source:
 
     def engine_def(self):
         """The engine's SourceDef of this source."""
-        from .engine.pipeline import SourceDef
+        from .engine.config import SourceDef
         return SourceDef(name=self.id or self.name, position=self.position.copy(),
                          gain_db=self.gain_db, position_low=self.position_low,
                          spl_1m=self.spl_1m, directivity=self.directivity,
@@ -82,7 +82,7 @@ class Receiver:
 
     def engine_def(self):
         """The engine's ReceiverDef of this receiver (up = +Z, or +X when looking up or down)."""
-        from .engine.pipeline import ReceiverDef
+        from .engine.config import ReceiverDef
         fwd = self.forward
         up = np.array([0.0, 0.0, 1.0]) if abs(fwd[2]) < 0.99 else np.array([1.0, 0.0, 0.0])
         return ReceiverDef(name=self.id or self.name, position=self.position.copy(),
@@ -122,7 +122,7 @@ def _named(items, cls, prefix):
 
 
 def _bake_fields():
-    from .engine.pipeline import BakeConfig
+    from .engine.config import BakeConfig
     return {f.name for f in dataclasses.fields(BakeConfig)}
 
 
@@ -322,7 +322,7 @@ class Simulation:
     def estimate(self, gpu=None, gpus="auto"):
         """Estimate run time in seconds and wave solver memory in GB for the selected hardware."""
         from .engine import presets
-        from .engine.air import config_speed_of_sound
+        from .engine.propagation.air import config_speed_of_sound
         from .engine.pipeline import estimate_max_time, gpu_available, low_band_setup, wave_plan
         from .engine.project import build_scene
         gpu = gpu_available() if gpu is None else bool(gpu)
@@ -339,7 +339,7 @@ class Simulation:
                "fdtd_ppw": cfg.fdtd_ppw, "fdtd_box": cfg.fdtd_box,
                "fdtd_max_cells": cfg.fdtd_max_cells}
         if cfg.octave_scattering:
-            from .engine.bands import N_BANDS
+            from .engine.acoustics.bands import N_BANDS
             eng["n_rays"] *= N_BANDS
         pairs = self._pairs()
         out = {"n_pairs": len(pairs), "pairs_s": len(pairs) * presets.pair_seconds(eng, dur, gpu),
@@ -352,7 +352,7 @@ class Simulation:
             plan = wave_plan(scene, srcs, rcvs, cfg)
             vertices = self.room.vertices
             if cfg.fdtd_wall_frame:
-                from .engine.fdtd import wall_frame_angle
+                from .engine.wave.fdtd import wall_frame_angle
                 th = wall_frame_angle(scene)
                 co, si = np.cos(th), np.sin(th)
                 vertices = vertices @ np.array([[co, si, 0], [-si, co, 0], [0, 0, 1]])
@@ -370,7 +370,7 @@ class Simulation:
                 wave_t = (len(srcs) * setup, plan["direct"] * g / rate)
             out["transition_hz"] = round(float(fc), 1)
             out["wave_runs"] = {k: plan[k] for k in ("direct", "reciprocal", "path")}
-            from .engine.pipeline import wave_probes
+            from .engine.rendering.probes import wave_probes
             probes = sum(len(wave_probes(r, cfg, fc, c)) for r in rcvs)
             if plan["path"] == "reciprocal":
                 points = sum(not s.surface for s in srcs)
@@ -383,7 +383,7 @@ class Simulation:
                 volume, gpu, probes, gpus=gpus, wave_time=wave_t)
             speed = 1.0
             if out["memory"].get("gpu_plan"):
-                from .engine.gpuplan import split_speedup
+                from .engine.gpu.plan import split_speedup
                 speed = split_speedup(out["memory"]["n_gpus"], out["memory"]["air_cells"])
             out["wave_s"] = wave_t[0] + wave_t[1] / speed
         out["pairs_s"] = round(out["pairs_s"], 1)
@@ -408,8 +408,7 @@ class Simulation:
     def _run(self, progress, keep_bake_results, pair_workers, stack, dg,
              source_gpus, pair_gpus):
         from .engine import presets
-        from .engine.pipeline import (PairResources, ensemble_low_bands, source_low_bands,
-                                      wave_plan)
+        from .engine.pipeline import PairResources, ensemble_low_bands, source_low_bands, wave_plan
         from .engine.project import build_scene
         from .results import Results
         t_start = time.time()
@@ -427,7 +426,7 @@ class Simulation:
         _choose_engine(cfg)
         wave_pool = None
         if source_gpus is not None:
-            from .engine.parallel_wave import SourcePool
+            from .engine.gpu.parallel import SourcePool
             if dg is not None:
                 raise ValueError("source_gpus requires FDTD")
             wave_pool = SourcePool(stack, scene, cfg, source_gpus)
@@ -454,7 +453,7 @@ class Simulation:
         shared = (scene, self.settings, n_ch, keep_bake_results)
         pool = None
         if pair_gpus is not None:
-            from .engine.parallel_wave import devices
+            from .engine.gpu.parallel import devices
             ids = devices(pair_gpus, "pair_gpus")
             if len(ids) > workers:
                 raise ValueError("pair_gpus needs at least one pair and worker per GPU")
@@ -603,7 +602,7 @@ def _worker_render(job):
 
 def _render_pair(context, job, progress):
     """Render one pair using the precomputed wave band."""
-    from .engine import parameters as P
+    from .engine.acoustics import parameters as P
     from .engine.pipeline import bake_pair
     from .results import PairResult
     scene, settings, channels, keep, resources = context
@@ -658,7 +657,7 @@ def _manifest_points(man, base):
     fwd = np.array([0.0, 0.0, -1.0])            # the engine's default front, as the benchmark
     if sdef.get("directivity_json"):
         import json
-        from .engine.directivity import Directivity
+        from .engine.acoustics.directivity import Directivity
         with open(os.path.join(base, sdef["directivity_json"]), encoding="utf-8") as fj:
             dj = json.load(fj)
         dirv = Directivity(np.asarray(dj["table"], dtype=float), name=dj.get("name", "measured"))

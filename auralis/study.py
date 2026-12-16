@@ -11,8 +11,10 @@ import time
 
 import numpy as np
 
-from .results import (BAND_COLUMNS, BAND_KEYS, SINGLE_KEYS, PairResult, Results, _frame,
-                      _jsonable, _need_matplotlib, _units, write_csv)
+from .results import (
+    BAND_COLUMNS, BAND_KEYS, SINGLE_KEYS, PairResult, Results, _frame, _jsonable, _need_matplotlib,
+    _units, write_csv,
+)
 from .room import Material, _bands, resolve_material
 
 KINDS = ("material", "thickness", "flow_resistivity", "scattering", "source_position",
@@ -623,7 +625,7 @@ def mean_parameters(pairs):
         else:
             out[k] = _mean(vals, k in ENERGETIC)
     if out.get("STI") is not None and "STI_band" in SINGLE_KEYS:
-        from .engine.speech import qualification_band
+        from .engine.acoustics.speech import qualification_band
         out["STI_band"] = qualification_band(out["STI"])
     return out
 

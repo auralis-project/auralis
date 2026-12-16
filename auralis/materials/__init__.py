@@ -66,7 +66,7 @@ class LibraryMaterial:
 
 def _transmission(d):
     if d["library"] == "auralis" and not d["id"].startswith("auralis:ground_"):
-        from auralis.engine import materials as mat_lib
+        from auralis.engine.acoustics import materials as mat_lib
         p = mat_lib.PRESETS.get(d["id"].split(":", 1)[1])
         if p is not None:
             return tuple(round(float(x), 6) for x in p["transmission"])

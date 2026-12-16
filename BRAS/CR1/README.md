@@ -36,7 +36,7 @@ and 4.68.
   that is not diffuse (T30 at 125 Hz: 13.3 JND at 30.4°). This is the CR2 low-end mechanism,
   stronger here.
 - **At 4.1°, the door leaves a slot of about 4 cm**, thinner than a grid cell. It is a sub-cell
-  opening (`auralis/engine/subcell.py`). Its conductance is uncertain by 10-15 %, which weighs
+  opening (`auralis/engine/wave/subcell.py`). Its conductance is uncertain by 10-15 %, which weighs
   about 0.05 JND. Nothing is tuned on it.
 - **The laboratory's decay is too slow, because of narrow gaps in the BRAS model.** The
   response is right up to 80 ms after the direct sound and 2 to 8 dB too strong after 150 ms.

@@ -32,7 +32,7 @@ $\lambda = 0.499$ for a fourth-order run (the default). In a fourth-order run,
 the second-order cells use the same $\lambda$.
 
 Code: `fdtd.wave_dx`, `fdtd.FdtdGrid.__init__`, the constants `_LAMBDA` and
-`_LAMBDA4` in `fdtd.py`.
+`_LAMBDA4` in `wave/grid.py`.
 
 ### Interior update
 

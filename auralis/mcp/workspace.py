@@ -201,7 +201,7 @@ class Workspace:
         a room accepts (directivities, heads, dry signals). Call it first."""
         from .. import __version__
         from ..engine import DIRECTIVITY_NAMES, native
-        from ..engine.parameters import OCTAVE_LABELS, UNITS
+        from ..engine.acoustics.parameters import OCTAVE_LABELS, UNITS
         try:
             rg = importlib.import_module("auralis.io.roomgen")
             gen = {"available": True, "kinds": _roomgen_kinds(rg)}
@@ -796,7 +796,7 @@ class Workspace:
         values per octave band 125 Hz to 8 kHz (T20, T30, EDT in s, C50, C80, G_db, SPL_db
         in dB, D50, Ts_ms in ms), STI and overall levels (one value each), and the WAV files
         of the responses. parameters: only these keys (default: all)."""
-        from ..engine.parameters import OCTAVE_LABELS, UNITS
+        from ..engine.acoustics.parameters import OCTAVE_LABELS, UNITS
         d, doc = self._results_doc(job_id)
         rdir = os.path.join(d, "results")
         out = []
@@ -825,7 +825,7 @@ class Workspace:
         or simulated (T20, T30, EDT, C50, C80, D50, Ts_ms per octave 125 Hz to 8 kHz).
         channel: the channel to measure (default: W of an ambisonic file, the mean of a
         stereo one)."""
-        from ..engine.parameters import OCTAVE_LABELS
+        from ..engine.acoustics.parameters import OCTAVE_LABELS
         from ..results import parameters
         p = self.path(path, must_exist=True)
         try:
@@ -845,8 +845,8 @@ class Workspace:
         ambisonic) or any IR WAV (ir_path). The dry sound is a mono WAV of the working
         directory (dry_path) or a synthetic signal (signal: speechish, clicks, sweep,
         noise_bursts; duration_s). output: the WAV path (default: in the run folder)."""
-        from ..engine.convolve import make_test_signal
-        from ..engine.wavio import read_wav
+        from ..engine.rendering.convolve import make_test_signal
+        from ..engine.rendering.wavio import read_wav
         from ..results import auralize
         if (job_id is None) == (ir_path is None):
             raise ToolError("give either job_id (with source and receiver) or ir_path")

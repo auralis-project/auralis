@@ -52,6 +52,8 @@ AURALIS_GPU=0 python -m pytest tests -q -m "not slow"
 - `AURALIS_GPU=0` turns every GPU path off. Tests must pass without a GPU.
 - Tests must pass without the local data folders. A test that needs one skips with a
   reason (see `tests/test_bras_data_checks.py`).
+- Set `AURALIS_REFERENCE` to a second checkout to compare its ray and hybrid results with
+  `python -m pytest tests/test_engine_layout.py -q`.
 - `pytest tests` runs everything, slow tests included (about 20 minutes on 4 cores).
 
 ## Layout
@@ -59,7 +61,14 @@ AURALIS_GPU=0 python -m pytest tests -q -m "not slow"
 | Path | What it holds |
 |---|---|
 | `auralis/` | The package. `room.py`, `simulation.py`, `results.py`: the high-level API. `cli.py`: the `auralis` command. |
-| `auralis/engine/` | The engine: wave solver (`fdtd.py`), geometrical solver, `pipeline.py`, `project.py` (manifest to scene), parameters, materials, binaural rendering. |
+| `auralis/engine/` | Configuration, scene loading, simulation pipeline and native bindings. |
+| `auralis/engine/geometry/` | Scene geometry, ray intersections and surfaces. |
+| `auralis/engine/wave/` | FDTD, DG, voxelization, wall filters and crossover. |
+| `auralis/engine/geometrical/` | Image sources, ray tracing and diffraction. |
+| `auralis/engine/propagation/` | Air, weather and ground effects. |
+| `auralis/engine/acoustics/` | Materials, directivity, metrics and parameters. |
+| `auralis/engine/rendering/` | Impulse responses, binaural audio, Ambisonics and motion. |
+| `auralis/engine/gpu/` | Memory estimates, calibration and parallel runs. |
 | `auralis/io/` | Model readers (OBJ, Odeon .Par, DXF, 3DM, IFC, SketchUp) and the geometry check. |
 | `auralis/materials/` | The built-in material library. |
 | `auralis/mcp/` | The MCP server (`auralis mcp`). |

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Build engine objects from a scene manifest."""
 from __future__ import annotations
 
@@ -7,11 +6,11 @@ import os
 import numpy as np
 
 from ..io.obj import read_obj
-from . import materials as mat_lib
-from . import matinfer
-from . import poromat
+from .acoustics import materials as mat_lib
+from .acoustics import matinfer
+from .acoustics import poromat
 from .geometry import SceneData
-from .pipeline import BakeConfig
+from .config import BakeConfig
 
 
 def _bands7(v, default):

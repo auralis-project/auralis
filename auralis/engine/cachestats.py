@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Hit and miss counters of the engine's in-process caches, read by parametric studies."""
 from __future__ import annotations
 

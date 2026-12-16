@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ctypes bridge to the native C++ library (libauralis) and the CUDA library."""
 
 from __future__ import annotations
@@ -11,7 +10,7 @@ from typing import Optional
 
 import numpy as np
 
-from .bands import CENTERS, N_BANDS
+from .acoustics.bands import CENTERS, N_BANDS
 from .geometry import SceneData
 
 _c_float_p = ctypes.POINTER(ctypes.c_float)

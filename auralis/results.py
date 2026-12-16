@@ -18,7 +18,7 @@ PLAYBACK_PEAK = 0.9
 
 
 def _units():
-    from .engine.parameters import UNITS
+    from .engine.acoustics.parameters import UNITS
     return UNITS
 
 
@@ -146,7 +146,7 @@ class PairResult:
     def save_wav(self, path, which="binaural", scale=1.0):
         """Write a response to a 32-bit float WAV file. scale multiplies it (1 keeps the
         engine's level, comparable between pairs)."""
-        from .engine.wavio import write_wav
+        from .engine.rendering.wavio import write_wav
         write_wav(path, _as_2d(np.asarray(self.response(which), dtype=np.float64)) * scale,
                   self.fs)
         return path
@@ -174,7 +174,7 @@ class PairResult:
             ax.set_ylabel("level (dB re peak)")
             ax.set_ylim(-100, 3)
         elif kind == "decay":
-            from .engine import rirmetrics as rm
+            from .engine.acoustics import rirmetrics as rm
             bands = rm.octave_split(np.asarray(self.omni, dtype=np.float64), self.fs,
                                     [125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0])
             t = np.arange(bands.shape[1]) / self.fs
@@ -315,7 +315,7 @@ class Results:
     @classmethod
     def load(cls, folder):
         """Results written by save() (responses back in 32-bit float precision)."""
-        from .engine.wavio import read_wav
+        from .engine.rendering.wavio import read_wav
         with open(os.path.join(folder, "results.json"), encoding="utf-8") as fh:
             doc = json.load(fh)
         if doc.get("format") != FORMAT:
@@ -360,7 +360,7 @@ def write_csv(path, rows):
 
 def _read_audio(x, fs, what):
     if isinstance(x, (str, os.PathLike)):
-        from .engine.wavio import read_wav
+        from .engine.rendering.wavio import read_wav
         data, f = read_wav(os.fspath(x))
         return data, f
     if fs is None:
@@ -377,7 +377,7 @@ def parameters(ir, fs=None, channel=None):
     file for a path. channel: the channel of a multichannel IR. By default, W (channel 0) of
     an ambisonic IR (4 channels or more), or the mean of a 2-channel one with a note (the
     mean of two ears is not a pressure)."""
-    from .engine.parameters import iso3382, ir_decay_reached, clean
+    from .engine.acoustics.parameters import iso3382, ir_decay_reached, clean
     x, fs = _read_audio(ir, fs, "ir")
     if x.ndim == 2:
         if channel is not None:
@@ -405,7 +405,7 @@ def auralize(ir, dry, fs=None, dry_fs=None, path=None, normalize=True):
     (default fs). A recording at another rate is resampled, a multichannel one is mixed to
     mono with a note. path: also write the result there as a 32-bit float WAV. normalize:
     scale the peak to 0.9. Returns the wet signal (n, channels)."""
-    from .engine.convolve import fft_convolve
+    from .engine.rendering.convolve import fft_convolve
     h, fs = _read_audio(ir, fs, "ir")
     x, fx = _read_audio(dry, dry_fs if dry_fs is not None else fs, "dry")
     if x.ndim == 2 and x.shape[1] > 1:
@@ -421,7 +421,7 @@ def auralize(ir, dry, fs=None, dry_fs=None, path=None, normalize=True):
             g = gcd(int(fx), int(fs))
             x = resample_poly(x, int(fs) // g, int(fx) // g)
         except ImportError:
-            from .engine.convolve import resample_linear
+            from .engine.rendering.convolve import resample_linear
             print("[Auralis] WARNING: scipy is missing: the dry recording is resampled "
                   "%d -> %d Hz linearly (audible on high notes)." % (fx, fs), flush=True)
             x = resample_linear(x, fx, fs)
@@ -431,6 +431,6 @@ def auralize(ir, dry, fs=None, dry_fs=None, path=None, normalize=True):
         if peak > 0:
             wet = wet * (PLAYBACK_PEAK / peak)
     if path is not None:
-        from .engine.wavio import write_wav
+        from .engine.rendering.wavio import write_wav
         write_wav(os.fspath(path), wet, int(fs))
     return wet

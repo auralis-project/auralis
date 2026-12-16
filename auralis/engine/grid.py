@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Receiver grids: acoustic parameters at many points per source, without synthesising IRs."""
 from __future__ import annotations
 
@@ -7,22 +6,25 @@ from typing import Callable, Optional
 
 import numpy as np
 
-from .air import air_attenuation_db_per_m
-from .air import config_speed_of_sound
-from .bands import N_BANDS
-from .diffraction import (compute_diffraction, compute_double_diffraction, edge_pairs,
-                          extract_edges)
-from .directivity import as_directivity
+from .propagation.air import air_attenuation_db_per_m, config_speed_of_sound
+from .acoustics.bands import N_BANDS
+from .geometrical.diffraction import (
+    compute_diffraction, compute_double_diffraction, edge_pairs, extract_edges,
+)
+from .acoustics.directivity import as_directivity
 from .geometry import extract_planes
-from .ism import compute_direct, compute_image_sources
-from .level import dba_total, strength_g
-from .metrics import _decay_time, events_to_hist, lateral_metrics, schroeder_edc
-from .stochastic import bind_trace
-from .pipeline import (BakeConfig, SourceDef, _select_engine, apply_source_directivity,
-                       effective_max_bounces, estimate_max_time, hybrid_level_shift_db,
-                       add_incoherent, resolve_order2, resolve_spherical, scene_cached)
-from .reflection import build_admittance_table
-from . import speech
+from .geometrical.ism import compute_direct, compute_image_sources
+from .acoustics.level import dba_total, strength_g
+from .acoustics.metrics import _decay_time, events_to_hist, lateral_metrics, schroeder_edc
+from .geometrical.stochastic import bind_trace
+from .config import BakeConfig, SourceDef
+from .pipeline import (
+    _select_engine, apply_source_directivity, effective_max_bounces, estimate_max_time,
+    add_incoherent, resolve_order2, resolve_spherical, scene_cached,
+)
+from .acoustics.hybrid import hybrid_level_shift_db
+from .acoustics.reflection import build_admittance_table
+from .acoustics import speech
 
 PARAMS = ("T20", "T30", "EDT", "C50", "C80", "D50", "Ts_ms", "G_db", "SPL_db", "JLF",
           "LJ_db", "MTI", "decay_range_db")
@@ -78,8 +80,9 @@ WAVE_FS_MAX = 16000
 def wave_band_points(scene, source: SourceDef, points, cfg: BakeConfig):
     """Return wave responses on one grid or warn and return None if the solver fails."""
     from dataclasses import replace
-    from .fdtd import run_low_band
-    from .pipeline import _wave_spectrum, low_band_setup, wave_source_pattern
+    from .wave.fdtd import run_low_band
+    from .rendering.probes import _wave_spectrum, wave_source_pattern
+    from .pipeline import low_band_setup
     pts = np.asarray(points, dtype=np.float64).reshape(-1, 3)
     c, duration, fc = low_band_setup(scene, cfg)
     fs = int(min(int(cfg.fs), WAVE_FS_MAX))         # levels only need up to 2 fc
@@ -164,8 +167,8 @@ def grid_metrics(scene, source: SourceDef, points, cfg: BakeConfig = None,
         raise ValueError("sti_mode must be one of %s" % ", ".join(speech.STI_MODES))
     rbs_dims = None
     if cfg.rbs_scattering:
-        from . import rbs as _rbs
-        from .bands import CENTERS as _BC
+        from .geometrical import rbs as _rbs
+        from .acoustics.bands import CENTERS as _BC
         from .geometry import surface_dims
         rbs_dims = scene_cached(scene, surface_dims)
     out = {k: np.full((len(pts), N_BANDS), np.nan) for k in PARAMS}
@@ -177,7 +180,7 @@ def grid_metrics(scene, source: SourceDef, points, cfg: BakeConfig = None,
     if wh_on:
         # Geometrical levels only: the diffuse energy of the room and near its walls, as for
         # the pairs.
-        from . import waterhouse as _wh
+        from .geometrical import waterhouse as _wh
     t0 = _time.time()
     try:
         for i, rcv in enumerate(pts):

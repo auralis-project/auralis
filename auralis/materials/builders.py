@@ -6,8 +6,8 @@ import re
 
 import numpy as np
 
-from auralis.engine import poromat
-from auralis.engine.bands import CENTERS
+from auralis.engine.acoustics import poromat
+from auralis.engine.acoustics.bands import CENTERS
 
 from .library import ALPHA_MAX
 
@@ -39,7 +39,7 @@ def gamma_from_input(freqs, re, im, kind):
 
 def table_alpha(f, g):
     """Random-incidence alpha per octave of a gamma table (Paris integral, band mean)."""
-    from auralis.engine.reflection import alpha_random
+    from auralis.engine.acoustics.reflection import alpha_random
     out = []
     lg = np.log(f)
     for fc in CENTERS:

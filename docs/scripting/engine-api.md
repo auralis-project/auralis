@@ -8,6 +8,28 @@ a vibrating surface, your own loop over pairs, or the raw echograms.
 The examples below use the engine defaults. A high-level simulation uses
 the defaults of its selected mode.
 
+## Engine modules
+
+The shared API is available from `auralis.engine`. For example, use
+`from auralis.engine import BakeConfig, bake` to set up a simulation.
+For a specific solver, use its package.
+
+| Package under `auralis.engine` | Contents |
+| --- | --- |
+| `geometry` | Scenes, triangle meshes, planes and ray intersections |
+| `wave` | Voxelization, wave grids, wall filters, FDTD, DG and crossover |
+| `geometrical` | Image sources, ray tracing, diffraction and diffuse decay |
+| `propagation` | Air, weather, ground effects, refraction and turbulence |
+| `acoustics` | Materials, source models, levels and acoustic parameters |
+| `rendering` | Impulse responses, motion, binaural audio and Ambisonics |
+| `gpu` | Memory estimates, calibration and parallel runs |
+
+`config` defines the inputs and results. `project` reads scene manifests.
+`pipeline` combines the solvers. `native` loads the compiled libraries.
+
+Older imports still work. For example, `auralis.engine.fdtd` and
+`auralis.engine.wave.fdtd` refer to the same module and share its caches.
+
 ## Build a scene
 
 A scene is a list of triangles with one material each.
@@ -172,7 +194,7 @@ Auralis computes the ISO 3382 parameters on the omni response, in true
 octave bands. Do the same in a script:
 
 ```python
-from auralis.engine import rirmetrics
+from auralis.engine.acoustics import rirmetrics
 
 omni = result.ambi[:, 0]              # the W channel (needs ambisonic_order > 0)
 m = rirmetrics.band_metrics(omni, result.fs)
@@ -195,7 +217,7 @@ Your own recording must be dry, mono and at the sample rate `result.fs`
 To decode an Ambisonics response for headphones:
 
 ```python
-from auralis.engine.ambidecode import decode, decoder_filters
+from auralis.engine.rendering.ambidecode import decode, decoder_filters
 
 filters, latency = decoder_filters(2, result.fs)
 binaural = decode(result.ambi, filters)[latency:]
@@ -237,7 +259,7 @@ above the transition have no parameters.
 
 ### Low-level wave settings
 
-`auralis.engine.fdtd.run_low_band` returns the response and an `FdtdInfo` object.
+`auralis.engine.wave.fdtd.run_low_band` returns the response and an `FdtdInfo` object.
 The response uses the 1/d amplitude convention. It has `round(duration * fs)`
 samples for a duration in seconds and a sample rate in Hz. A single position
 gives a vector. A list of positions gives one column per receiver.

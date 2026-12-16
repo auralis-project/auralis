@@ -73,7 +73,7 @@ def material_dict(mid, library, name, category, absorption, scattering, source,
 
 def preset_materials():
     """The engine presets (auralis.engine.materials), one broadband scattering each."""
-    from auralis.engine import materials as mat_lib
+    from auralis.engine.acoustics import materials as mat_lib
     out = []
     for name in mat_lib.PRESET_NAMES:
         p = mat_lib.PRESETS[name]
@@ -86,7 +86,8 @@ def preset_materials():
 def ground_materials():
     """Outdoor grounds: the Nord2000 impedance classes, Delany-Bazley on a semi-infinite
     ground. Their phase is known, so image sources get the ground effect in open scenes."""
-    from auralis.engine import ground, poromat
+    from auralis.engine.propagation import ground
+    from auralis.engine.acoustics import poromat
     out = []
     for key, (sigma, desc) in ground.GROUND_CLASSES.items():
         spec = ground.ground_spec(key)

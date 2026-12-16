@@ -1,268 +1,40 @@
-# -*- coding: utf-8 -*-
 """Bake pipeline: scene in, impulse response and metrics out."""
 
 from __future__ import annotations
 
 import hashlib
-import os
 import time as _time
 from collections import OrderedDict
-from dataclasses import dataclass, field, replace
+from dataclasses import replace
 from typing import Callable, List, Optional
 
 import numpy as np
 
-from .air import air_attenuation_db_per_m
-from .air import config_speed_of_sound
-from .diffraction import (compute_diffraction, compute_double_diffraction, edge_pairs,
-                          extract_edges)
-from .directivity import Directivity, as_directivity
-from .bands import CENTERS, LABELS, N_BANDS
+from .propagation.air import air_attenuation_db_per_m, config_speed_of_sound
+from .geometrical.diffraction import (
+    compute_diffraction, compute_double_diffraction, edge_pairs, extract_edges,
+)
+from .acoustics.directivity import Directivity, as_directivity
+from .acoustics.bands import CENTERS, LABELS, N_BANDS
 from .geometry import NumpyRaycaster, SceneData, extract_planes
-from .ir_synthesis import EventFilters, synthesize_binaural, synthesize_stereo
-from .level import level_stats
-from .memory import WaveMemoryError
-from .ism import AcousticEvent, MirrorCache, compute_direct, compute_image_sources
-from .metrics import compute_metrics, events_to_hist
-from .stochastic import bind_trace
+from .rendering.ir_synthesis import EventFilters, synthesize_binaural, synthesize_stereo
+from .acoustics.level import level_stats
+from .gpu.memory import WaveMemoryError
+from .geometrical.ism import AcousticEvent, MirrorCache, compute_direct, compute_image_sources
+from .acoustics.metrics import compute_metrics, events_to_hist
+from .geometrical.stochastic import bind_trace
+from .config import SourceDef, ReceiverDef, BakeConfig, BakeResult
+from .acoustics.hybrid import wave_bands, wave_omni_lp, wave_only_metrics, hybrid_level_shift_db
+from .rendering.probes import (
+    wave_ear_half, HEAD_PROBES, _wave_head_on, wave_head_probes, head_probe_spacing, _head_order,
+    _HEAD_DECODERS, wave_head_ambi, wave_head_decode, _omni_low, _fuse_ambi_w, wave_source_pattern,
+    wave_source_gains_db, _wave_spectrum, _probe_spectrum, wave_probes, _decode_probes, _ear_probes,
+)
 
 try:
     from . import native as _native
 except Exception:                                    # pragma: no cover
     _native = None
-
-
-@dataclass
-class SourceDef:
-    """A sound source. Positions in metres; gain_db applies to every path and to the wave band."""
-    name: str
-    position: np.ndarray
-    gain_db: float = 0.0
-    #: Position of the low-frequency driver of a multi-way source (e.g. the
-    #: 3-way BRAS dodecahedron), used by the wave band. None = position.
-    position_low: "Optional[np.ndarray]" = None
-    spl_1m: float = 94.0        # source level, dB SPL at 1 m (omni)
-    dry_path: Optional[str] = None
-    # Directivity: None/'omni', a DIRECTIVITY_PRESETS name, or a Directivity object.
-    # `forward` is the source's front axis (default -Z, the Blender speaker convention).
-    directivity: Optional[object] = None
-    forward: np.ndarray = field(default_factory=lambda: np.array([0.0, 0.0, -1.0]))
-    # A vibrating surface instead of a point: the name of the scene material whose surfaces
-    # move with one normal velocity (a panel, a flush-mounted loudspeaker), with the volume
-    # velocity of the unit point source. Wave band only (BakeConfig.wave_only). `position`
-    # is then a point inside the air volume.
-    surface: str = ""
-
-
-@dataclass
-class ReceiverDef:
-    """A listener: position (m) and the head's forward and up axes."""
-    name: str
-    position: np.ndarray
-    forward: np.ndarray = field(default_factory=lambda: np.array([0.0, 1.0, 0.0]))
-    up: np.ndarray = field(default_factory=lambda: np.array([0.0, 0.0, 1.0]))
-
-
-@dataclass
-class BakeConfig:
-    """Settings of a bake: geometrical solver, wave solver, synthesis and air."""
-    n_rays: int = 200_000
-    max_bounces: int = 200
-    ism_order: int = 2
-    complex_reflection: bool = True   # complex R(theta, f) on speculars
-    # Point-source (spherical-wave) reflection on the image sources and on the ground paths
-    # around diffracting edges: ground effect and screens outdoors. Physical materials then
-    # use their exact admittance. None: on in an open scene (test rays escape), off in a
-    # closed room, where it changes almost nothing.
-    spherical_reflection: Optional[bool] = None
-    output_layout: str = "binaural"   # "binaural" (headphones) | "stereo"
-    hrtf_path: str = ""               # measured HRTF .npz ('' = model)
-    stereo_base_deg: float = 30.0     # half-angle of the speaker base
-    bin_dt: float = 0.001            # echogram bin width (s)
-    max_time: Optional[float] = None  # IR length (s); None = auto (Eyring)
-    fs: int = 48_000
-    temperature_c: float = 20.0
-    humidity_percent: float = 50.0
-    # Speed of sound with humidity (Cramer 1993). False = the dry formula 331.3 + 0.606 T.
-    air_cramer: bool = True
-    # Air absorption inside each octave of the late noise (air.air_subbands). Without it an
-    # octave decays at the rate of its centre frequency. With air_above_8k, the decay per
-    # third octave above 4 kHz follows ISO 9613-1.
-    air_in_band: bool = True
-    # Air absorption above 8 kHz (ISO 9613-1). Without it the top band carries the 8 kHz
-    # absorption up to Nyquist, about a third of the true value at 16 kHz. On: the late noise
-    # above the top band centre decays at the rate of each frequency, and every event loses
-    # the missing absorption over its path length.
-    air_above_8k: bool = True
-    pressure_kpa: float = 101.325
-    energy_cap: float = 1e-6         # ray energy below which the roulette starts
-    seed: int = 1234
-    n_threads: int = 0
-    engine: str = "auto"             # auto | gpu | native | python
-    rcv_radius: float = 0.3          # radius (m) of the tracer's receiver sphere
-    normalize: bool = True
-    max_planes: int = 48
-    diffraction: bool = True         # UTD edge diffraction (1st order)
-    max_edges: int = 64
-    # Paths over two parallel edges: a thick screen, a wall top, two screens in a row. Behind a
-    # thick screen no single edge has a path at all. Uniform double diffraction is within
-    # 0.8 dB of an exact solution for thick screens and 2-5 dB for two screens. Off by default:
-    # over rows of seats (BRAS RS7) the second order alone makes the result worse, as those
-    # need more orders. None: on with the open-scene paths, like spherical_reflection.
-    diffraction_order2: Optional[bool] = False
-    fdtd: bool = False               # low-frequency wave solver
-    fdtd_fcross: float = 0.0         # Hz; 0 = auto (budget + Schroeder)
-    # Largest wave grid (cells). 0 = from the free memory of the GPUs or host that will run
-    # it. A positive value is a fixed limit and turns that check off.
-    fdtd_max_cells: int = 0
-    fdtd_order: int = 4              # 2 | 4 (interior stencil)
-    fdtd_absorber: str = "cpml"      # cpml | sponge (open scenes)
-    fdtd_budget_gcell: float = 40.0  # auto-mode budget (Gcells)
-    fdtd_fcross_max: float = 1000.0  # auto crossover ceiling (Hz)
-    fdtd_conformal: bool = True      # cut FV cells (true volumes/areas)
-    ambisonic_order: int = 0         # 0 = off; 1-5: BakeResult.ambi (ACN/SN3D)
-    # Conformal cells plus tangential face apertures, volume kept in the cut layer: exact box
-    # modes and converged T20. Off by default: worse in the closed BRAS rooms.
-    fdtd_conformal_aniso: bool = False
-    # Reflection-based scattering (Christensen & Rindel 2005, rbs.py): the materials'
-    # scattering plus that of the surfaces' finite size, per reflection. Image sources keep
-    # only their specular share, so nothing is counted twice.
-    rbs_scattering: bool = True
-    # The echogram is an ensemble mean. The tail noise turns it into one response.
-    # tail_seed "fixed": the same noise for every source and receiver, so animated keys
-    # cross-fade without beating. "position": the seed also depends on the positions, so two
-    # positions get independent responses, as beyond the correlation length of a diffuse field.
-    tail_seed: str = "position"
-    # tail_match "window": the noise energy follows the echogram over 41 ms windows, which
-    # removes most of the natural fluctuation of a diffuse field. "expected": it follows the
-    # echogram in expectation only, so each response keeps the fluctuations of a Gaussian
-    # diffuse field (Schroeder 1962) and the spread of EDT and T30 between positions.
-    tail_match: str = "expected"
-    # Late field with the tracer's directional spread, not only its mean direction (degree-4
-    # moments of the arrival directions per bin). The binaural tail gets the interaural
-    # coherence of that distribution, and the ambisonic channels of degrees 1 and 2 its
-    # covariance. W and the echogram do not change. Not used by animated renders and receiver
-    # maps. Needs the native tracer's moment output: without it a warning is printed and the
-    # mean direction is used.
-    late_anisotropy: bool = True
-    # Directional source in the wave band too: a first-order pattern of the same power, two
-    # FDTD runs. An omni wave band sends too much of a directional loudspeaker's energy into
-    # the scene (about 3 dB at 250-315 Hz for a QSC K8).
-    fdtd_source_directivity: bool = True
-    # Rotate the wave grid along the scene (smallest horizontal box). A street at an angle to
-    # the axes then takes half the cells. Off by default to keep the validated grids.
-    fdtd_align: bool = False
-    # Corners ((x, y, z), (x, y, z)) of the wave domain, or None (the geometry's box). The
-    # geometry is cut there and goes on through the absorbing layer: a terrain larger than the
-    # box acts as an infinite ground, with no edge to diffract.
-    fdtd_box: Optional[tuple] = None
-    # Wave grid points per wavelength at 1.5 x the transition. Grazing reflections over a long
-    # ground need more: the second-order cells next to a wall (unless fdtd_wall_order4) give a
-    # reflection 15-36 % too strong at 0.1 rad grazing and 13-18 points per wavelength (the
-    # error falls as dx^2).
-    fdtd_ppw: float = 9.0
-    # Fourth-order stencil up to the walls instead of second order within two cells of them.
-    # A rigid face is then an exact image plane, grazing paths keep the interior accuracy, and
-    # the scheme is reciprocal and conserves energy. None: on at order 4 with the anisotropic
-    # correction or the staircase (open scenes), off with the default isotropic correction of
-    # closed rooms, where it would lengthen the decay (fdtd.resolve_wall_order4).
-    # AURALIS_FDTD_WALL_ORDER4=0 turns it off. True / False force it.
-    fdtd_wall_order4: Optional[bool] = None
-    # Materials given by alpha only get the physical model (porous layer, resistive screen,
-    # panel) that reproduces their alpha, for the wave band and the complex reflections
-    # (matinfer, applied by project.build_scene). The rays keep the tabulated alpha.
-    infer_materials: bool = True
-    # Half spacing (m) of the wave band's two ear probes, which have no head between them.
-    # 0 = from the head: the spacing whose diffuse coherence matches the HRTF set (FABIAN
-    # 0.167 m), else Kuhn's low-frequency sphere limit 1.5 a (0.131 m).
-    wave_ear_half: float = 0.0
-    # The head in the wave band (binaural). "ears": the two probes above, no head and no level
-    # difference between the ears. "hrtf": first-order ambisonics captured around the listener
-    # (centre and +- one cell along the head's front, left and up), decoded through the HRTF
-    # set, so the head's shadow and delay come from the HRTFs. "hrtf2": second order
-    # (19 probes, adding the 12 diagonals in the head's three planes).
-    wave_head: str = "ears"
-    # The wave band alone: the IR is the FDTD band through the crossover's low-pass, G and
-    # SPL come from its energy, and the ISO 3382 parameters are its own. Octaves whose upper
-    # edge lies above the transition hold no result. Needs fdtd, else an error is raised.
-    wave_only: bool = False
-    # Air absorption in the wave band, which otherwise propagates in lossless air: each
-    # arrival at time t is attenuated over the distance c t (air.apply_air_to_ir). In a
-    # reverberation chamber this is 4 to 12 % of the absorption at 250 Hz-1 kHz.
-    wave_air: bool = True
-    # Refraction by the weather in an open scene (refraction.py): a weather.SoundSpeedProfile,
-    # or a dict with "gradient" (dc/dz, 1/s) or "temperature_gradient" (K/m), a wind
-    # ("wind_speed" m/s at "wind_height" m, towards "wind_toward_deg", CCW from +X), and
-    # "pe_hz", the crossover to the parabolic equation. Curved rays replace the direct sound
-    # and the flat-ground reflections, and the parabolic equation gives their low band at long
-    # range. None: straight paths. Ignored, with a message, in a closed room.
-    weather: Optional[object] = None
-    # Atmospheric turbulence in an open scene (turbulence.py): a turbulence.Turbulence or a dict
-    # ("mu2", "mu2_wind" or "sigma_t" K, "sigma_wind" m/s; "scale" m; "spectrum" "gaussian" or
-    # "von_karman"; "half_separation"; "shadow_floor"; "cn2", "cv2", "ground_image_energy").
-    # The exact paths lose part of their coherence with the direct sound (Clifford and
-    # Lataitis), the lost share is rendered as noise, and with shadow_floor the energy
-    # scattered into the shadow of a screen or of upward refraction joins the echogram.
-    # None: no turbulence. Ignored, with a message, in a closed room.
-    turbulence: Optional[object] = None
-    # Geometrical solver alone (no wave band): scale its diffuse echogram per octave by
-    # Waterhouse's interior factor 1 / (1 + S c / (8 V f)) and by the interference gain of the
-    # walls, edges and corners near the receiver (waterhouse.py). The direct sound and image
-    # sources are kept. The IR, G, SPL and every echogram metric follow. Ignored when the wave
-    # band runs, and in an open scene.
-    waterhouse: bool = False
-    # Wave band of an ensemble (ensemble_low_bands): the direct path runs each source (twice
-    # when directional), the reciprocal one each receiver probe, with a source at the probe
-    # and every source position recorded. None: the path with fewer runs (the direct one on a
-    # tie). True / False: reciprocal / direct.
-    wave_reciprocal: Optional[bool] = None
-    fdtd_wall_frame: bool = False
-    fdtd_refine_openings: bool = False
-    fdtd_refine_max_cells: int = 120_000_000
-    wave_ambi_order: int = 0  # world-frame pressure derivatives for the low band
-    hrtf_smooth: bool = False
-    hrtf_late_power: bool = False
-    hrtf_spectral_coherence: bool = False
-    hrtf_covariance: bool = False
-    hrtf_covariance_mixed: bool = False
-    hrtf_perceptual_mixing: bool = False
-    hrtf_entropy: bool = False
-    hrtf_octave_moments: bool = False
-    all_first_order: bool = False  # keep small reflectors for the first bounce
-    octave_scattering: bool = False  # trace n_rays per octave with separate bounce decisions
-    eyring_tail: bool = False  # replace the stochastic tail after mixing in a closed room
-    coupled_tail: Optional[dict] = None  # plane normal, offset_m and opening_m2
-    hrtf_frame_energy: bool = False
-    hrtf_sector_scale: int = 1
-    fdtd_smooth_apertures: bool = False  # directional apertures with eight volume sweeps
-    fdtd_signed_wall_fit: bool = False  # fit discrete passive poles to absorption tables
-    eyring_match: bool = False  # match the octave energy of traced rays over the fade
-    fdtd_resonant_wall_fit: bool = False  # allow one peak in a signed absorption fit
-
-
-@dataclass
-class BakeResult:
-    """Output of bake(): the IR, the echograms, the early events, metrics and run stats."""
-    ir: np.ndarray                   # (n, 2) binaural IR
-    fs: int
-    hist: np.ndarray                 # stochastic echogram (NB, n_bins)
-    hist_total: np.ndarray           # stochastic + deterministic
-    dirs: np.ndarray                 # (n_bins, 3)
-    events: List[AcousticEvent]
-    metrics: dict
-    stats: dict
-    engine_used: str
-    timings: dict
-    config: BakeConfig
-    ir_scale: float = 1.0
-    ambi: Optional[np.ndarray] = None   # (n, (order+1)^2) ACN/SN3D, same scale as ir
-    # omni components before the crossover (ambisonics + wave band only):
-    # {"geo": W of the geometrical solver, "wave": centre-probe low band, "fc": Hz}
-    omni_parts: Optional[dict] = None
-    # late_anisotropy: the tracer's degree-4 directional moments (n_bins, 15), with the source
-    # gain; used relative to their own energy
-    dirs4: Optional[np.ndarray] = None
-
 
 
 def effective_max_bounces(scene: SceneData, cfg, max_time: float, c: float) -> int:
@@ -419,7 +191,7 @@ def apply_weather(events, scene: SceneData, cfg, tracer, adm_table, tri_plane, s
         _WEATHER_TOLD.add(("fdtd",))
         print("[Auralis] weather: the wave band runs in still air; refraction acts above its "
               "transition only", flush=True)
-    from . import refraction
+    from .propagation import refraction
     return refraction.apply(events, scene, tracer, adm_table, tri_plane, src, rcv, air, c, cfg,
                             stats)
 
@@ -435,7 +207,7 @@ def resolve_turbulence(cfg, sph: bool, c: float):
             print("[Auralis] turbulence IGNORED: closed room or plane-wave reflections; it acts "
                   "on the spherical-wave paths of an open scene", flush=True)
         return None
-    from .turbulence import parse
+    from .propagation.turbulence import parse
     return parse(spec, float(cfg.temperature_c), c)
 
 
@@ -578,7 +350,7 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
     sfwd = sfwd / nf if nf > 1e-9 else np.array([0.0, 0.0, -1.0])
     adm_table = None
     if cfg.complex_reflection:
-        from .reflection import build_admittance_table
+        from .acoustics.reflection import build_admittance_table
         adm_table = build_admittance_table(
             scene.absorption,
             getattr(scene, 'mat_phys', None))
@@ -619,14 +391,14 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
                                air, c, sph, weather_stats)
     rbs_dims = None
     if cfg.rbs_scattering:
-        from . import rbs as _rbs
-        from .bands import CENTERS as _BC
+        from .geometrical import rbs as _rbs
+        from .acoustics.bands import CENTERS as _BC
         from .geometry import surface_dims
         rbs_dims = scene_cached(scene, surface_dims)
         _rbs.weight_image_sources(events, scene, rbs_dims, _BC, c, src, rcv)
     turb = resolve_turbulence(cfg, sph, c)
     if turb is not None:
-        from . import turbulence as _turbulence
+        from .propagation import turbulence as _turbulence
         _turbulence.apply_coherence(events, turb, src, rcv, c)
     events = [ev for ev in events if ev.time < max_time]
     if dirv is not None:
@@ -735,7 +507,7 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
     # Normalize each octave before source and receiver gains change its energy.
     octave_coef = None
     if octaves is not None:
-        from .late_field import moment_coefficients
+        from .rendering.late_field import moment_coefficients
         if not np.isfinite(octaves).all():
             raise RuntimeError("NaN/Inf in octave moments")
         octave_coef = np.stack([
@@ -755,7 +527,7 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
                 ev.turbulent = ev.turbulent * (g * g)
     wh_gains = None
     if cfg.waterhouse and not cfg.fdtd:
-        from . import waterhouse as _wh
+        from .geometrical import waterhouse as _wh
         wh_gains = _wh.receiver_gains(scene, planes, tri_plane, tracer, src, rcv, c)
         if wh_gains is not None:
             _wh.apply(hist, dirs, wh_gains)
@@ -765,7 +537,7 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
         if not np.isfinite(dirs4).all():
             raise RuntimeError("NaN/Inf in the tracer's directional moments (engine %s)"
                                % engine_name)
-        from .late_field import moment_coefficients
+        from .rendering.late_field import moment_coefficients
         late_coef = moment_coefficients(hist, dirs, dirs4)
     t0 = _time.time()
     syn_seed = synthesis_seed(cfg, src, rcv)
@@ -785,7 +557,7 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
         if cfg.hrtf_perceptual_mixing:
             if cfg.hrtf_covariance_mixed:
                 raise ValueError("Choose one binaural mixing model")
-            from .diffuse import mixing_window
+            from .rendering.diffuse import mixing_window
             if is_open_scene(scene, tracer, src):
                 raise ValueError("Perceptual mixing needs a closed room")
             window = mixing_window(scene, np.linalg.norm(src - rcv), c)
@@ -808,7 +580,7 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
         hset = None
         if cfg.hrtf_path:
             try:
-                from .hrtf_sofa import load_hrtf
+                from .rendering.hrtf_sofa import load_hrtf
                 hset = load_hrtf(cfg.hrtf_path, cfg.fs, cfg.hrtf_smooth)
             except Exception as exc:
                 print("[Auralis] HRTF ignored (%s), parametric model"
@@ -832,7 +604,7 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
     ambi = None
     omni_parts = None
     if int(cfg.ambisonic_order) > 0:
-        from .ir_synthesis import synthesize_ambisonic
+        from .rendering.ir_synthesis import synthesize_ambisonic
         ambi = synthesize_ambisonic(events, hist, dirs, cfg.bin_dt, cfg.fs,
                                     order=int(cfg.ambisonic_order),
                                     seed=syn_seed,
@@ -856,7 +628,8 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
         ir = np.zeros_like(ir)
         ambi = None if ambi is None else np.zeros_like(ambi)
     if cfg.fdtd:
-        from .fdtd import auto_crossover, fuse_low_high, run_low_band
+        from .wave.crossover import auto_crossover, fuse_low_high
+        from .wave.fdtd import run_low_band
         dur_ir = len(ir) / cfg.fs
         # the source gain scales the wave band as it scales the echogram and the events
         if low_band is not None:
@@ -1085,246 +858,10 @@ def bake(scene: SceneData, source: SourceDef, receiver: ReceiverDef,
                       ir_scale=scale, ambi=ambi, omni_parts=omni_parts, dirs4=dirs4)
 
 
-def wave_bands(fc: float) -> np.ndarray:
-    """Octaves (CENTERS) the wave band covers whole: upper edge (centre x sqrt 2) <= fc."""
-    return CENTERS * 2.0 ** 0.5 <= float(fc)
-
-
-def wave_omni_lp(wave_omni, fc: float, fs: int) -> np.ndarray:
-    """The wave band's omni IR through the crossover's low-pass (zero phase, as fused)."""
-    from .fdtd import design_crossover
-    w = np.asarray(wave_omni, dtype=np.float64)
-    lp, _hp, delay = design_crossover(fc, fs)
-    return np.convolve(w, lp)[delay:delay + len(w)]
-
-
-def wave_only_metrics(omni, fs: int, fc: float, metrics: dict) -> dict:
-    """What a wave-only result reports: per_band from its IR (ISO 3382, true octaves), G and SPL
-    of the octaves it covers, None elsewhere (the echogram's values are the geometrical
-    solver's, not this result's)."""
-    from .rirmetrics import band_metrics as ir_band_metrics
-    ok = wave_bands(fc)
-    m = ir_band_metrics(np.asarray(omni, dtype=np.float64), fs)
-    per_band = {}
-    for b, lab in enumerate(LABELS):
-        if not ok[b]:
-            per_band[lab] = {k: None for k in ("RT", "RT_method", "EDT", "C50", "C80", "D50",
-                                               "Ts")}
-            continue
-        rt, meth = (m["T30"][b], "T30") if m["T30"][b] is not None else (m["T20"][b], "T20")
-        per_band[lab] = {"RT": rt, "RT_method": meth if rt is not None else None,
-                         "EDT": m["EDT"][b], "C50": m["C50"][b], "C80": m["C80"][b],
-                         "D50": m["D50"][b],
-                         "Ts": None if m["Ts"][b] is None else m["Ts"][b] / 1000.0}
-    g = [float(v) if o else None for v, o in zip(metrics["g_bands"], ok)]
-    spl = [float(v) if o else None for v, o in zip(metrics["spl_bands"], ok)]
-    # overall levels need every octave: none here
-    return {"per_band": per_band, "g_bands": g, "spl_bands": spl,
-            "spl_db": None, "spl_dba": None, "g_mid": None, "wave_only": True,
-            "wave_bands": [bool(x) for x in ok], "eax": {k: None for k in metrics["eax"]}}
-
-
-def hybrid_level_shift_db(wave_omni, hist_total, fs: int, fc: float,
-                          geometrical: bool = True) -> np.ndarray:
-    """Per-band shift (dB) from the echogram's levels (G, SPL) to those of the hybrid IR.
-
-    Applies to the bands the wave band reaches (centre <= 2 fc), 0 above. Per true octave:
-    the energy of the low-passed wave band (omni IR, absolute 'pressure re 1 m' convention)
-    plus the echogram's energy times the share of the octave the crossover's high-pass lets
-    through. The geometrical part is not taken from its synthesized noise (one realisation
-    varies by +-1.6 dB in the 125 Hz octave).
-    geometrical=False: the wave band's energy alone (wave-only output)."""
-    from .fdtd import design_crossover
-    from .level import band_energies, strength_g
-    from .rirmetrics import strength_db
-    k = CENTERS <= 2.0 * float(fc)
-    out = np.zeros(N_BANDS)
-    if not k.any():
-        return out
-    w = np.asarray(wave_omni, dtype=np.float64)
-    lp, hp, delay = design_crossover(fc, fs)
-    w_lp = np.convolve(w, lp)[delay:delay + len(w)]
-    hp_ir = np.zeros(len(hp) + 2 * delay)
-    hp_ir[:len(hp)] = hp                               # an impulse through the high-pass
-    cen = CENTERS[k]
-
-    def lin(g):
-        return np.array([0.0 if v is None else 10.0 ** ((v - 20.0) / 10.0) for v in g])
-    e_wave = lin(strength_db(w_lp, fs, cen))
-    share_hp = lin(strength_db(hp_ir, fs, cen))
-    e_echo = band_energies(hist_total)[k]
-    e = e_wave + e_echo * share_hp if geometrical else e_wave
-    g_echo = strength_g(band_energies(hist_total))[0][k]
-    ok = e > 0
-    out[np.nonzero(k)[0][ok]] = 10.0 * np.log10(e[ok]) + 20.0 - g_echo[ok]
-    return out
-
-
-def wave_ear_half(cfg) -> float:
-    """Half spacing (m) of the wave band's ear probes: cfg.wave_ear_half if set, else the
-    HRTF set's diffuse-coherence equivalent, else Kuhn's low-frequency limit of a rigid
-    sphere (ITD 3a/c sin, i.e. probes 1.5 a from the centre)."""
-    half = float(getattr(cfg, "wave_ear_half", 0.0) or 0.0)
-    if half > 0.0:
-        return half
-    path = getattr(cfg, "hrtf_path", "")
-    if path and str(getattr(cfg, "output_layout", "binaural")).lower() != "stereo":
-        from .hrtf_sofa import load_hrtf
-        return load_hrtf(path, int(cfg.fs)).wave_ear_half()
-    from .hrtf import HEAD_RADIUS
-    return 1.5 * HEAD_RADIUS
-
-
-HEAD_PROBES = {7: 1, 19: 2}      # probes of the 'hrtf' wave heads -> ambisonic order
-
-
-def _wave_head_on(cfg) -> bool:
-    """An 'hrtf' / 'hrtf2' wave head is used (binaural output only)."""
-    return (str(getattr(cfg, "wave_head", "ears")).lower() in ("hrtf", "hrtf2")
-            and str(getattr(cfg, "output_layout", "binaural")).lower() != "stereo")
-
-
-def wave_head_probes(pos, forward, up, fc: float, c: float, order: int = 1):
-    """The probes of the 'hrtf' wave head: the centre, then +- h along the head's front,
-    left and up (7, first order); second order adds the 12 diagonals (+-h, +-h) in the
-    front-left, front-up and left-up planes (19). h = one cell of the grid (fdtd.wave_dx)."""
-    from .fdtd import wave_dx
-    pos = np.asarray(pos, dtype=np.float64)
-    f = np.asarray(forward, dtype=np.float64)
-    f = f / np.linalg.norm(f)
-    u = np.asarray(up, dtype=np.float64)
-    u = u - np.dot(u, f) * f
-    u = u / np.linalg.norm(u)
-    left = np.cross(u, f)
-    h = head_probe_spacing(fc, c, order)
-    out = [pos] + [pos + s * h * a for a in (f, left, u) for s in (1.0, -1.0)]
-    if int(order) >= 2:
-        for a, b in ((f, left), (f, u), (left, u)):
-            out += [pos + h * (sa * a + sb * b) for sa in (1.0, -1.0) for sb in (1.0, -1.0)]
-    return out
-
-
-def head_probe_spacing(fc: float, c: float, order: int = 1) -> float:
-    """h of the wave head's probes: one cell of the grid (fdtd.wave_dx).
-
-    Second order uses AURALIS_HEAD2_CELLS cells instead. 2 and 3 cells give the same
-    free-field level differences as 1: the trilinear taps are not the limit."""
-    from .fdtd import wave_dx
-    k = 1.0 if int(order) < 2 else float(os.environ.get("AURALIS_HEAD2_CELLS", "1"))
-    return k * wave_dx(fc, c)
-
-
-def _head_order(cfg) -> int:
-    return 2 if str(getattr(cfg, "wave_head", "ears")).lower() == "hrtf2" else 1
-
-
-_HEAD_DECODERS: dict = {}
-
-
-def wave_head_ambi(cols, fs: int, fc: float, c: float):
-    """(n, 4) or (n, 9) ACN/SN3D ambisonics in the head frame from the 7 or 19 probes of
-    wave_head_probes: W = centre; order 1 = pressure differences across 2h over 2j sin(kh);
-    order 2 = second differences along the axes and across the diagonals, over -4 sin^2(kh/2)
-    and -4 sin^2(kh) (a plane wave's values); regularised below 20 Hz, 0 above kh = pi/2."""
-    from .fdtd import wave_dx
-    p = np.asarray(cols, dtype=np.float64)
-    n = p.shape[0]
-    order = HEAD_PROBES[p.shape[1]]
-    h = head_probe_spacing(fc, c, order)
-    nfft = 1 << int(np.ceil(np.log2(2 * n)))
-    f = np.fft.rfftfreq(nfft, 1.0 / int(fs))
-    kh = 2.0 * np.pi * f / c * h
-    kh0 = 2.0 * np.pi * 20.0 / c * h
-    band = kh < 0.5 * np.pi
-
-    def inv(d, d0):
-        """Regularised 1/d below 20 Hz, 0 above kh = pi/2."""
-        return np.where(band, d / (d * d + d0 * d0), 0.0)
-    g = inv(np.sin(kh), np.sin(kh0)) / 2j
-
-    def spec(x, gain):
-        return np.fft.irfft(np.fft.rfft(x, nfft) * gain, nfft)[:n]
-
-    def grad(a, b):
-        return spec(p[:, a] - p[:, b], g)
-    ambi = [p[:, 0], grad(3, 4), grad(5, 6), grad(1, 2)]              # W Y Z X
-    if order >= 2:
-        # plane wave e^{jk u.r}: (P+ - 2 P0 + P-) = -4 sin^2(k h u_a / 2) P0 ~ u_a^2 times
-        # -4 sin^2(kh/2); the four diagonals of a plane: -4 sin(k h u_a) sin(k h u_b) P0
-        g2 = inv(-4.0 * np.sin(0.5 * kh) ** 2, -4.0 * np.sin(0.5 * kh0) ** 2)
-        gx = inv(-4.0 * np.sin(kh) ** 2, -4.0 * np.sin(kh0) ** 2)
-        xx = spec(p[:, 1] - 2.0 * p[:, 0] + p[:, 2], g2)              # front
-        yy = spec(p[:, 3] - 2.0 * p[:, 0] + p[:, 4], g2)              # left
-        zz = spec(p[:, 5] - 2.0 * p[:, 0] + p[:, 6], g2)              # up
-
-        def cross(k0):
-            return spec(p[:, k0] - p[:, k0 + 1] - p[:, k0 + 2] + p[:, k0 + 3], gx)
-        xy, xz, yz = cross(7), cross(11), cross(15)
-        r3 = np.sqrt(3.0)
-        ambi += [r3 * xy, r3 * yz, 0.5 * (3.0 * zz - p[:, 0]), r3 * xz,
-                 0.5 * r3 * (xx - yy)]                                 # ACN 4-8, SN3D
-    return np.stack(ambi, axis=1)
-
-
-def wave_head_decode(cols, cfg, fc: float, c: float):
-    """(n, 3) left, right, centre of the wave band from its 7 or 19 probes: first- or
-    second-order ambisonics (wave_head_ambi) decoded through the HRTF set of cfg.hrtf_path
-    (the head model otherwise) by ambidecode's decoder, its latency removed."""
-    from .ambidecode import decode, decoder_filters
-    p = np.asarray(cols, dtype=np.float64)
-    n = p.shape[0]
-    order = HEAD_PROBES[p.shape[1]]
-    fs = int(cfg.fs)
-    ambi = wave_head_ambi(p, fs, fc, c)
-    path = str(getattr(cfg, "hrtf_path", "") or "")
-    key = (fs, round(float(c), 6), path, order)
-    if key not in _HEAD_DECODERS:
-        hset = None
-        if path:
-            from .hrtf_sofa import load_hrtf
-            hset = load_hrtf(path, fs)
-        _HEAD_DECODERS[key] = decoder_filters(order, fs, c, hrtf_set=hset)
-    filt, lat = _HEAD_DECODERS[key]
-    ears = decode(ambi, filt)[lat:lat + n]
-    if len(ears) < n:
-        ears = np.pad(ears, ((0, n - len(ears)), (0, 0)))
-    return np.column_stack([ears[:, 0], ears[:, 1], p[:, 0]])
-
-
-def _omni_low(ir_low, n):
-    """Centre pressure of a low band (3 columns), else the mean of the ears / mono."""
-    lo = np.asarray(ir_low, dtype=np.float64)
-    if lo.ndim == 2:
-        lo = lo[:, 2] if lo.shape[1] >= 3 else lo.mean(axis=1)
-    return np.pad(lo, (0, max(0, n - len(lo))))[:n]
-
-
-def _fuse_ambi_w(ambi, ir_low, fc, fs):
-    """Fuse W and available world-frame channels. Other orders keep their geometric IR."""
-    from .fdtd import fuse_low_high
-    lo = np.asarray(ir_low, dtype=np.float64)
-    if lo.ndim == 2 and lo.shape[1] in (6, 11):
-        width = min(ambi.shape[1], lo.shape[1] - 2)
-        out = ambi.copy()
-        low = lo[:, 2:2 + width]
-        if len(low) < len(out):
-            low = np.pad(low, ((0, len(out) - len(low)), (0, 0)))
-        out[:, :width] = fuse_low_high(ambi[:, :width], low[:len(out)], fc, fs)
-        return out
-    if lo.ndim == 2:
-        lo = lo[:, 2] if lo.shape[1] >= 3 else lo.mean(axis=1)
-    n = ambi.shape[0]
-    if len(lo) < n:
-        lo = np.pad(lo, (0, n - len(lo)))
-    out = ambi.copy()
-    out[:, :1] = fuse_low_high(ambi[:, :1], lo[:n], fc, fs)
-    return out
-
-
 def low_band_setup(scene: SceneData, cfg: BakeConfig):
     """(speed of sound, duration, crossover) of the wave band, as bake() uses them."""
-    from .fdtd import auto_crossover
-    from .ir_synthesis import _n_samples
+    from .wave.crossover import auto_crossover
+    from .rendering.ir_synthesis import _n_samples
     c = config_speed_of_sound(cfg)
     # Exactly the IR length bake() will synthesize. Another duration changes the FFT size
     # of the deconvolution, and the modal tails then differ point by point (15 % for a
@@ -1346,125 +883,11 @@ def low_band_setup(scene: SceneData, cfg: BakeConfig):
     return c, duration, fc
 
 
-def wave_source_pattern(source: SourceDef, cfg: BakeConfig, fc: float):
-    """(axis, per-band a) of a directional source for the wave band, or (None, None)
-    when it is omni below ~2 fc or the option is off: then a single FDTD run."""
-    if not getattr(cfg, "fdtd_source_directivity", True) or getattr(source, "surface", ""):
-        return None, None
-    d = as_directivity(source.directivity)
-    if d is None:
-        return None, None
-    a = d.first_order_weights()
-    if np.all(a[CENTERS <= 2.0 * fc] > 0.98):
-        return None, None
-    return np.asarray(source.forward, dtype=np.float64), a
-
-
-def wave_source_gains_db(source: SourceDef, cfg: BakeConfig, fc: float):
-    """Per-octave gains (dB, 125 Hz - 8 kHz) giving the wave band the source's power per octave.
-
-    For a directivity table that carries the radiated spectrum (on-axis level not 1 in every
-    band, e.g. the BRAS dodecahedron normalised to its spherical mean at 1 kHz). The
-    geometrical solver radiates that table as is, but the wave band's monopole or first-order
-    pattern has an on-axis level of 1. None for tables normalised on axis: the wave band is
-    then unchanged. Bands above 2 fc hold the last value."""
-    d = as_directivity(source.directivity)
-    if d is None or np.allclose(d.table[:, 0], 1.0) or getattr(source, "surface", ""):
-        return None
-    axis, _ = wave_source_pattern(source, cfg, fc)
-    mq = np.maximum(d.mean_q(), 1e-9)
-    p = np.ones_like(mq) if axis is None else np.clip(mq, 0.25, 1.0)
-    g = 10.0 * np.log10(mq / p)
-    k = np.nonzero(CENTERS <= 2.0 * fc)[0]
-    last = int(k[-1]) if len(k) else 0
-    g[last + 1:] = g[last]
-    return g
-
-
-def _wave_spectrum(ir_low, source: SourceDef, cfg: BakeConfig, fc: float):
-    """The wave band (n,) or (n, probes) filtered by wave_source_gains_db (as is when None),
-    with the air's absorption when cfg.wave_air."""
-    if getattr(cfg, "wave_air", False):
-        from .air import apply_air_to_ir
-        ir_low = apply_air_to_ir(ir_low, cfg.fs, config_speed_of_sound(cfg), cfg.temperature_c,
-                                 cfg.humidity_percent, cfg.pressure_kpa)
-    g = wave_source_gains_db(source, cfg, fc)
-    if g is None:
-        return ir_low
-    from .octave_fir import filter_ir, octave_fir
-    print("[Auralis] wave band: spectrum of the source '%s' from its directivity table, "
-          "%s dB (125 Hz-1 kHz)" % (source.name, np.round(g[:4], 2).tolist()))
-    return filter_ir(np.asarray(ir_low, dtype=np.float64), octave_fir(g, cfg.fs))
-
-
-def _probe_spectrum(cols, source, cfg, fc, receivers=1):
-    """Filter the head and world probes in separate batches to preserve W and the ears."""
-    if not cfg.wave_ambi_order or cols.ndim == 1 or cols.shape[1] == 1:
-        return _wave_spectrum(cols, source, cfg, fc)
-    # The FFT may vectorize across channels. Keep the original batch size and order
-    # for the head probes so adding a directional channel cannot change rounding.
-    width = cols.shape[1] // receivers
-    extra = {1: 6, 2: 18}[cfg.wave_ambi_order]
-    head = np.tile(np.arange(width) < width - extra, receivers)
-    out = np.empty_like(cols, dtype=np.float64)
-    for mask in (head, ~head):
-        out[:, mask] = _wave_spectrum(cols[:, mask], source, cfg, fc)
-    return out
-
-
-def wave_probes(rcv, cfg, fc, c):
-    """Head probes followed by world-axis offsets, sharing the centre pressure."""
-    base = _ear_probes(rcv, cfg, fc, c)
-    order = cfg.wave_ambi_order
-    if not order:
-        return base
-    if order not in (1, 2) or cfg.ambisonic_order < order or len(base) < 3:
-        raise ValueError("wave_ambi_order needs binaural probes and matching Ambisonic order")
-    world = wave_head_probes(rcv.position, [1, 0, 0], [0, 0, 1], fc, c, order)
-    return base + world[1:]
-
-
-def _decode_probes(cols, cfg, fc, c):
-    """Pack the ears and W, then directional channels in world ACN/SN3D order."""
-    if cols.ndim == 1 or cols.shape[1] == 1:
-        return cols
-    n = {0: 0, 1: 6, 2: 18}[cfg.wave_ambi_order]
-    head = cols[:, :-n] if n else cols
-    if head.shape[1] in HEAD_PROBES:
-        head = wave_head_decode(head, cfg, fc, c)
-    if not n:
-        return head
-    probes = np.column_stack([head[:, 2], cols[:, -n:]])
-    return np.column_stack([head[:, :2], wave_head_ambi(probes, cfg.fs, fc, c)])
-
-
-def _ear_probes(rcv: ReceiverDef, cfg: BakeConfig, fc: float, c: float) -> list:
-    """The wave band's probes of a receiver: its position (stereo), the two ears (plus the
-    centre for ambisonic W), or the 7 / 19 probes of an 'hrtf' / 'hrtf2' wave head."""
-    pos = np.asarray(rcv.position, dtype=np.float64)
-    if str(getattr(cfg, "output_layout", "binaural")).lower() == "stereo":
-        return [pos]
-    fwd = np.asarray(rcv.forward, dtype=np.float64)
-    upv = np.asarray(rcv.up, dtype=np.float64)
-    r = np.cross(fwd, upv)
-    nr = np.linalg.norm(r)
-    if nr <= 1e-9:
-        return [pos]
-    r = r / nr
-    if _wave_head_on(cfg):
-        return wave_head_probes(pos, fwd, upv, fc, c, _head_order(cfg))
-    h = wave_ear_half(cfg)
-    ears = [pos - h * r, pos + h * r]
-    # ambisonic W needs the pressure at the centre: one more probe, the
-    # ears' recordings are unchanged (columns: left, right, centre)
-    return ears + [pos] if int(getattr(cfg, "ambisonic_order", 0)) > 0 else ears
-
-
 def precompute_low_bands(scene: SceneData, source: SourceDef,
                          receivers: List[ReceiverDef],
                          config: BakeConfig = None) -> dict:
     """Compute wave responses by receiver name. Omit receivers that fail."""
-    from .fdtd import run_low_band
+    from .wave.fdtd import run_low_band
     cfg = config or BakeConfig()
     if not cfg.fdtd or not receivers:
         return {}
@@ -1607,7 +1030,8 @@ def reciprocal_low_bands(scene: SceneData, sources: List[SourceDef],
                          domain_sources: Optional[List[SourceDef]] = None,
                          progress: Optional[Callable[[int, int], None]] = None) -> dict:
     """Run each receiver probe as a source and group the responses by source name."""
-    from .fdtd import keep_grids, run_low_band
+    from .wave.voxelization import keep_grids
+    from .wave.fdtd import run_low_band
     cfg = config or BakeConfig()
     if not cfg.fdtd or not receivers or not sources:
         return {}

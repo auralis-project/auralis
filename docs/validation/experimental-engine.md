@@ -12,7 +12,7 @@ distributing an installation.
 
 ```python
 import auralis
-from auralis.engine.dg import DGOptions
+from auralis.engine.wave.dg import DGOptions
 
 room = auralis.Room.shoebox((3, 2, 1.5), materials={
     "walls": "plaster", "floor": "parquet", "ceiling": "acoustic_tile"})
@@ -153,7 +153,7 @@ run below uses the BRAS dodecahedron manifest from the repository root.
 
 ```python
 import auralis
-from auralis.engine.dg import DGOptions
+from auralis.engine.wave.dg import DGOptions
 
 sim = auralis.Simulation.from_manifest(
     "BRAS/CR3/cr3_dodecahedron_fitted31_dir_omni.json",

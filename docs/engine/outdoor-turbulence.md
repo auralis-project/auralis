@@ -11,7 +11,7 @@ effects that matter outdoors:
   refraction. The shadow is never as deep as the still-air models predict.
 - Levels flicker over time. A distant road or aircraft sounds alive, not frozen.
 
-`auralis.engine.turbulence` models the three. The bake uses the first two
+`auralis.engine.propagation.turbulence` models the three. The bake uses the first two
 through `BakeConfig.turbulence`. The third is a time series for renders.
 Everything is off by default. With it off, the results are bit-identical to
 an engine without the turbulence code.
@@ -177,9 +177,9 @@ unmodulated. Bake without `BakeConfig.turbulence` for this, or the loss of
 coherence would count twice.
 
 ```python
-from auralis.engine import turbulence as tb
-from auralis.engine.ir_synthesis import synthesize_mono
-from auralis.engine.reflection import build_admittance_table
+from auralis.engine.propagation import turbulence as tb
+from auralis.engine.rendering.ir_synthesis import synthesize_mono
+from auralis.engine.acoustics.reflection import build_admittance_table
 
 res = bake(scene, src, rcv, BakeConfig())
 events = [ev for ev in res.events if ev.amps.max() > 0]

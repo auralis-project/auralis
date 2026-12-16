@@ -32,15 +32,15 @@ def _gpu_spec(text):
 
 def _machine_has_gpu():
     """True when the GPU is not disabled and nvidia-smi lists one (no CUDA context opened)."""
-    from .engine.memory import visible_gpus
+    from .engine.gpu.memory import visible_gpus
     return os.environ.get("AURALIS_GPU", "1") != "0" and bool(visible_gpus())
 
 
 def _use_gpus(spec, est=None):
     """Put the wave runs on the GPUs of `spec` (the plan of `est` for 'auto'), before this
     process opens a CUDA context."""
-    from .engine.gpuplan import apply_env, gpu_env
-    from .engine.memory import visible_gpus
+    from .engine.gpu.plan import apply_env, gpu_env
+    from .engine.gpu.memory import visible_gpus
     if spec == "auto":
         plan = ((est or {}).get("memory") or {}).get("gpu_plan") or {}
         if plan.get("devices") and not plan.get("fixed_by"):
@@ -181,7 +181,7 @@ def _cmd_estimate(args):
 
 
 def _cmd_params(args):
-    from .engine.parameters import OCTAVE_LABELS, UNITS
+    from .engine.acoustics.parameters import OCTAVE_LABELS, UNITS
     from .results import format_rows, parameters, write_csv
     p = parameters(args.ir, channel=args.channel)
     rows = [dict({"parameter": k, "unit": UNITS.get(k)}, **dict(zip(OCTAVE_LABELS, v)))
@@ -220,7 +220,7 @@ def _cmd_materials(args):
         print("[Auralis] auralis.materials is not available: the engine presets only.",
               file=sys.stderr)
         from .room import preset_material
-        from .engine.materials import PRESET_NAMES
+        from .engine.acoustics.materials import PRESET_NAMES
         q = (args.query or "").casefold()
         for n in PRESET_NAMES:
             if q in n.casefold():
