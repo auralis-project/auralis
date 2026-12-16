@@ -1,5 +1,18 @@
 # Effect of the transition frequency
 
+Does a higher crossover improve accuracy? It depends on the room.
+
+![Error at different transition frequencies](../figures/transition/sweep_cr1_cr2.png)
+
+Moving from the automatic setting to 710 Hz reduced the error by **0.35 JND**
+in the coupled rooms (CR1). It increased the error by **0.21 JND** in the
+seminar room (CR2). Going to 1 kHz changed little in either room.
+
+[How the filters work](../engine/hybrid.md)
+
+<details class="report">
+<summary>Room setups, frequency sweeps and cost</summary>
+
 Auralis computes the low frequencies with the wave solver and the high
 frequencies with the geometrical solver. The two bands meet at the transition
 frequency fc (see {doc}`../engine/hybrid`). The wave solver handles modes,
@@ -269,3 +282,5 @@ python3 BRAS/transition_figures.py runs docs/figures/transition
 
 `BRAS/bras_jnd.py` and `BRAS/bras_treble_metrics.py` give the two metrics of
 a single `report.csv`. The Eyring values come from `BRAS/bras_eyring.py`.
+
+</details>

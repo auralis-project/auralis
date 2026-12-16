@@ -1,5 +1,11 @@
 # Two rooms connected by an opening
 
+Use `coupled_tail` to model the exchange of late sound between two closed rooms through
+an opening. It replaces the random tail after mixing. Leave `eyring_tail` off.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 Set `coupled_tail` in the simulation's engine options or in `BakeConfig`.
 This experimental option replaces the stochastic tail after mixing in
 two closed, opaque volumes. The default is `None`. Choose only one of
@@ -159,3 +165,5 @@ the standard renderer from .0596 to .0353. For LS2 it increases from
 the full trace. Early IACC and ILD still favour the full trace over the
 coupled variants. Two neutral-head responses cannot establish a listening
 preference or predict behaviour during head rotation.
+
+</details>

@@ -1,5 +1,11 @@
 # Diffraction around a screen
 
+The two grid placements gave similar results. Each beat Treble on plotted RMS error for
+three of nine pairs. The average correlation remained lower.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The [Treble RS5 study](https://docs.treble.tech/validation/fundamental-effects/RS5)
 publishes transfer functions for three sources and three microphones.
 It reports a 2 kHz wave calculation, a 25 ms response and a comparison
@@ -160,3 +166,5 @@ and `window=0.025`, then average by mode and reference. The mode named
 `chamber` sets the computational domain. The band with that name sets the
 frequency range for every mode. The `origin` rows use the first 25 ms
 from emission without a taper.
+
+</details>

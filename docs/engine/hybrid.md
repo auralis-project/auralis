@@ -1,5 +1,19 @@
 # Joining the two bands
 
+The crossover sets how much each solver contributes at each frequency.
+The wave filter fades out as the ray filter fades in. Their gains add up to one.
+
+![Wave and ray filter gains with a 500 Hz crossover](../figures/crossover.svg)
+
+At **500 Hz** in this example, the gains are equal. When the two solvers agree,
+the blend keeps the same amplitude.
+
+In **Default** mode Auralis chooses the frequency. Use **Advanced** to set it
+yourself. [See how two rooms respond](../validation/transition.md).
+
+<details class="report">
+<summary>Filters, automatic settings and level calculations</summary>
+
 ## The crossover
 
 The wave band and the geometrical band meet at the transition frequency fc.
@@ -60,3 +74,5 @@ alone.
 The crossover, the transition frequency and the level formulas are in part 3
 of {doc}`equations`. The Schroeder frequency and the Waterhouse factor are
 listed in {ref}`bib-ga`.
+
+</details>

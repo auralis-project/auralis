@@ -1,5 +1,11 @@
 # Complex binaural covariance
 
+With a measured head, `hrtf_covariance` uses the directions of late reflections to
+shape the sound at both ears. It models how the left and right signals vary together.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 Set `hrtf_covariance=True` in the engine options with a measured HRTF,
 binaural output and `late_anisotropy=True`. Leave `hrtf_late_power` and
 `hrtf_spectral_coherence` off. The renderer integrates measured ear powers
@@ -123,3 +129,5 @@ above. The second command compares entropy with and without perceptual
 mixing. See `benchmarks/validation/rendering/data/spatial_rooms.csv` for these 45 runs, including
 the errors in the 80–200, 200–500 and 500–1000 ms windows after onset.
 The labels `mixed` and `mixed_entropy` in that file use perceptual mixing.
+
+</details>

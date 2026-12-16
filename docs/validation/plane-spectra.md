@@ -1,5 +1,12 @@
 # RS1 individual spectra
 
+One of the 12 published spectra appears twice. With measured speaker magnitudes, the
+two-tier grid improved both scores in 10 of the 11 distinct cases. Figure 9b was the
+exception.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The [Treble RS1 article](https://docs.treble.tech/validation/fundamental-effects/RS1)
 shows 12 individual spectra. Figures 4 and 8a show the same floor and
 position. Counting Figure 4 once gives 11 comparisons. Auralis with the
@@ -174,3 +181,5 @@ Compare the three tables with those in `benchmarks/treble/data/`.
 - `rs1_attribution.csv` checks the 32 combinations of plotted measurements
   against Figure 6. Rows in the first two files with model prefix `full_`
   use the larger domain.
+
+</details>

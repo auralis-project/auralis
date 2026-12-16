@@ -1,18 +1,22 @@
 # Equations and schemes
 
-This page gives the equations of each part of the engine, in the form the code
-implements them. Each item names the module and the function where the code
-lives, so you can check one against the other. Where the code differs from
-the textbook form, the text says how.
+Each section links the equations to the code that implements them.
+See the [glossary](../reference/glossary.md) for units and
+[references](../reference/bibliography.md) for sources.
 
-The methods are cited by author and year. The full references are in
-{doc}`../reference/bibliography`.
+<details class="report">
+<summary>Symbols and sign convention</summary>
 
-**Notation.** $c$ is the speed of sound, $h$ the cell size of the wave grid,
+$c$ is the speed of sound, $h$ the cell size of the wave grid,
 $\Delta t$ its time step and $\lambda = c\,\Delta t / h$ the Courant number.
 $p_i^n$ is the pressure in cell $i$ at step $n$. $f$ is the frequency,
 $\omega = 2\pi f$ and $k = \omega / c$. The engine uses the time convention
 $e^{+j\omega t}$. Admittances are normalised: $\gamma = \rho_0 c_0 / Z$.
+
+</details>
+
+<details class="report">
+<summary>Wave solver</summary>
 
 ## 1. Wave solver
 
@@ -539,6 +543,11 @@ Code: `subcell.open_pockets`, `subcell.pocket_links`, `subcell.channel_flux`,
 
 References for this part: {ref}`bib-fdtd`, {ref}`bib-numerics`.
 
+</details>
+
+<details class="report">
+<summary>Geometrical solver</summary>
+
 ## 2. Geometrical solver
 
 The geometrical solver works with energies per octave band $b$, from 125 Hz to
@@ -839,6 +848,11 @@ Code: `ir_synthesis.synthesize_binaural`, `ir_synthesis.synthesize_mono`,
 References for this part: {ref}`bib-ga`, {ref}`bib-diffraction`,
 {ref}`bib-air`, {ref}`bib-numerics`.
 
+</details>
+
+<details class="report">
+<summary>Hybrid joint</summary>
+
 ## 3. Hybrid joint
 
 ### Crossover
@@ -923,6 +937,11 @@ T20, T30, EDT, C50, C80, D50 and Ts come from the omnidirectional response
 
 References for this part: Schroeder (1996) and Eyring (1930) in
 {ref}`bib-ga`, ISO 3382-1 in {ref}`bib-standards`.
+
+</details>
+
+<details class="report">
+<summary>Materials</summary>
 
 ## 4. Materials
 
@@ -1038,6 +1057,11 @@ Code: `matinfer.infer`, `matinfer.band_alpha`, `matinfer.FAMILIES`.
 
 References for this part: {ref}`bib-materials`, {ref}`bib-textbooks`
 (Allard and Atalla, Cox and D'Antonio), {ref}`bib-outdoor`.
+
+</details>
+
+<details class="report">
+<summary>Binaural output and Ambisonics</summary>
 
 ## 5. Binaural output and Ambisonics
 
@@ -1182,6 +1206,11 @@ Code: `ambidecode.decoder_filters`, `ambidecode.decoder_matrices`,
 References for this part: {ref}`bib-binaural`, Zotter and Frank (2019) in
 {ref}`bib-textbooks`.
 
+</details>
+
+<details class="report">
+<summary>Parameters</summary>
+
 ## 6. Parameters
 
 ### Octave filters
@@ -1307,3 +1336,5 @@ Code: `speech.mtf_from_ir`, `speech.mtf_from_envelope`, `speech.sti`,
 `speech.masking_level_db`, `parameters.extra_metrics`.
 
 References for this part: {ref}`bib-parameters`, {ref}`bib-standards`.
+
+</details>

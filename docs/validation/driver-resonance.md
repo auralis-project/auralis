@@ -1,5 +1,12 @@
 # A material resonance in the wave solver
 
+A peak in material absorption can disappear when fitting a smooth wall filter. The
+optional resonant fit changes the predicted decay in opposite directions in CR3 and
+CR4.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 Use `engine={"fdtd_resonant_wall_fit": True}` to allow a peak in
 the discrete absorption fit. The option is off by default. It includes
 the [signed wall fit](solver-options.md#discrete-wall-fits-and-grid-resolution)
@@ -257,3 +264,5 @@ engine='{"eyring_tail":true,"eyring_match":true,"fdtd_signed_wall_fit":true,
          "fdtd_resonant_wall_fit":true}'
 python -m benchmarks.bras.rooms.room_protocol CR3 "$OUT/initial3.json" --workers 5 --initial --engine "$engine"
 ```
+
+</details>

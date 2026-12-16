@@ -1,5 +1,12 @@
 # Decay before and after rendering
 
+Does rendering change the decay time? This test follows the same sound from ray
+energies to the final signal. It uses ten source and listener pairs per room with the
+wave solver off.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 Run `python -m benchmarks.validation.rendering.decay_check decay.csv --workers 5` for the two rooms.
 The reference run of this check uses `AURALIS_SYNTH_BACKEND=cuda`.
 The script checks octave absorption and scattering when building the scene.
@@ -31,3 +38,5 @@ At 1 kHz in CR4 with the chart, T30 is 2.530 s in the echogram and
 2.497 s after rendering. The measured value is 2.092 s. Most of the
 difference is already present in the geometrical simulation. This check
 cannot separate errors in the scene inputs from errors in propagation.
+
+</details>

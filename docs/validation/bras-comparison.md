@@ -1,19 +1,19 @@
 # Auralis and the published Treble curves
 
-The [repeat with new ray seeds](bras-repeat.md) gives smaller
-average errors for Auralis on **50 of 50 comparable published
-results**. The 16 CR2 and CR4 comparisons hold over each of
-two groups of 56 seeds. The remaining 34 use earlier experiments.
-Against the recordings, Auralis leads on 48, Treble on one,
-and one is unresolved. The result depends on the seat model
-and several margins are small. The table below preserves the
-original room comparison for reference.
+This study compares Auralis with predictions read from Treble’s figures.
+We use two references for the same prediction.
 
-We read the published predictions from the figures. We compare
-each prediction with two references. **Plot** uses the measured
-curve in the same figure. **SOFA** uses a fresh analysis of the
-BRAS recording. Both columns use the same Treble prediction.
-The two references describe the same experiments.
+| Reference | What we compare against |
+| --- | --- |
+| Plot | The measurement drawn in the published figure. |
+| SOFA | A fresh analysis of the original BRAS recording. |
+
+The initial room tests used different settings from the
+[repeat study](bras-repeat.md). Use the repeat for the **50/50** and
+**48/50** counts. Some of the differences are within the plotting uncertainty.
+
+<details class="report">
+<summary>Original scores, exclusions and commands</summary>
 
 ## Coverage
 
@@ -330,3 +330,5 @@ python -m benchmarks.bras.sources.driver_positions "$OUT/xy" cr2.svg "$CR2_SOFA"
 Compare `driver_spread.csv`, `room_definition.csv`, `driver_positions.csv`
 and `driver_positions_transfer.csv` with the files in `benchmarks/treble/data/`.
 The scorer rejects a mixture of the two layouts.
+
+</details>

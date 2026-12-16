@@ -1,5 +1,12 @@
 # Interpolating source power ratios and coherence
 
+Interpolating the power and coherence of the speaker units improved predictions at
+frequencies left out of the input. The two remaining CR4 errors still exceeded Treble’s
+on the plots.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The [common spacing study](wave-spacing.md) leaves two larger
 errors than Treble on the published plots. Both involve the
 division of energy at 50 ms in CR4. The 200 Hz band accounts
@@ -121,3 +128,5 @@ The source table contains one error per method and withheld
 frequency. The other tables follow the common spacing study.
 The [seating study](cr4-absorption.md) checks both interpolations
 with absorption on the row backs.
+
+</details>

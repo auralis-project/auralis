@@ -1,5 +1,11 @@
 # RS1 on a common wave grid
 
+With a common wave grid and the first 30 ms of sound, Auralis improved on Treble across
+all 11 distinct floor spectra in this test.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 Auralis improves on the black curves in all **11 distinct spectra**
 from the [Treble RS1 article](https://docs.treble.tech/validation/fundamental-effects/RS1)
 using the first 30 ms after emission. The comparison uses one
@@ -193,3 +199,5 @@ Compare the following files with those under `benchmarks/treble/data/`.
   without a plot. For each floor the mode is the individual run name.
   The original columns use the earlier two-tier grid. They are empty
   for the two array models because that grid had no array probes.
+
+</details>

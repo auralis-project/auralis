@@ -1,5 +1,12 @@
 # Common wave spacing and new ray seeds
 
+With the same wave spacing, Auralis had smaller average errors on 12 of 14 room curves
+against the plots and on all 14 against the recordings. Both groups of 28 ray seeds
+gave the same counts.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 Auralis has smaller average errors on 12 of 14 room curves
 against the published plots and on all 14 against a fresh
 analysis of the BRAS recordings. Both groups of 28 ray seeds
@@ -253,3 +260,5 @@ tables in `benchmarks/treble/data/` using the Python standard library. Select
 The limits and per-band tables use the population convention.
 The transfer table includes the alternate MP5 label and the
 eight pairs without a published prediction.
+
+</details>

@@ -1,5 +1,11 @@
 # Three source heights in CR2 and CR4
 
+Accounting for driver heights reduced absolute and RMS errors at both microphone
+positions in the energy model. Treble still had a higher correlation at MP4.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The [CR2 seminar room](https://docs.treble.tech/validation/rooms/CR2)
 and [CR4 auditorium](https://docs.treble.tech/validation/rooms/CR4)
 use a three-way loudspeaker. The public descriptions give these
@@ -174,3 +180,5 @@ the four new seeds in place of the first three and append
 `--seeds 4234 5234 6234 7234` to both scoring commands. The repeat
 scores are in `benchmarks/treble/data/room_driver_repeat.csv` and
 `benchmarks/treble/data/driver_transfer_repeat.csv`.
+
+</details>

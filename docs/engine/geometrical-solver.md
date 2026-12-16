@@ -1,8 +1,21 @@
 # Geometrical solver
 
-The geometrical solver follows sound as rays and image sources. It covers the
-whole audible range. In a hybrid run, its result is used above the transition
-frequency.
+You hear a clap directly, then hear it reflected by nearby walls.
+Later, many reflections blend into reverberation.
+
+| Part of the sound | How Auralis models it |
+| --- | --- |
+| Early reflections | Mirror the source in each wall to find the delay and direction. |
+| Sound around an edge | Trace paths that bend around the obstacle. |
+| Late reverberation | Follow rays and collect the energy that reaches the listener. |
+
+**Survey** uses this solver across the full range.
+**Default** blends it with the [wave solver](wave-solver.md) at the [crossover](hybrid.md).
+
+[Ray count and accuracy](../validation/convergence.md#rays-of-the-geometrical-solver).
+
+<details class="report">
+<summary>Image sources, diffraction and ray tracing</summary>
 
 ## Image sources
 
@@ -223,3 +236,5 @@ second decimal. See {doc}`../validation/index`.
 The equations of the geometrical solver, as the code implements them, are in
 part 2 of {doc}`equations`. The cited works are listed in {ref}`bib-ga`,
 {ref}`bib-diffraction` and {ref}`bib-air`.
+
+</details>

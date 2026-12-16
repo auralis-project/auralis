@@ -1,5 +1,11 @@
 # Continuous elements and CUDA modes
 
+Set `continuous=True` to share one pressure value at each mesh vertex. On a regular
+grid, blending two mass matrices can reduce the error in the first few resonances.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 Set `continuous=True` in `DGOptions` to share pressure at every vertex.
 This selects continuous linear finite elements. Interior pressure jumps
 vanish. The solver expands the modes back onto the tetrahedra for wall
@@ -97,3 +103,5 @@ All nine runs gave the same SHA-256 digest of the eigenvalues, pressure
 fields and impulse responses. This check uses a constant wall admittance
 of 0.02 and blended mass. It measures setup cost and numerical equality.
 It does not measure agreement with CR2 recordings.
+
+</details>

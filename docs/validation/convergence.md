@@ -1,5 +1,18 @@
 # Convergence and dispersion
 
+A finer grid improves the wave calculation. More rays reduce random
+variation in the predicted decay.
+
+![Variation in room parameters as the ray count changes](../figures/convergence/rays.png)
+
+At **200,000 rays**, random variation in T30 was below 1% in this test.
+Errors in room geometry or materials can still be much larger.
+
+[Choose a simulation mode](../user-guide/simulation-settings.md)
+
+<details class="report">
+<summary>Grid spacing, ray counts and reproduction</summary>
+
 A numerical solver has errors that depend on its resolution: the grid step of
 the wave solver, and the number of rays of the geometrical solver. This page
 measures them. It says how fast each error falls when the resolution grows,
@@ -321,3 +334,5 @@ eight times the cells for twice the density, and twice the time steps.
   Review* 24(2), 113-136.
 - Vorländer, M. (2008). *Auralization: Fundamentals of Acoustics, Modelling,
   Simulation, Algorithms and Acoustic Virtual Reality*. Springer, Berlin.
+
+</details>

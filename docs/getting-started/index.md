@@ -7,6 +7,16 @@ Start with Python 3.9 or later and a CPU. The MCP server needs Python 3.10 or la
 3. [Listen to the result](../user-guide/listening.md) or
    [connect an MCP client](../scripting/mcp.md).
 
+```{toctree}
+:hidden:
+
+Installation <installation>
+First simulation <quickstart>
+MCP setup <../scripting/mcp>
+Tutorials <tutorials>
+Troubleshooting <../reference/troubleshooting>
+```
+
 ## Learn with a notebook
 
 Install the notebook tools with `pip install -e ".[notebooks]"` in the repository.
@@ -18,15 +28,3 @@ Open the files in `examples/notebooks/` to change the examples.
 - [Analyse a recording](../tutorials/04_impulse_response_parameters.ipynb) without a room model.
 
 If a command fails, see [Troubleshooting](../reference/troubleshooting.md).
-
-
-```{toctree}
-:hidden:
-:titlesonly:
-
-Installation <installation>
-First simulation <quickstart>
-MCP setup <../scripting/mcp>
-Tutorials <tutorials>
-Troubleshooting <../reference/troubleshooting>
-```

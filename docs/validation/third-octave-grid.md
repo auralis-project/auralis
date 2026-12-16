@@ -1,5 +1,12 @@
 # Third octave boundaries in the room comparison
 
+Changing third-octave boundaries left the two largest gaps at 250 Hz in CR2 and 160 Hz
+in CR4. A smaller difference in CR4 early decay changed sign on two of three
+alternative grids.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The two largest deficits in the [phase study](driver-phase.md) occur
 at 250 Hz in CR2 and 160 Hz in CR4. Both persist when adjacent
 third octaves share their boundaries. A narrower lead on the
@@ -96,3 +103,5 @@ the tables in `benchmarks/treble/data/`. Select numeric seeds and `ddof=0`
 for the tables above. The band file includes the exact boundaries,
 measured targets and average errors for each grid. The nominal
 rows reproduce the original causal study exactly.
+
+</details>

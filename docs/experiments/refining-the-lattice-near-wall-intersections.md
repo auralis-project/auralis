@@ -1,5 +1,11 @@
 # Refining the lattice near wall intersections
 
+The `crease_passes` option adds resolution near wall intersections before the mesh is
+cut. Compare the rigid prism test with measured rooms to see where this helps.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 Set `crease_passes` to 1, 2 or 3 in `DGOptions` with `cut_cells=True`.
 The default is zero. This step runs before partition splitting, clipping
 and any refinement based on the modal fields. It works with continuous
@@ -76,3 +82,5 @@ CR3 improves after two and three passes. CR2 gets worse. CR4 more than
 doubles its cell count after three passes with a small increase in error.
 Resolving geometric corners alone gives no consistent improvement in
 measured rooms. See `benchmarks/validation/mesh/data/crease_rooms.csv` for the hybrid errors.
+
+</details>

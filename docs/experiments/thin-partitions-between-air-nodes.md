@@ -1,5 +1,11 @@
 # Thin partitions between air nodes
 
+An edge can pass through a wall even when both ends are in air. The `split_walls`
+option checks the original triangles before linking neighbouring cells.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 A coarse tetrahedron can span a partition when its corners are all in air.
 Set `split_walls=True` with `cut_cells=True` in `DGOptions` to test the
 segments between air nodes against the original triangles. The default
@@ -50,3 +56,5 @@ Adding one `--refine` pass to wall splits alone gives 2.39, 6.15 and
 both larger rooms. See `benchmarks/validation/mesh/data/partition_rooms.csv` for the split
 runs and CR3 controls. The other controls are in `benchmarks/validation/mesh/data/modal_rooms.csv`
 and `benchmarks/validation/mesh/data/edge_layers.csv`.
+
+</details>

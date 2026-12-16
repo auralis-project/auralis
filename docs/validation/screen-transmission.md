@@ -1,5 +1,12 @@
 # Transmission through the RS5 screen
 
+With transmission through the screen, all nine positions improved on both metrics
+against the plots. Against the recordings, eight held up. At LS1 to MP1, a one-column
+shift can change the result.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The [source array experiment](screen-array.md) treats the MDF
 partition as opaque. The [BRAS documentation](https://doi.org/10.14279/depositonce-6726.3)
 suggests estimating transmission from the sheet density. We use
@@ -209,3 +216,5 @@ frequency masks, two references and 24 model combinations.
 The tables use `window=0.025` and `band=chamber`. The far rows
 come from `benchmarks/treble/data/rs5_array.csv`. The pixel shift checks are
 in `benchmarks/treble/data/rs5_calibration.csv`.
+
+</details>

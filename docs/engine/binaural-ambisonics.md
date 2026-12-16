@@ -1,5 +1,22 @@
 # Binaural output and Ambisonics
 
+Choose the output for the way you plan to listen.
+
+| Playback | Output |
+| --- | --- |
+| Headphones, fixed orientation | Binaural audio has one signal per ear. |
+| Head tracking or a speaker array | Ambisonics lets you rotate and decode the sound field later. |
+
+A head-related transfer function (HRTF) describes how your head and ears
+filter sounds from each direction. Auralis can use a simple model or the
+measured FABIAN head.
+
+[Listen to a room](../user-guide/listening.md) ·
+[Compare with measured ear signals](../validation/binaural.md)
+
+<details class="report">
+<summary>Head models, Ambisonics orders and decoding</summary>
+
 ## Heads and HRTFs
 
 A head-related transfer function (HRTF) describes how the head, the ears and
@@ -99,3 +116,5 @@ order 2 and 2.97 s at order 5 on a laptop.
 The head model, the late tail and the decoders are written out in part 5 of
 {doc}`equations`. The cited works, MagLS among them, are listed in
 {ref}`bib-binaural`.
+
+</details>

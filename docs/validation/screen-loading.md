@@ -1,5 +1,11 @@
 # Radiation loading of the RS5 screen
 
+Including the interaction between moving parts of the screen slightly reduced the mean
+error. At LS1 to MP1 the small advantage against the recording changed sign.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 Sound radiated by one moving part of the panel can act on the
 other parts. Including this effect slightly reduces the mean
 spectral error. It also reverses the small RMS advantage at LS1
@@ -117,3 +123,5 @@ with the copies in `benchmarks/treble/data/`. The `mass` rows reproduce
 the complex mass control. In `q8-step3`, for example, the
 first number gives subdivisions per axis and the second gives
 the number of corrections.
+
+</details>

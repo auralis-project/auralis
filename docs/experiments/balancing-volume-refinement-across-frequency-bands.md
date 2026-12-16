@@ -1,5 +1,11 @@
 # Balancing volume refinement across frequency bands
 
+A frequency range with many modes can dominate the choice of cells to refine.
+`residual_band_hz` gives each occupied frequency interval equal total weight.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 The experimental `DGOptions.residual_band_hz` setting gives each
 occupied frequency interval the same total weight in volume marking.
 It defaults to `None`. Set a positive width in Hz with `cut_cells=True`,
@@ -64,3 +70,5 @@ count and cell limit for each room. See `benchmarks/validation/mesh/data/band_ri
 125 Hz hybrid errors for T30 and EDT in seconds, C50 in dB and Ts in ms.
 
 [fields]: aligning-cut-vertices-with-model-edges.md#tracking-pressure-fields-through-panel-refinement
+
+</details>

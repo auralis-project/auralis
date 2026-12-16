@@ -1,5 +1,11 @@
 # Gaps between seat backs in CR4
 
+Modelling each backrest and the gaps between seats improved all eight published CR4
+curves over the original 56 seeds. In the second group of 28 seeds it improved seven.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 With a separate backrest for each seat and flow through the gaps,
 the nine-point wave grid leads on all eight published CR4 curves
 over the original 56 ray seeds. It leads on seven in the second
@@ -175,3 +181,5 @@ python -m benchmarks.bras.seating.cr4_tablet_scores "$ROWS" "$CROSS" "$REPEAT" "
 The three `cr4_tablets` CSV files in `benchmarks/treble/data/` hold the per-run
 errors, band results and sensitivity checks. The archived continuous
 backrest controls reproduce the wave spacing tables exactly.
+
+</details>

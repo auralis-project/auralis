@@ -1,5 +1,11 @@
 # Modal discontinuous Galerkin solver
 
+The modal solver predicts low frequency resonances on a tetrahedral mesh. The example
+starts with a small box so you can compare its modes with known frequencies.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 The default DG mesher uses TetGen through MeshPy. Install it separately
 with `python -m pip install meshpy`. Check the terms of both packages before
 distributing an installation.
@@ -138,3 +144,5 @@ The face indicator concentrated the refinement on just 57 tetrahedra.
 Including the volume residual split 2,589 tetrahedra and reduced the
 spectral error by another 0.18 dB compared with that pass. The wall
 models differ and the spectral test does not measure absolute level.
+
+</details>

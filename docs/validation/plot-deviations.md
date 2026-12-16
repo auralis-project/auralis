@@ -1,5 +1,12 @@
 # Which standard deviation do the plots use?
 
+Could the convention for computing variation explain the difference between solvers?
+The CR2 clarity gap is too large to explain that way. Some smaller margins are
+sensitive to the convention.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The [CR2](https://docs.treble.tech/validation/rooms/CR2) and
 [CR4](https://docs.treble.tech/validation/rooms/CR4) plots give a
 mean and two dashed lines for each series. We can check the
@@ -105,3 +112,5 @@ and compare the resulting file with `benchmarks/treble/data/plot_deviations.csv`
 ```bash
 python -m benchmarks.bras.grids.plot_deviations --charts cr2.svg cr4.svg --export plot_deviations.csv
 ```
+
+</details>

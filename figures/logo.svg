@@ -5,8 +5,8 @@
   <g transform="translate(550 250)">
     <!-- Custom acoustic-wave A -->
     <path d="M 0,209 C 42,182 104,0 157,0 C 217,0 228,182 272,182 C 290,182 300,167 308,148"
-          fill="none" stroke="#27adaf" stroke-width="29" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M 114,107 H 215" fill="none" stroke="#27adaf" stroke-width="19" stroke-linecap="round"/>
+          fill="none" stroke="#FFC837" stroke-width="29" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 114,107 H 215" fill="none" stroke="#FFC837" stroke-width="19" stroke-linecap="round"/>
     <!-- Geometric, fully outlined lettering; no external font dependency -->
     <g fill="none" stroke="#f3f5f5" stroke-width="29" stroke-linecap="butt" stroke-linejoin="round">
       <!-- u -->

@@ -1,5 +1,11 @@
 # Projecting treatment onto the correct side of a partition
 
+Two sides of a wall can have different finishes. With `match_wall_planes`, the solver
+checks which wall plane carries the treatment before it assigns losses.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 Set `match_wall_planes=True` with `cut_cells=True` and `project_walls=True`
 in `DGOptions`. This changes how the damping matrix receives the area
 of each imported material. It leaves the mesh and the rigid modes alone.
@@ -68,3 +74,5 @@ matching plane.
 Matching the plane reduces the error slightly in CR4 and increases
 it slightly in CR3. In all six runs the difference is below 0.05 dB.
 See `benchmarks/validation/mesh/data/projected_rooms.csv` for hybrid errors and areas.
+
+</details>

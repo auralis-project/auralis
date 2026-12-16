@@ -4,7 +4,6 @@ Changes in resolution, wall position, frequency bands and statistical convention
 
 ```{toctree}
 :maxdepth: 1
-:titlesonly:
 
 solver-options
 third-octave-grid

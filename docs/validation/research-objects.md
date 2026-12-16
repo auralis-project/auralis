@@ -4,7 +4,6 @@ Measurements on panels, screens, finite bodies and rows of seats.
 
 ```{toctree}
 :maxdepth: 1
-:titlesonly:
 
 plane-reflection
 plane-spectra

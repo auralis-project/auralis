@@ -1,5 +1,11 @@
 # Local refinement at partition tips
 
+A coarse cell can wrap around the end of a thin wall. Extra `tip_passes` split edges
+near the tip and check which air paths remain open.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 With `cut_cells=True` and `split_walls=True`, set `tip_passes` from 0
 (the default) to 3. An air triangle with one obstructed side can wrap
 around a partition tip. Each pass marks the longest unobstructed side
@@ -73,3 +79,5 @@ the refinement. Boundary cuts remain approximate. For example, the
 aligned CR3 baseline uses nearest faces for 176 m² without matching
 planes. See `benchmarks/validation/mesh/data/ridge_rooms.csv` and `benchmarks/validation/mesh/data/tip_rooms.csv`
 for cell counts and hybrid errors.
+
+</details>

@@ -1,5 +1,12 @@
 # Static flow through a seat gap
 
+How much air moves through a gap between two seats? The assumed length of the air plug
+affects the room prediction. The two plug tests alone cannot establish the right
+length.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The [backrest model](cr4-tablets.md) joins the nearest two air
 cells across a gap. It gives the same flow as a plug of air of
 that length. This makes the gap act like a short duct. A thin
@@ -161,3 +168,5 @@ python -m benchmarks.bras.seating.cr4_slit_scores "$ROWS" "$CROSS" "$REPEAT" "$V
 The `cr4_slit` tables include all 112 seeds for each case and
 the original plug model with face overlaps. The latter must
 match both previously archived series at each seed.
+
+</details>

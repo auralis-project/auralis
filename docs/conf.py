@@ -10,6 +10,7 @@ copyright = "2026, Auralis contributors"
 
 extensions = [
     "myst_nb",
+    "sphinx_immaterial",
     "sphinx.ext.autodoc",
     "sphinx.ext.napoleon",
     "sphinx.ext.mathjax",
@@ -25,23 +26,41 @@ master_doc = "index"
 # the project journal is in French and stays outside the docs
 exclude_patterns = ["_build", "*.fr.md", "Thumbs.db", ".DS_Store"]
 
-html_theme = "furo"
+html_theme = "sphinx_immaterial"
 html_title = "Auralis"
+html_logo = "_static/auralis.svg"
+html_favicon = html_logo
 html_static_path = ["_static"]
+html_extra_path = ["_extra/search.html"]
 html_css_files = ["auralis.css"]
 html_js_files = ["sections.js"]
 html_theme_options = {
-    "light_css_variables": {
-        "color-brand-primary": "#006f70",
-        "color-brand-content": "#006e70",
-        "color-sidebar-background": "#f6f9fa",
-    },
-    "dark_css_variables": {
-        "color-brand-primary": "#65dcd3",
-        "color-brand-content": "#65dcd3",
-        "color-sidebar-background": "#121c22",
-    },
+    "font": False,
+    "toc_title": "On this page",
+    "features": ["navigation.tabs", "navigation.footer"],
+    "globaltoc_collapse": False,
+    "palette": [
+        {
+            "media": "(prefers-color-scheme: light)",
+            "scheme": "default",
+            "primary": "white",
+            "accent": "amber",
+            "toggle": {"icon": "material/weather-night", "name": "Use dark mode"},
+        },
+        {
+            "media": "(prefers-color-scheme: dark)",
+            "scheme": "slate",
+            "primary": "black",
+            "accent": "amber",
+            "toggle": {"icon": "material/weather-sunny", "name": "Use light mode"},
+        },
+    ],
 }
+
+# List API groups in the sidebar. Individual methods stay searchable.
+object_description_options = [
+    ("py:.*", {"include_in_toc": False, "include_fields_in_toc": False}),
+]
 
 autodoc_member_order = "bysource"
 autodoc_typehints = "none"

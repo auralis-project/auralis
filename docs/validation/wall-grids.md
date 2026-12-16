@@ -1,5 +1,12 @@
 # Wall closure and the first 50 ms
 
+Fourth-order walls gave lower errors than Treble for all six CR2 means and spreads over
+28 seeds on the original grid. The spread of early decay in CR4 remained harder to
+predict.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The fourth order wall closure brings all six CR2 mean and spread
 errors below Treble's on the original grid when averaged over
 28 seeds. CR4 still has a larger error on the spread of early
@@ -144,3 +151,5 @@ above. The file `wall_grids_clarity.csv` gives per-band C50
 statistics and errors averaged over runs. The transfer file
 `wall_grids_transfer.csv` includes the additional eight recorded
 pairs and the alternate MP5 label.
+
+</details>

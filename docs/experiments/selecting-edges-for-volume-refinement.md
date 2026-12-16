@@ -1,5 +1,11 @@
 # Selecting edges for volume refinement
 
+Which edge should the solver split next? The `edge_residual` rule estimates how much a
+new midpoint could improve the predicted modes. The wall surfaces stay fixed.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 For continuous P1 cut cells, set `edge_residual=True` and `refinements=1`
 in `DGOptions`. Keep `volume_residual=False`. The two options select
 different marking rules. Both keep the cut surface and projected wall
@@ -65,3 +71,5 @@ On CR4 without closer layers, edge marking uses 46,395 cells and nearly
 matches the unrefined 5.149 dB result. The advantage over volume marking
 does not establish an advantage over the original lattice. See
 `benchmarks/validation/mesh/data/refined_rooms.csv` for the cell counts and hybrid errors.
+
+</details>

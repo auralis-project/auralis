@@ -1,5 +1,12 @@
 # Spatial variation before and after grid averaging
 
+Averaging predictions at each seat can hide variation across a room. In one two-grid
+test, averaging variances instead raised the early decay spread error from 58.79 to
+64.70 ms.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 Averaging two predictions at every seat smooths some of the
 differences between seats. How much does that affect the
 [grid origin comparison](room-offsets.md)? Using the same runs,
@@ -103,3 +110,5 @@ The alternative `ddof=1` converts plotted sample deviations to
 population values. Groups ending in `-x3` use the higher memory
 limit for CR4. The table `grid_statistics_bands.csv` reports
 the spread estimates and lost variance for each band.
+
+</details>

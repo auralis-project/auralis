@@ -1,5 +1,11 @@
 # Refining the rims of narrow wall faces
 
+A thin wall can end between grid points. The `rim_passes` option checks the original
+model edges to find tips that a coarse grid misses.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 Set `DGOptions.rim_passes` to an integer from 0 to 6 with
 `cut_cells=True`. Zero disables the feature and is the default.
 This step runs before other lattice refinement and partition splitting.
@@ -233,3 +239,5 @@ continuous meshes with blended mass can give smaller errors still.
 These runs use the existing fitted BRAS manifests. They isolate solver
 differences and cannot establish a blind advantage over another engine.
 See `benchmarks/validation/mesh/data/dg_order_rooms.csv` for wave times and hybrid errors.
+
+</details>

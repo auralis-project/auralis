@@ -1,5 +1,11 @@
 # Matching the Eyring tail to traced energy
 
+Matching levels during the fade improved all four errors in the two test rooms. Tracing
+the full decay still gave the smallest errors.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The [three-height study](driver-heights.md) found that the CR4 early
 decay time (EDT) ranking changed with the measurement reference.
 A check using only the two simulated fields showed a level difference
@@ -168,3 +174,5 @@ Use a separate output file each time.
 python -m benchmarks.bras.rooms.room_protocol CR3 "$OUT/initial3.json" --initial --workers 5 \
     --engine '{"eyring_tail":true,"eyring_match":true}'
 ```
+
+</details>

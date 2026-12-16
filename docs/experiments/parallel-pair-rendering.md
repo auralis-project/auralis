@@ -1,5 +1,11 @@
 # Parallel pair rendering
 
+Use `pair_workers` to render several source and listener pairs at once. Each worker
+needs its own memory. Starting the workers can cost more than it saves on small runs.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 Use `sim.run(pair_workers=5)` inside an importable Python script guarded by
 `if __name__ == "__main__":`. The parent computes the wave band and delivers
 progress in source and receiver order. Each worker keeps a separate scene
@@ -82,3 +88,5 @@ five and add `--source-gpus 0 1` for the final row.
 The two CUDA rendering configurations produced identical output digests.
 The serial CPU filter output has a different digest. The roundoff comparison
 above is for the original measured positions only.
+
+</details>

@@ -1,5 +1,12 @@
 # Radiation of the three source units
 
+The tests separate the direction of radiation from the phase between the three speaker
+units. All three source models improved the three transfer scores at both CR2
+positions. The source label at MP5 remains uncertain.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The [room comparison](bras-comparison.md) found a larger error than
 Treble on the spatial variation of C50 below 710 Hz in CR2. Above
 710 Hz, the variation of centre time was harder to predict. CR4 has
@@ -195,3 +202,5 @@ model. It stays empty for the common Treble prediction.
 - `driver_radiation_transfer.csv` includes both frequency spacings,
   all ten SOFA recordings and the alternate MP5 plot title. The
   envelope control uses the same spectrum as the independent model.
+
+</details>

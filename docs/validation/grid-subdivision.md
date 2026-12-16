@@ -1,5 +1,11 @@
 # Geometry resolution in the auditorium
 
+Using three subdivisions per axis in CR4 reduced the error in the spread of early decay
+time. Treble still had the smaller error on that curve.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 A higher memory limit lets CR4 use the same three subdivisions per
 axis as CR2. With fourth order walls on the original grid, this
 reduces the error on the spatial variation of early decay time
@@ -90,3 +96,5 @@ with the copies in `benchmarks/treble/data/`. The `x2` rows reproduce the
 previous CR4 scores. The `x3` rows use finer geometry. To audit
 the archived tables without the pressure files, run the summary
 without the folder. Use `--study wall_grids` for the CR2 controls.
+
+</details>

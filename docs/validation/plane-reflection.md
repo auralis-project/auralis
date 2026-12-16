@@ -1,5 +1,12 @@
 # Reflection from a plane
 
+The published floor comparison leaves the microphone pair unclear. For the likely pair,
+the diffuser correlation exceeds the published value with both time windows. The margin
+is small.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The [Treble RS1 article](https://docs.treble.tech/validation/fundamental-effects/RS1)
 reports correlations of 0.63 for rigid minus absorbing and 0.81 for
 rigid minus diffuse, from 160 Hz to 2 kHz. Figure 6 does not name its
@@ -93,3 +100,5 @@ The script does not estimate Treble scores from the black stroke.
 The [individual spectra](plane-spectra.md) study extends the seven
 original comparisons to all 19 shared positions across the two treatments.
 It also gives the commands to reproduce the 32 combinations above.
+
+</details>

@@ -1,5 +1,12 @@
 # Directional energy by octave
 
+Reflections can arrive from different directions at different frequencies. With
+`hrtf_octave_moments`, the binaural renderer keeps a separate directional distribution
+for each octave.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 Set `hrtf_octave_moments=True` with binaural output, an HRTF file and
 `late_anisotropy=True`. This enables covariance rendering. It cannot
 assign a direction to extra energy from the turbulence shadow floor.
@@ -544,3 +551,5 @@ directional moments and acoustic parameters.
 On CR2 the digest also agreed for the hybrid solver. Repeat the
 command without `--mode survey` and set `AURALIS_CALIBRATION_BACKEND=cuda`
 alongside the CUDA synthesis backend.
+
+</details>

@@ -1,5 +1,11 @@
 # Absorption on the CR4 seat backs
 
+Moving some absorption from the seats to the raised backs improved the mean decay time.
+It also made the variation in clarity between seats harder to predict.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 Moving some of the seating absorption to the raised backs
 improves mean decay time but increases the plotted C50 spread
 error. It also loses the EDT spread lead against the recordings.
@@ -248,3 +254,5 @@ for ppw in (9, 18):
     print(filter_areas(scene, ppw, np.array(FREQ[:6])).T)
 PY
 ```
+
+</details>

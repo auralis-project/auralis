@@ -1,5 +1,11 @@
 # Cut cells near the bounding box
 
+Moving the outer layer of grid points closer to the scene boundary can preserve more
+volume at corners. The trade-off is a thinner layer of tetrahedra.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 Set `edge_layers=True` in `DGOptions` with `cut_cells=True` to place the
 outermost interior lattice planes 0.15 grid steps from the bounding box.
 The default distance is half a step. The smaller margin leaves at least
@@ -40,3 +46,5 @@ The table reports mean absolute relative level errors in dB over 40 to
 The smaller margin improves CR2 and slightly improves CR4. CR3 gets worse.
 Refining the volume preserves the cut surface and can increase the level
 error even as the numerical residual falls.
+
+</details>

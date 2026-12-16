@@ -1,5 +1,11 @@
 # Separate scattering paths per octave
 
+By default all seven octaves share a ray path. With `octave_scattering`, each band gets
+its own paths. Changing the scattering in one band then leaves the others alone.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 Set `engine={"octave_scattering": True}` in a simulation or use
 `BakeConfig(octave_scattering=True)`. The default shares a path across the seven
 octaves. A diffuse or specular bounce then depends on the mean scattering across
@@ -71,3 +77,5 @@ uses errors on room means, which can hide errors at individual seats.
 Auralis has smaller errors for CR2 Ts and C50. The published curves have smaller
 errors for CR2 EDT and all four CR4 quantities. These data do not establish an
 overall advantage for either engine across rooms.
+
+</details>

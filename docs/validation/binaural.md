@@ -1,10 +1,16 @@
 # Binaural validation
 
-BRAS has binaural room impulse responses (BRIRs) measured with the FABIAN head
-and torso simulator. This page compares them with binaural responses simulated
-by Auralis, with the same head. It checks the spectrum at each ear, the time
-and level differences between the ears, the interaural cross-correlation, the
-room parameters at each ear and the coherence of the late field.
+We compared the left and right ear signals with recordings made
+using the same FABIAN head in three rooms.
+
+![Frequency error for the two ears in CR2, CR3 and CR4](../figures/binaural/spectra.png)
+
+From 250 Hz to 8 kHz the average error stays mostly within **±3 dB**.
+At 12.5 and 16 kHz the full response is **4 to 10 dB** too loud.
+The late reflections in the auditorium are also too diffuse.
+
+<details class="report">
+<summary>Ear signals, time differences and late reverberation</summary>
 
 ## Setup
 
@@ -296,3 +302,5 @@ It writes the simulated responses and `report.txt` / `report.json` to
 it again reuses the simulated responses. With `--simulate-only` it only
 computes the responses, from the positions kept in `run_binaural/`. With
 `--no-simulate` it only analyses responses that are already there.
+
+</details>

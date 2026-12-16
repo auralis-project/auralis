@@ -1,5 +1,11 @@
 # Rendering pairs on several GPUs
 
+The wave calculation and the rendering of source and listener pairs can use separate
+groups of GPUs. The example assigns two GPUs to sources and four to rendering.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 ```python
 if __name__ == "__main__":
     results = sim.run(source_gpus=[0, 1], pair_workers=4, pair_gpus=[0, 1, 2, 3])
@@ -70,3 +76,5 @@ All three digests agree within each room. CR2 shows little timing change
 from reuse. Survey treats the non-watertight meshes of CR3 and CR4 as open
 scenes. Both use longer reflection filters and report a filter length cap
 of 341 ms. These timings do not describe the closed-room validation setup.
+
+</details>

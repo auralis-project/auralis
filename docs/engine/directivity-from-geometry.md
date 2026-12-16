@@ -1,8 +1,17 @@
 # Directivity from a loudspeaker's geometry
 
-Auralis can compute the directivity of a loudspeaker from its shape. The
-result is a table of the same kind as a measured directivity. Rays, image
-sources and the wave band then use it like any other directivity.
+A speaker can sound different from the side. The cabinet, driver sizes and
+crossover all affect how much energy leaves in each direction.
+
+Auralis can estimate this pattern from the speaker geometry. The wave and ray
+solvers use the resulting table.
+
+**Where it works.** The Genelec 8020 model follows the measurements through
+the 2 kHz octave. At 4 kHz the error reaches 5.2 dB RMS.
+The real tweeter has a waveguide that the simple model leaves out.
+
+<details class="report">
+<summary>Cabinet model, Python example and measured errors</summary>
 
 ## The model
 
@@ -119,3 +128,5 @@ the largest error where the measured level is above -20 dB:
   Genelec up to 1 kHz and 4.2 dB at 2 kHz, where its two drivers interfere,
   and by up to 1.9 dB for the K8 up to 1 kHz. This is the asymmetry the
   engine's symmetric table drops.
+
+</details>

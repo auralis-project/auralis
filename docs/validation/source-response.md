@@ -1,5 +1,12 @@
 # Loudspeaker response in the diffraction studies
 
+Putting back the measured speaker response changed the predicted seat dip. For the four
+LS1 curves, the pitch grid gave a correlation of 0.8614 and an RMS error of 4.263 dB
+over the first 80 ms.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The BRAS source measurements include the frequency response on axis.
 The directivity patterns used in the wave calculations have unit gain
 on axis. Here we put back the measured response of the Genelec 8020c.
@@ -148,3 +155,5 @@ and `rs7_scores.csv` in the same folder. Match on pair, mode, window,
 band and reference. The main window and band are `0.025` and
 `chamber` for RS5, `origin` and `benchmark` for RS6, and `80` and
 `article` for RS7.
+
+</details>

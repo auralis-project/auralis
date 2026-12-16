@@ -1,5 +1,11 @@
 # Cut tetrahedra for imported rooms
 
+The chamber music hall and auditorium fail the closed mesh check. With
+`cut_cells=True`, the solver can approximate the connected air volume without MeshPy.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 CR3 and CR4 fail the closed manifold check. Set `cut_cells=True` to
 approximate the connected interior without MeshPy. For example, the CR3
 run below uses the BRAS dodecahedron manifest from the repository root.
@@ -82,3 +88,5 @@ FDTD on a GB200. These single runs shared the node with other jobs.
 The crossover is below the 125 Hz octave. The hybrid T30, EDT, C50 and
 centre time change very little there. See `benchmarks/validation/mesh/data/dg_cut.csv` for
 the mean absolute errors.
+
+</details>

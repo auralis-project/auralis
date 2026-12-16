@@ -1,5 +1,11 @@
 # Analytical tail for Eyring materials
 
+Use `eyring_tail` for a single closed room with well mixed sound, opaque walls and
+Eyring absorption data. Leave it off when energy can pass between rooms.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 Use `engine={"eyring_tail": True}` or `BakeConfig(eyring_tail=True)` only for
 one closed, well mixed room with opaque walls and absorption data intended for
 Eyring's formula. The default keeps tracing the entire tail. Keep that default
@@ -109,3 +115,5 @@ diffuse calculation. Image sources, the wave solver and synthesis are excluded.
 
 The wave calculation still dominates many hybrid runs. These ratios apply
 only to the stochastic stage and involve a change in the physical model.
+
+</details>

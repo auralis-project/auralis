@@ -1,5 +1,22 @@
 # GPUs and large scenes
 
+Check the cost before you start. With a [simulation](../user-guide/simulation-settings.md)
+named `sim`, run this in Python.
+
+```python
+print(sim.estimate())
+```
+
+The wave grid is often the largest use of GPU memory. In automatic mode,
+Auralis can lower the crossover to fit. If a fixed grid is too large,
+the error message suggests a frequency that fits.
+
+For a quick check, use [Survey mode](../user-guide/simulation-settings.md).
+It skips the wave grid.
+
+<details class="report">
+<summary>Memory limits, multiple GPUs and cluster jobs</summary>
+
 ## One GPU
 
 On one GPU, the wave solver keeps the whole grid in GPU memory. The
@@ -190,3 +207,5 @@ Each worker needs space for a spectrum and its time signal. Long responses
 and high Ambisonic orders use more memory. When processing several pairs at
 once, budget these threads and buffers for each worker process. Start with
 four threads and compare elapsed times on the same scene.
+
+</details>

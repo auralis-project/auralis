@@ -1,5 +1,12 @@
 # Which end of the room anchors the grid?
 
+Starting the grid from the opposite side changes which seat and wall details fit inside
+each cell. Averaging the two grids improved some auditorium predictions but worsened
+others.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The original wave grid lines up with the lower bounds of the scene
 in the wall frame. Reversing this choice changes which seat and
 wall details fall inside each cell. Symmetric averages improve some
@@ -110,3 +117,5 @@ Omit the folder to read the archived tables in `benchmarks/treble/data/`.
 Use `--ddof 1` for the alternate sample convention.
 The band table gives population statistics, mean absolute errors
 and the RMS error across paired positions averaged over seeds.
+
+</details>

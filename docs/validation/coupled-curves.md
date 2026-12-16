@@ -1,5 +1,12 @@
 # Coupled rooms at the wider door opening
 
+The model with exposed door faces had smaller errors than Treble on all eight CR1
+means. The lead for reverberation time at source LS2 was too small to survive the full
+plot-reading uncertainty.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The [Treble CR1 study](https://docs.treble.tech/validation/rooms/CR1)
 puts LS1 in the reverberation chamber and LS2 in the laboratory.
 Both microphones are in the laboratory. The two positions called
@@ -274,3 +281,5 @@ python -m benchmarks.bras.rooms.cr1_curves "$OUT/repeat" 4234 5234 6234 7234 --l
 python -m benchmarks.bras.rooms.cr1_scores "$OUT/repeat" "$PLOTS" "$SOFA" "$OUT/repeat.csv" \
     --leaf --standard-only --seeds 4234 5234 6234 7234
 ```
+
+</details>

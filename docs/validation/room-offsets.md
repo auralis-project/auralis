@@ -1,5 +1,11 @@
 # Sensitivity to the wave grid origin
 
+Shifting the wave grid can reverse the ranking of the two simulations even when the
+source and listener stay fixed. Different cells touch the walls after the shift.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 Moving the wave grid changes which cells touch a wall. It can
 reverse the ranking of Auralis and Treble even when all source and
 receiver positions stay fixed. We test the same rules in both
@@ -190,3 +196,5 @@ scoring across the first fourteen, last fourteen and all 28 seeds.
 Run `python -m benchmarks.bras.grids.offset_summary` without arguments to audit
 the archived tables. The transfer file also includes the other eight SOFA recordings
 and the alternate source in the MP5 plot title.
+
+</details>

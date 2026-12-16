@@ -1,5 +1,12 @@
 # CR2 geometry and spatial variation
 
+Changing the seminar room geometry improved the predicted variation in centre time and
+clarity between seats. Early decay time got worse. No single run improved all six
+measures.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The BRAS source geometry brings the errors in the spatial variation
 of centre time (Ts) and early clarity (C50) below Treble's with the
 published positions and nine grid points per wavelength. It increases
@@ -233,3 +240,5 @@ separate scores below and above 710 Hz. The rows
 over the first seven, last seven and all fourteen seeds respectively.
 The scorer prints the number of single band omissions favouring
 Auralis for the room mean and population deviation.
+
+</details>

@@ -1,5 +1,11 @@
 # Source and receiver batches on tetrahedral meshes
 
+Each source or listener uses only a few nearby mesh weights. Storing those weights
+together lets the solver handle many positions without a full vector for each one.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 Pressure interpolation stores only the nonzero weights for each source
 and receiver. The first call caches padded cell bounds, six doubles per
 cell. Below 32 points each point scans the bounds of all cells. Only candidate
@@ -132,3 +138,5 @@ do
     python -m benchmarks.validation.mesh.dg_port_wave "${device}array.csv" --scan --array "${opts[@]}"
 done
 ```
+
+</details>

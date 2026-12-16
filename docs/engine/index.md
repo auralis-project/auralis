@@ -1,35 +1,10 @@
 # Acoustics
 
-Start with the [engine overview](overview.md) for a diagram of the signal path.
-Use the [glossary](../reference/glossary.md) for symbols and units.
-
-## How sound travels
-
-- [Low frequencies](wave-solver.md) use a grid to capture interference and room modes.
-- [High frequencies](geometrical-solver.md) use image sources and ray tracing.
-- [The crossover](hybrid.md) combines both into a single impulse response.
-
-## Sources and listeners
-
-- [Source directivity](directivity-from-geometry.md) describes how a speaker radiates.
-- [Moving sources and listeners](moving-sources.md) introduce time shifts and Doppler effects.
-- [Binaural sound and Ambisonics](binaural-ambisonics.md) preserve direction for playback.
-
-## Outdoor sound
-
-Follow a reflection from the [ground](outdoor-ground.md), see how
-[weather bends paths](outdoor-weather.md), or study
-[fluctuations caused by turbulence](outdoor-turbulence.md).
-
-## Technical details
-
-See [GPUs and large scenes](large-scenes.md), [equations](equations.md)
-and [references](../reference/bibliography.md).
-
+Auralis combines waves and rays into one impulse response.
+[See how a run works](overview.md) or look up a [term](../reference/glossary.md).
 
 ```{toctree}
 :hidden:
-:titlesonly:
 
 Overview <overview>
 Wave solver <wave-solver>
@@ -46,3 +21,28 @@ Equations <equations>
 Glossary <../reference/glossary>
 References <../reference/bibliography>
 ```
+
+## How sound travels
+
+At low frequencies, [waves](wave-solver.md) form room modes.
+At high frequencies, [rays](geometrical-solver.md) trace reflections.
+
+![Filter gains. Both reach 0.5 at 500 Hz.](../figures/crossover.svg)
+
+In this example, both filters pass half the amplitude at 500 Hz.
+[How the crossover works](hybrid.md)
+
+## Sources and listeners
+
+[Speaker directivity](directivity-from-geometry.md) · [Motion](moving-sources.md) ·
+[Headphones and Ambisonics](binaural-ambisonics.md)
+
+## Outdoor sound
+
+[Ground reflections](outdoor-ground.md) · [Wind and temperature](outdoor-weather.md) ·
+[Turbulence](outdoor-turbulence.md)
+
+## Technical details
+
+[Large scenes](large-scenes.md) · [Equations](equations.md) ·
+[References](../reference/bibliography.md)

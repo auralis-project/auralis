@@ -1,5 +1,12 @@
 # Rows of seats in the CR4 wave model
 
+With raised seat backs, the average of 14 runs gave smaller errors than Treble for all
+four room means and all four measures of variation. The result depends on how the runs
+are combined.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 With raised row backs in the wave model, the parameters averaged
 at each position over fourteen runs give smaller errors than
 Treble on all four published room means and all four published
@@ -246,3 +253,5 @@ Compare the two files written under `ROWS` with `benchmarks/treble/data/`.
   errors at each frequency. The error columns average individual
   seed errors. Taking differences between averaged columns can give
   a smaller value when errors have opposite signs.
+
+</details>

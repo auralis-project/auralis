@@ -1,5 +1,11 @@
 # Source filter phase and arrival time
 
+Changing the filter phase reduced the mean centre time error from 8.886 to 8.011 ms in
+CR4. The number of curves favouring each solver stayed the same.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The [driver crossover experiment](driver-crossover.md) compared a
 three-way loudspeaker with the measured BRAS source covariance.
 A spectrum can have more than one impulse response. This check
@@ -180,3 +186,5 @@ recordings. The rows `first`, `repeat` and `ensemble` average
 predictions at each position before scoring over the first fourteen,
 last fourteen and all 28 seeds respectively. The band file reports
 population spread errors averaged over individual runs.
+
+</details>

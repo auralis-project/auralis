@@ -5,7 +5,6 @@ Open `examples/notebooks/` and pick a notebook. You can also read the saved resu
 
 ```{toctree}
 :maxdepth: 1
-:titlesonly:
 
 ../tutorials/01_first_room
 ../tutorials/02_bras_seminar_room

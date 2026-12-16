@@ -1,9 +1,18 @@
 # Measured rooms and objects
 
-These results use the standard BRAS protocols. For different source models and solver
-settings, see the [comparison with Treble](bras-repeat.md).
+The seminar room has the smallest average error. The coupled rooms are
+hardest to predict, especially when the door is nearly closed.
 
 ## Rooms (CR scenes)
+
+![Mean errors range from 1.14 JND in CR2 to 3.75 in CR1.](../figures/room-errors.svg)
+
+One just noticeable difference (JND) is roughly the smallest change a
+listener can hear. **Lower is better.** These standard runs use a different
+protocol from the [Treble comparison](bras-repeat.md).
+
+<details class="report">
+<summary>Errors by room and frequency band</summary>
 
 Each room result is the mean error over the source and receiver pairs and the
 octave bands, in just noticeable differences (JND):
@@ -64,7 +73,16 @@ dodecahedron WAV and run
 The [published room curves](bras-comparison.md) for CR2 and
 CR4 use third octaves up to 4 kHz.
 
+</details>
+
 ## Scenes with one object (RS scenes)
+
+A screen, a solid body and rows of seats change the sound reaching the microphone.
+Insertion loss measures that change against the free field.
+Correlation is highest for the screen in third octaves (**0.913**).
+
+<details class="report">
+<summary>Insertion loss and microphone positions</summary>
 
 These scenes have a single condition. The metric is the **insertion loss**:
 the response with the object against the free-field response. It removes the
@@ -84,7 +102,15 @@ The position comes from the maker's drawing: 44 mm below the BRAS reference
 point. With the source at the reference point, the scores are 0.890 (RS7),
 0.836 (RS6) and, for RS5, 0.71 in raw insertion loss (0.76 at the woofer).
 
+</details>
+
 ## Reflection from a plane (RS1)
+
+Replacing the rigid floor changes the spectrum. The correlation with the
+measured change is **0.825** for the absorber and **0.826** for the diffuser.
+
+<details class="report">
+<summary>Floor states and input geometry</summary>
 
 RS1 compares a rigid floor with an absorbing floor and with a diffuser. The
 metric is the correlation of the transfer function differences between two
@@ -115,3 +141,5 @@ See {doc}`plane-reflection` for the microphone identification and the
 comparison with the two published difference plots. See {doc}`plane-spectra`
 for the 11 individual spectra and the measured loudspeaker response.
 The {doc}`plane-scattering` study checks a common wave grid on all 29 recordings.
+
+</details>

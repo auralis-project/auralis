@@ -16,7 +16,6 @@ results and limits for its own comparison. Start with the
 
 ```{toctree}
 :hidden:
-:titlesonly:
 
 research-rooms
 research-sources

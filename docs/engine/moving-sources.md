@@ -1,10 +1,16 @@
 # Moving sources and listeners
 
-![Moving-source auralisation](../figures/auralisation_moving.svg)
+A passing source changes pitch because its distance to you changes.
+Auralis updates the direct sound at each sample and blends the slower
+changes in reverberation between key frames.
 
-An animated render plays a dry signal through a scene where the source, the
-listener or both move. The response changes all the time, so Auralis cannot
-use one fixed impulse response. It splits the sound into four parts.
+![Direct sound, reflections, late sound and low frequencies](../figures/auralisation_moving.svg)
+
+Moving both the source and listener can require many more wave runs than
+moving just one. [Estimate the cost first](large-scenes.md).
+
+<details class="report">
+<summary>Timing, reflections, key frames and mixing</summary>
 
 ## 1. The direct sound
 
@@ -61,3 +67,5 @@ and cross-faded.
   get it with the coherence of a diffuse field.
 - The result is normalised and written as a WAV file. The credits of the
   recordings and of the head go into a text file next to it.
+
+</details>

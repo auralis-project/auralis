@@ -1,5 +1,11 @@
 # Wave spacing at fixed geometry sampling density
 
+A finer grid improved the CR2 transfer correlations. The error in how clarity varies
+between seats rose from 0.561 to 0.615 dB.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The finer grid increases the smallest correlation lead over Treble
 on the published CR2 transfer functions from 0.0111 to 0.0377
 when averaging two placements. It also increases the error on CR2
@@ -223,3 +229,5 @@ ahead on all three measures for the original matrix and diagonal
 control. For the original matrix the transfer check verifies
 every full-range score for the two published pairs against the
 separate room study calculation.
+
+</details>

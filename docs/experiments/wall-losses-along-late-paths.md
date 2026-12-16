@@ -1,5 +1,12 @@
 # Wall losses along late paths
 
+Which surfaces absorb the sound that reaches a listener? This check repeats the same
+ray paths with slightly less reflection to estimate how often the paths hit each
+material.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 `benchmarks/validation/rendering/loss_check.py` measures which walls the energy reaching the receiver has
 encountered. It replays the native tracer with the same seeds and slightly lower
 energy reflection factors. A path with $n$ contacts with a material loses a factor
@@ -47,3 +54,5 @@ concentration of absorption on the seats or making every bounce diffuse fails
 to shorten the decay. Changing how losses accumulate along the path has a much
 larger effect. The distance control checks the diffuse assumption. It cannot
 establish which model best describes the actual surfaces.
+
+</details>

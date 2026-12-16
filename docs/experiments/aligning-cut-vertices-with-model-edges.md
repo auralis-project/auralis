@@ -1,5 +1,12 @@
 # Aligning cut vertices with model edges
 
+A coarse mesh can miss the edge of a panel. `snap_creases` moves nearby boundary
+vertices onto model edges. It rejects moves that would collapse or badly distort a
+cell.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 Set `DGOptions(cut_cells=True, snap_creases=True, ...)` to move boundary
 vertices onto creases. The default is off. Two adjacent cut nodes must
 hit planes sharing a finite model edge. The edge must have exactly two
@@ -462,3 +469,5 @@ The span file gives each projection and its mode count. The pairs file
 includes all ten positions. Exclude MP5 for CR4 when reproducing the
 table. The two gap columns compare each exchanged spectrum with the
 original spectrum on the opposite mesh.
+
+</details>

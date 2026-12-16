@@ -1,5 +1,12 @@
 # Multiple diffraction over the seat array
 
+The four published LS1 positions include listeners between the seat rows and beyond
+them. With the measured speaker response, the pitch grid kept its advantage at all four
+microphones.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The [Treble RS7 study](https://docs.treble.tech/validation/fundamental-effects/RS7)
 describes two sources. Its four Figure 2 plots identify LS1 only.
 MP1 and MP2 lie beyond the array. MP3 and MP4 lie between the rows.
@@ -153,3 +160,5 @@ See `benchmarks/treble/data/rs7_scores.csv`. The first table uses LS1, `mode=pit
 `window=80`, `band=article` and `reference=plot`. The second table uses
 the same window and band with `reference=full` and all configurations.
 The CSV also includes the shorter band and the matched windows.
+
+</details>

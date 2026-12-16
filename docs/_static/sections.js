@@ -11,7 +11,8 @@ function followStudy(id) {
     return;
   }
 
-  const reports = document.getElementById("experimental-wave-and-rendering-options");
+  const reports = document.getElementById("experimental-wave-and-rendering-options")
+    ?.closest("article");
   if (!reports) return;
 
   // Sphinx numbered the repeated "Measured rooms" headings.
@@ -38,7 +39,8 @@ function showSection() {
     followStudy(id);
     return;
   }
-  const parent = target.closest("details") || target.querySelector(":scope > details");
+  const parent = target.closest("details") ||
+    (target.matches("h2") && target.nextElementSibling?.closest("details"));
   if (parent) {
     parent.open = true;
     target.scrollIntoView();

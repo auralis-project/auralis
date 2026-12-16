@@ -1,9 +1,17 @@
 # Outdoor ground
 
-Outdoors, the ground is often the only surface near the sound path. The sound
-reflected by the ground meets the direct sound and interferes with it. This is
-the **ground effect**. It raises the low frequencies and digs a dip, often
-between 200 Hz and 1 kHz over grass.
+Sound reaches the listener along two paths, directly and by reflection
+from the ground. At some frequencies the waves cancel, leaving a dip in level.
+
+![Interference between direct sound and a ground reflection](../figures/verification/ground_effect.png)
+
+Over grass, the dip often falls between **200 Hz and 1 kHz**.
+Its position depends on the ground, the heights and the distance.
+
+[Check the ground model against an exact solution](../validation/exact-solutions.md#ground-effect).
+
+<details class="report">
+<summary>Ground classes, screens and accuracy checks</summary>
 
 ## Why a plane wave is not enough
 
@@ -340,3 +348,5 @@ The wave solver handles the ground as a wall with the same model.
 ## Equations and references
 
 The works cited on this page are listed in {ref}`bib-outdoor`.
+
+</details>

@@ -4,7 +4,6 @@ Effects of room shape, coupled spaces and the seats in CR4.
 
 ```{toctree}
 :maxdepth: 1
-:titlesonly:
 
 cr2-geometry
 coupled-curves

@@ -1,46 +1,29 @@
 # Overview
 
-![Auralis engine overview](../figures/engine_overview.svg)
+A run starts with a scene and ends with a sound you can play or measure.
 
-Auralis computes impulse responses with two solvers and joins them.
+![From a 3D model to an impulse response](../figures/engine_overview.svg)
 
 ## Why two solvers
 
-Geometrical acoustics treats sound as rays. This is accurate when the
-wavelength is small compared with the surfaces and distances of the scene. At low
-frequencies it is not. Sound bends around objects, rooms have separate modes
-and waves interfere. A ray model misses all of this.
+Waves capture the way bass builds up in a room. Rays can follow thousands of
+reflections at higher frequencies without a fine grid.
 
-A wave solver gets these effects right, but its cost grows with the fourth
-power of the frequency. Solving the whole audible range with waves is not
-practical for a room or a street.
+## The steps of a run
 
-So Auralis uses each method where it works:
+1. Place the source and listener. Assign [materials](../user-guide/materials.md).
+2. Compute the [wave](wave-solver.md) and [ray](geometrical-solver.md) responses.
+3. [Join the bands](hybrid.md) and [measure the response](../user-guide/results.md).
+4. [Listen](../user-guide/listening.md) by applying the response to a dry recording.
+
+
+<details class="report">
+<summary>Solver comparison, hardware and references</summary>
 
 | Band | Solver | Captures |
 |---|---|---|
 | Below the transition frequency fc | Wave-based solver (FDTD) | Modes, interference, diffraction, the phase of wall reflections |
 | Above fc | Geometrical acoustics | Specular and diffuse reflections, edge diffraction, air absorption |
-
-## The steps of a run
-
-1. **Scene.** The model, its materials, the sources, the receivers and the
-   air.
-2. **Wave band.** The FDTD solver builds a grid of cells, injects an impulse
-   at the source and records the pressure at the receivers. See
-   {doc}`wave-solver`.
-3. **Geometrical band.** Image sources, edge diffraction and stochastic ray
-   tracing give a list of sound events and an energy histogram (the
-   echogram). A synthesis step turns them into binaural and Ambisonics
-   responses. See {doc}`geometrical-solver`.
-4. **Crossover.** The wave band goes through a low-pass filter at fc, the
-   geometrical band through a high-pass filter. The two filters add up to one.
-   The sum is the hybrid response. See {doc}`hybrid`.
-5. **Parameters.** ISO 3382-1 parameters, G, SPL and STI come from the
-   omnidirectional response.
-6. **Auralisation.** The responses are convolved with dry sound, for a fixed
-   or moving listener. See {doc}`moving-sources` and
-   {doc}`binaural-ambisonics`.
 
 ## Hardware
 
@@ -64,3 +47,5 @@ These rules guide every change to the engine.
 Every scheme of the engine is written out, as the code implements it, in
 {doc}`equations`. The methods, the data and the standards are listed in
 {doc}`../reference/bibliography`.
+
+</details>

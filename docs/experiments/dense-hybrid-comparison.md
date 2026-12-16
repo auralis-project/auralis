@@ -1,5 +1,11 @@
 # Dense hybrid comparison
 
+This test uses 1.2 million rays and a 15 cm receiver. Mean clarity errors were 0.860 dB
+in the seminar room and 1.096 dB in the auditorium.
+
+<details class="report">
+<summary>Settings, tests and results</summary>
+
 The `--dense` option of `benchmarks/bras/rooms/room_curves.py` repeats the
 {doc}`../validation/solver-options` comparison with 13.5 grid points per wavelength,
 all candidate planes, a 0.15 m receiver and 1.2 million rays.
@@ -30,3 +36,5 @@ less than the change from reanalysing the recordings. EDT increases in
 both rooms as the resolution goes from 13.5 to 18. Higher grid resolution
 alone does not close the gap. These are separate fixed configurations.
 Selecting the lowest error per metric would give an unrealizable result.
+
+</details>

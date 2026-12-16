@@ -1,7 +1,10 @@
 # Wave and rendering options
 
-Use the Python `engine` dictionary to try one change at a time. These options
-default to off. They leave the published BRAS configurations unchanged.
+These settings are off by default. Change one at a time and
+compare with the same scene and source positions.
+
+<details class="report">
+<summary>Try an option in Python</summary>
 
 ```python
 import auralis
@@ -19,6 +22,11 @@ result = sim.run()
 print(result.meta["wave_failed"])
 ```
 
+</details>
+
+<details class="report">
+<summary>Discrete wall fit</summary>
+
 ## Discrete wall fit
 
 Set `engine={"fdtd_signed_wall_fit": True}` to fit the absorption
@@ -32,6 +40,11 @@ Physical material models and prescribed admittances keep their own filters.
 With smoothed directional apertures, mean EDT error falls from .205 to
 .148 s in CR2 and rises from .212 to .216 s in CR4. See the discrete
 wall comparison below for the other settings and controls.
+
+</details>
+
+<details class="report">
+<summary>Smoothed directional apertures</summary>
 
 ## Smoothed directional apertures
 
@@ -53,6 +66,11 @@ the conformal corrections was 3.65 s in CR2 and 49.75 s in CR4.
 Reusing them for a second source took less than .1 s and .2 s,
 respectively. These are medians over six runs per room with five
 receivers per source. They exclude wave propagation.
+
+</details>
+
+<details class="report">
+<summary>Oblique walls and grazing incidence</summary>
 
 ## Oblique walls and grazing incidence
 
@@ -84,6 +102,11 @@ pairs and six octaves from 125 Hz to 4 kHz. Each cell gives baseline / wall fram
 | CR3 | 12.70 / 13.45 | 13.60 / 13.56 | 1.39 / 1.48 |
 | CR4 | 13.72 / 11.52 | 16.88 / 17.03 | 1.45 / 1.44 |
 
+</details>
+
+<details class="report">
+<summary>Narrow openings</summary>
+
 ## Narrow openings
 
 `fdtd_refine_openings=True` solves the flow through a gap on a finer local grid.
@@ -104,6 +127,11 @@ Raising the limit to 480 million changed conductance from 15.36 to 15.57.
 Across four pairs at 125 and 250 Hz the C50 mean absolute error rose from 2.852
 to 2.865 dB. The decay was too short to judge T30 for two pairs.
 
+</details>
+
+<details class="report">
+<summary>Directional low frequencies</summary>
+
 ## Directional low frequencies
 
 `wave_ambi_order=1` adds six world axis probes per listener.
@@ -117,6 +145,11 @@ Order 2 preserved all six reported omni metrics for all 34 pairs in CR1 to CR4.
 One run per room took 51, 78, 80 and 103 seconds with order 2, compared with
 44, 58, 64 and 81 seconds with W alone. The plane wave test checks direction and
 head rotation. Omni agreement alone cannot establish directional accuracy.
+
+</details>
+
+<details class="report">
+<summary>Measured heads and late reflections</summary>
 
 ## Measured heads and late reflections
 
@@ -147,6 +180,11 @@ Spectral coherence improved late coherence in every room. In CR3 it also
 increased direct sound time error from 4.82 to 10.20 microseconds. These are
 signal comparisons. Listening preferences remain untested.
 
+</details>
+
+<details class="report">
+<summary>Reproduce the checks</summary>
+
 ## Reproduce the checks
 
 Run from the repository root with the native libraries built. The spatial check
@@ -165,6 +203,11 @@ python -m benchmarks.validation.rendering.head_check "$HEAD_NPZ"
 python -m benchmarks.validation.rendering.spatial_check CR2 spatial-cr2
 ```
 
+</details>
+
+<details class="report">
+<summary>Multiple listeners</summary>
+
 ## Multiple listeners
 
 A simulation reuses one native scene, the reflector planes and CUDA trace
@@ -182,6 +225,11 @@ from 7.45 ms to 1.79 ms with scene reuse. The small total change is within the
 observed run to run variation. All twelve results had the same SHA-256 digest
 over the impulse responses, Ambisonics, energy and direction histograms and
 pair parameters.
+
+</details>
+
+<details class="report">
+<summary>Public room comparisons</summary>
 
 ## Public room comparisons
 
@@ -1005,6 +1053,11 @@ Event totals cover all ten pairs. The serialized lists matched byte
 for byte in all 40 comparisons. These timings exclude the wave solver,
 ray tracing of the late field and rendering.
 
+</details>
+
+<details class="report">
+<summary>CPU wave solver with multiple receivers</summary>
+
 ## CPU wave solver with multiple receivers
 
 The native CPU solver keeps its worker threads for the duration of a
@@ -1036,3 +1089,5 @@ overhead on this small grid. Four threads are already competitive
 at second order. With one thread the fourth order run took about 3%
 longer. These times cover only the wave kernel. They exclude geometry
 preparation and rendering.
+
+</details>

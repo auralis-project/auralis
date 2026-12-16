@@ -1,5 +1,11 @@
 # Frequency dependence within the driver crossover
 
+One speaker model gave smaller errors than Treble on 12 of 14 published curves. The
+exceptions were the spread of early decay time in CR2 and of centre time in CR4.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 With one source model in both rooms, the 28-run comparison
 favours Auralis on 12 of 14 published mean and spread curves.
 Treble leads on the variation of early decay time in CR2 and
@@ -285,3 +291,5 @@ columns count single band omissions that preserve the lead on
 population spread in the order EDT, Ts, C50 and, for CR4, D50.
 The final lines give pooled margins for the original and additional
 series. A positive value means a smaller error for Auralis.
+
+</details>

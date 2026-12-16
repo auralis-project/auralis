@@ -1,5 +1,12 @@
 # A three-dimensional loudspeaker model for RS5
 
+Seven of nine source and microphone pairs improved on both metrics against both
+references. At LS3 to MP1, correlation improved but the plotted RMS error still
+exceeded Treble’s by 0.061 dB.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 In the [screen experiment](screen-edge.md), the wave model uses a
 first-order directional source at the woofer. Multiplying by the
 [measured on-axis response](source-response.md) puts back the
@@ -189,3 +196,5 @@ The copies in `benchmarks/treble/data/` contain the following results.
   the unused directions at each fitted frequency before the taper.
 - The forward comparison comes from `rs_source.csv` using
   `scene=RS5`, `mode=aligned` and `phase=measured`.
+
+</details>

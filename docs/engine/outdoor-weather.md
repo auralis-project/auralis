@@ -1,22 +1,18 @@
 # Weather and refraction
 
-The speed of sound in air changes with height. Temperature changes it, and
-wind adds its own speed along the path. When the speed grows with height, sound
-bends back down to the ground. This happens downwind, or at night over cool
-ground. When the speed falls with height, sound bends up and leaves a shadow
-zone near the ground. This happens upwind, or on a sunny afternoon. Beyond about
-100 m these effects change levels by 10 dB or more.
+Wind and temperature change how fast sound travels at different heights.
+This bends the sound path.
 
-Auralis has three tools for this, in three modules:
+| Conditions | What a listener near the ground may hear |
+| --- | --- |
+| Downwind or cool ground at night | Sound bends down and can carry farther. |
+| Upwind or warm ground by day | Sound bends up and can leave a quiet area. |
 
-- `auralis.engine.propagation.weather` builds sound speed profiles.
-- `auralis.engine.propagation.pe` solves the parabolic equation. It is a wave method for long
-  ranges and low frequencies.
-- `auralis.engine.propagation.curved_rays` finds the curved rays of a linear profile. It is
-  fast and works best at high frequencies.
+Over distances beyond 100 m, the change in level can exceed **10 dB**.
+[Turbulence](outdoor-turbulence.md) can scatter sound back into quiet areas.
 
-They work as standalone functions, and `bake` uses them in open scenes through
-`BakeConfig.weather` (see the end of this page).
+<details class="report">
+<summary>Weather profiles, curved rays and benchmark cases</summary>
 
 ## Sound speed profiles
 
@@ -370,3 +366,5 @@ renders. Each of the last three says so when a weather is set.
 ## Equations and references
 
 The works cited on this page are listed in {ref}`bib-outdoor`.
+
+</details>

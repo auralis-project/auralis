@@ -1,16 +1,27 @@
-# Repeating the BRAS comparison with new ray seeds
+(repeating-the-bras-comparison-with-new-ray-seeds)=
+# Repeating the BRAS tests
 
-Auralis has smaller errors on **50 of 50 comparable published
-results** in the experiments below. The count holds for the
-original 56 ray seeds and separately for the next 56. Only
-the 16 CR2 and CR4 comparisons use these new runs. The remaining
-34 are fixed results from earlier experiments.
+We repeated the 16 CR2 and CR4 comparisons with **56 new ray seeds**.
+The other 34 results stayed fixed. The count against the published curves
+held in both groups.
 
-With the same predictions against a fresh analysis of the
-recordings, Auralis leads on 48, Treble on one and one is
-unresolved. Several plotted leads are smaller than the uncertainty
-in reading the figures. These counts describe the stated tests
-and protocols. They do not establish superiority in other rooms.
+The counts below show how often Auralis was closer than Treble.
+
+| Test | Plot | Recording |
+| --- | ---: | ---: |
+| Object spectra | 26/26 | 25/26 |
+| Coupled rooms | 8/8 | 8/8 |
+| Seminar room | 8/8 | 8/8 |
+| Auditorium | 8/8 | 7/8 |
+| **Total** | **50/50** | **48/50** |
+
+The recording favours Treble on one CR4 comparison. One screen result is too close to call.
+Several leads are smaller than the uncertainty in reading a plot.
+These counts apply to the tested scenes and settings.
+
+
+<details class="report">
+<summary>Scoring rules, room errors and commands</summary>
 
 ## What counts as a comparison
 
@@ -193,3 +204,5 @@ same set of tables to check another export.
 python -m benchmarks.treble.bras_coverage
 python -m benchmarks.treble.bras_coverage --ddof 1
 ```
+
+</details>

@@ -1,5 +1,12 @@
 # CR2 grid orientation and resolution
 
+A grid that predicts the room average well can miss the response at one seat. None of
+the tested grids beat Treble on both mean early decay time and the 1 Hz correlation at
+MP4.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The [matched tail study](driver-tail.md) reduced the mean errors on
 the three published CR2 room parameters. For the LS1 to MP4 transfer
 function the simulation still had a lower correlation than the
@@ -215,3 +222,5 @@ each stored pressure. It writes `driver_grid.csv` and
 `driver_grid_transfer.csv`. The copies in `benchmarks/treble/data/` include
 both measurement references. The `title` rows use the alternate
 source label for the second transfer plot.
+
+</details>

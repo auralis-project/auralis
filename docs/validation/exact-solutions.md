@@ -1,5 +1,17 @@
 # Verification against exact solutions
 
+In a rectangular box with rigid walls, the dimensions alone give the
+resonance frequencies. We compare those frequencies with simulated peaks.
+
+![Simulated peaks and exact room modes](../figures/verification/box_modes.png)
+
+The peaks shift with the grid and the wall treatment.
+These checks isolate numerical error. See [measured rooms](bras-results.md)
+for the combined effect of geometry, materials and solver settings.
+
+<details class="report">
+<summary>All nine tests, errors and reference solutions</summary>
+
 The BRAS comparisons check the whole chain against measurements. This page
 checks the solvers themselves. Each case is a problem with an exact or
 analytic solution. The engine solves the same problem, and the page gives the
@@ -543,3 +555,5 @@ What this shows:
   problems. *Journal of the Acoustical Society of America* 44(1), 41-58.
 - Waterhouse, R. V. (1955). Interference patterns in reverberant sound fields.
   *Journal of the Acoustical Society of America* 27(2), 247-258.
+
+</details>

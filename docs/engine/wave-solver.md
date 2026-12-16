@@ -1,8 +1,18 @@
 # Wave-based solver (FDTD)
 
-The wave solver computes the sound pressure in the air at many points in
-space and many times. It uses the finite-difference time-domain method
-(FDTD).
+In a room, bass can sound loud at one seat and weak at the next.
+The wave solver tracks pressure on a grid to capture these differences.
+
+![Room modes compared with the exact frequencies of a box](../figures/verification/box_modes.png)
+
+The peaks are room modes. In a simple box, we can calculate where they
+should fall and [check the solver](../validation/exact-solutions.md#modes-of-a-rigid-box).
+
+With a 500 Hz crossover, each grid cell is about **5 cm** wide at the default
+resolution. A finer grid takes more memory. [Check the cost](large-scenes.md).
+
+<details class="report">
+<summary>Grid, walls, sources and calibration</summary>
 
 ## The grid
 
@@ -217,3 +227,5 @@ high-pass filter at 16 Hz to the output of closed rooms.
 
 The equations of the wave solver, as the code implements them, are in part 1
 of {doc}`equations`. The methods it builds on are listed in {ref}`bib-fdtd`.
+
+</details>

@@ -1,20 +1,16 @@
 # Turbulence
 
-The air is never quite still. Eddies of wind and warm air drift through it, and
-the speed of sound changes a little from one eddy to the next. Sound that
-crosses them arrives with a phase and a level that wander. This has three
-effects that matter outdoors:
+Small changes in wind and temperature make distant sounds fluctuate.
 
-- The direct sound and its ground reflection no longer interfere perfectly. The
-  deep dips of the ground effect fill in.
-- Some sound is scattered into shadow zones, behind screens and in upward
-  refraction. The shadow is never as deep as the still-air models predict.
-- Levels flicker over time. A distant road or aircraft sounds alive, not frozen.
+- Dips from [ground reflections](outdoor-ground.md) become less pronounced.
+- Some energy reaches listeners behind screens.
+- The level changes over time.
 
-`auralis.engine.propagation.turbulence` models the three. The bake uses the first two
-through `BakeConfig.turbulence`. The third is a time series for renders.
-Everything is off by default. With it off, the results are bit-identical to
-an engine without the turbulence code.
+Turbulence is **off by default**. `BakeConfig.turbulence` controls the first
+two effects. Moving audio can use a separate time series for the third.
+
+<details class="report">
+<summary>Model settings, equations and limits</summary>
 
 ## Describing the turbulence
 
@@ -307,3 +303,5 @@ computation was compared.
 ## Equations and references
 
 The works cited on this page are listed in {ref}`bib-outdoor`.
+
+</details>

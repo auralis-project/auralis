@@ -1,5 +1,11 @@
 # Diffraction around a finite body
 
+Two microphones at different heights respond differently when the simulation boundary
+moves. A larger domain does not guarantee a smaller error at both positions.
+
+<details class="report">
+<summary>Full study and data</summary>
+
 The [Treble RS6 article](https://docs.treble.tech/validation/fundamental-effects/RS6)
 shows two transfer functions for LS3 in Figure 2. MP2 is 0.4 m above
 the floor and MP3 is 0.8 m above it. The article gives no numerical
@@ -187,3 +193,5 @@ except for the 10 mm grids and the chamber runs described above.
 The suffixes `ref` and `round` select the reference point and article coordinates.
 The other bounded cases use the woofer. The window column gives seconds
 after onset or `origin` for the first 40 ms.
+
+</details>
