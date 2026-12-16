@@ -8,7 +8,7 @@ and what the default settings give.
 All numbers and figures come from one script:
 
 ```bash
-python tools/convergence_suite.py --out convergence_out
+python -m benchmarks.validation.solvers.convergence_suite --out convergence_out
 ```
 
 It saves the numbers of each case as JSON and draws the figures into
@@ -138,7 +138,7 @@ Error of the (1, 0, 0) and (0, 1, 0) modes, in %:
 The grid steps are 16.9, 8.5, 4.2 and 2.1 cm (transitions of 150 to 1 200 Hz).
 T20 per octave is the mean of four receivers. An octave counts only when it is
 below the transition of its grid. This is the bench of
-`tools/conformal_convergence.py`, run through the engine's wave band.
+`benchmarks/validation/solvers/conformal_convergence.py`, run through the engine's wave band.
 
 There is no exact T20 for this room. The reference is the finest grid (2.1 cm,
 3.1 million cells) of the aligned box, where the staircase and the anisotropic
@@ -183,7 +183,7 @@ At 63 Hz, every correction and grid is within 7.3 % of the reference.
 
 ### Why the turned box converges slowly
 
-`tools/oblique_wall_check.py` takes the turned box apart, one effect at a time:
+`benchmarks/validation/solvers/oblique_wall_check.py` takes the turned box apart, one effect at a time:
 
 - **Area and volume are exact.** The open faces of the conformal corrections
   match the true wall area within 0.1 % in the turned box at 4.2 cm.

@@ -162,9 +162,7 @@ def test_sofa_pairs():
     """The SOFA extractor reads positions and labels from a compliant
     synthetic file (cartesian SourcePosition, EmitterID)."""
     h5py = pytest.importorskip("h5py")
-    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..",
-                                    "tools"))
-    import sofa_pairs
+    from BRAS import sofa_pairs
     with tempfile.TemporaryDirectory() as tmp:
         p = os.path.join(tmp, "t.sofa")
         with h5py.File(p, "w") as f:

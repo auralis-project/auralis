@@ -5,7 +5,7 @@ Read this page before you share files or results.
 
 | Data | Where | Licence | Notes |
 |---|---|---|---|
-| Auralis code | `auralis/`, `native/`, `tools/` | MIT | |
+| Auralis code | `auralis/`, `native/`, `tools/`, `benchmarks/` | MIT | |
 | BRAS database | `data_bras/` | CC BY-SA 4.0 | Download it from TU Berlin (DepositOnce). Not in the repository. |
 | Files derived from BRAS | `BRAS/` (geometry, manifests, reports) | CC BY-SA 4.0 | Converted geometry, materials and positions used by the bench and by the BRAS examples. See `BRAS/LICENSE.md`. The scripts are MIT. |
 | FABIAN head | `data_hrtf/` | CC BY 4.0 | Credit TU Berlin (Brinkmann et al.) in any render that uses it. |

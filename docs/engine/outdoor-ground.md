@@ -176,7 +176,7 @@ alpha = poromat.alpha_bands(spec)       # random-incidence α for the rays
 
 ## Checked against the exact solution
 
-`tools/ground_effect_check.py` compares the engine with the analytic solution
+`benchmarks/validation/solvers/ground_effect_check.py` compares the engine with the analytic solution
 for a point source over a flat ground, in third octaves from 50 Hz to 4 kHz.
 The source is at 1 m and the receiver at 1.5 m, unless noted.
 
@@ -206,7 +206,7 @@ image sources use, so a facade works too. Each ground bounce gets its
 spherical-wave coefficient. Each path keeps the complex UTD coefficient, so the
 four paths interfere with their true phases.
 
-`tools/screen_ground_check.py` compares this with the wave solver. The screen
+`benchmarks/validation/outdoor/screen_ground_check.py` compares this with the wave solver. The screen
 is 2 m high and 5 m from the source. The source is at 0.5 m and the receiver at
 1.5 m, 10 m away. Levels are re free field in third octaves.
 
@@ -243,7 +243,7 @@ coefficient tends to the half-plane instead. A screen thinner than 6 cm is still
 one half-plane edge. Rays oblique to the edges get the 1/sin β of each edge's
 coefficient.
 
-**Checked against an exact solution.** `tools/edge_bem_reference.py` solves the
+**Checked against an exact solution.** `benchmarks/validation/solvers/edge_bem_reference.py` solves the
 problem with boundary elements: a long rigid screen 3 m high on a rigid ground,
 source at 0.5 m, receiver at 1.5 m and 10 m. With a line source, in third
 octaves from 63 to 630 Hz, the largest deviations are:
@@ -263,7 +263,7 @@ With a point source, the engine's paths over the screen 1 m thick are within
 screen, they are within 0.8 dB. Without the 1/sin β, they are 2.6 to 4.1 dB
 too low there.
 
-`tools/screen_ground_check.py` compares the same paths with the wave solver: a
+`benchmarks/validation/outdoor/screen_ground_check.py` compares the same paths with the wave solver: a
 screen 2 m high, 1 m thick or two of them 3 m apart, the ground running through
 the absorbing layer (`--box 4 --fc 600`). Largest deviations from 100 to 315 Hz,
 where the wave solver is converged:
@@ -307,7 +307,7 @@ The wave solver handles the ground as a wall with the same model.
   class D ground at 5 m (source at 1 m, receiver at 1.5 m, transition at 300 Hz,
   3 m margin), the largest error up to 315 Hz is 0.2 dB with the anisotropic
   correction, 3.5 dB with the plain staircase and 10.2 dB with the default one.
-  `tools/ground_effect_check.py --box 3 --pml 28 --conformal default` runs this
+  `python -m benchmarks.validation.solvers.ground_effect_check --box 3 --pml 28 --conformal default` runs this
   comparison.
 - **Grazing paths need points per wavelength.** The cells next to a wall run at
   second order. At grazing incidence their reflection is too strong, and the

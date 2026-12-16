@@ -193,30 +193,30 @@ for axes in 000 111
 do
     for unit in low mid high
     do
-        AURALIS_SUBGRID_MAX=200 python tools/wall_grids.py CR2 cr2.svg "$CR2_SOFA" \
+        AURALIS_SUBGRID_MAX=200 python -m benchmarks.bras.grids.wall_grids CR2 cr2.svg "$CR2_SOFA" \
             "$MESH" "$CROSS" "$DENSE" "$unit" "$axes" --ppw 13.5 \
             > "$DENSE/CR2-$axes-$unit.log" 2>&1
-        AURALIS_SUBGRID_MAX=200 python tools/wall_grids.py CR4 cr4.svg "$CR4_SOFA" \
+        AURALIS_SUBGRID_MAX=200 python -m benchmarks.bras.grids.wall_grids CR4 cr4.svg "$CR4_SOFA" \
             "$ROWS" "$CROSS" "$DENSE" "$unit" "$axes" --ppw 13.5 \
             > "$DENSE/CR4-$axes-$unit.log" 2>&1
     done
 done
-python tools/grid_resolution.py CR2 "$MESH" "$CROSS" "$WALLS" "$FINE" "$DENSE" \
+python -m benchmarks.bras.grids.grid_resolution CR2 "$MESH" "$CROSS" "$WALLS" "$FINE" "$DENSE" \
     cr2.svg "$CR2_SOFA" "$DENSE" --plots mp4.svg mp5.svg --workers 4
-python tools/grid_resolution.py CR4 "$ROWS" "$CROSS" "$WALLS" "$FINE" "$DENSE" \
+python -m benchmarks.bras.grids.grid_resolution CR4 "$ROWS" "$CROSS" "$WALLS" "$FINE" "$DENSE" \
     cr4.svg "$CR4_SOFA" "$DENSE" --workers 4
 for suffix in "" "_bands"
 do
     cat "$DENSE/grid_resolution_CR2$suffix.csv" > "$DENSE/grid_resolution$suffix.csv"
     tail -n +2 "$DENSE/grid_resolution_CR4$suffix.csv" >> "$DENSE/grid_resolution$suffix.csv"
 done
-python tools/grid_transfer.py "$MESH" "$CROSS" "$WALLS" "$DENSE" "$CR2_SOFA" \
+python -m benchmarks.bras.grids.grid_transfer "$MESH" "$CROSS" "$WALLS" "$DENSE" "$CR2_SOFA" \
     mp4.svg mp5.svg "$DENSE"
-python tools/offset_summary.py "$DENSE" --study grid_resolution
+python -m benchmarks.bras.grids.offset_summary "$DENSE" --study grid_resolution
 ```
 
 Omit the folder from the last command to read the archived
-tables in `tools/data/`. The `_bands` table uses population
+tables in `benchmarks/treble/data/`. The `_bands` table uses population
 deviations. The `_transfer` table contains individual scores.
 The `_checks` table contains mean gains and counts of runs
 ahead on all three measures for the original matrix and diagonal

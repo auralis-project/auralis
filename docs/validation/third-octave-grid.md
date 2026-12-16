@@ -87,12 +87,12 @@ Use the inputs from the [phase study](driver-phase.md#reproduction).
 Set `BANDS` to an output folder outside the repository.
 
 ```bash
-python tools/third_octave_grid.py "$MESH" "$ROWS" "$CROSS" cr2.svg cr4.svg \
+python -m benchmarks.bras.grids.third_octave_grid "$MESH" "$ROWS" "$CROSS" cr2.svg cr4.svg \
     "$CR2_SOFA" "$CR4_SOFA" "$BANDS" --workers 4
 ```
 
 Compare `third_octave_grid.csv` and `third_octave_bands.csv` with
-the tables in `tools/data/`. Select numeric seeds and `ddof=0`
+the tables in `benchmarks/treble/data/`. Select numeric seeds and `ddof=0`
 for the tables above. The band file includes the exact boundaries,
 measured targets and average errors for each grid. The nominal
 rows reproduce the original causal study exactly.

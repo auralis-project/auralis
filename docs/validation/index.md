@@ -5,6 +5,14 @@ Simulation from TU Berlin. BRAS has measured impulse responses, room models
 and measured material data for a set of scenes. Its data is free (CC BY-SA
 4.0).
 
+Run the commands from the repository root. The scene files and reference runs are in
+`BRAS/`. The studies are in `benchmarks/bras/`. To check the published results from the
+saved tables, run the following command. It needs only the Python standard library.
+
+```bash
+python -m benchmarks.treble.bras_coverage
+```
+
 ## The rules
 
 - **No fitting to the target.** Materials come from the BRAS material data

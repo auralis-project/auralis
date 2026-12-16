@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(_HERE, "..", ".."))
 sys.path.insert(0, os.path.join(_HERE, "..", "RS5"))
 import bras_simple as B                                   # noqa: E402
 import rs5_diffraction_edge as R                         # noqa: E402
-import rs7_seat_dip_utd as U7                             # noqa: E402 (beams)
+from BRAS.RS7 import rs7_seat_dip_utd as U7  # noqa: E402
 from auralis.engine.fdtd import run_low_band              # noqa: E402
 
 # Cramer c (JASA 1993) at 19.2 degC / 40.3 % (BRAS Documentation.pdf). The

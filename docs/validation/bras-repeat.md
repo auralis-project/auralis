@@ -171,14 +171,14 @@ mkdir -p "$VALIDATION"
 seeds="1234 $(seq 57234 1000 112234)"
 for unit in low mid high
 do
-    python tools/driver_pressure.py CR2 cr2.svg "$VALIDATION/check2" "$CR2_SOFA" \
+    python -m benchmarks.bras.sources.driver_pressure CR2 cr2.svg "$VALIDATION/check2" "$CR2_SOFA" \
         $seeds --eyring-match --grid rot9 --unit "$unit" --cache-waves \
         --resonance --cr2-mesh "$MESH/source.obj"
-    python tools/driver_pressure.py CR4 cr4.svg "$VALIDATION/check4" "$CR4_SOFA" \
+    python -m benchmarks.bras.sources.driver_pressure CR4 cr4.svg "$VALIDATION/check4" "$CR4_SOFA" \
         $seeds --eyring-match --grid rot9 --unit "$unit" --cache-waves \
         --resonance --seat-rows raised
 done
-python tools/bras_repeat.py "$MESH" "$ROWS" "$CROSS" "$REPEAT" "$VALIDATION" \
+python -m benchmarks.treble.bras_repeat "$MESH" "$ROWS" "$CROSS" "$REPEAT" "$VALIDATION" \
     "$WALLS" "$FINE/fourth" "$PANELS" "$COMMON" cr2.svg cr4.svg \
     "$CR2_SOFA" "$CR4_SOFA" mp4.svg mp5.svg "$VALIDATION" --workers 4
 ```
@@ -190,6 +190,6 @@ standard library. Supply an optional folder containing the
 same set of tables to check another export.
 
 ```bash
-python tools/bras_coverage.py
-python tools/bras_coverage.py --ddof 1
+python -m benchmarks.treble.bras_coverage
+python -m benchmarks.treble.bras_coverage --ddof 1
 ```

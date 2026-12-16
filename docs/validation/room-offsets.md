@@ -166,27 +166,27 @@ for axes in 111 100 010 001 011 101 110 centred
 do
     for unit in low mid high
     do
-        python tools/room_offsets.py CR2 cr2.svg "$CR2_SOFA" "$MESH" "$CROSS" \
+        python -m benchmarks.bras.grids.room_offsets CR2 cr2.svg "$CR2_SOFA" "$MESH" "$CROSS" \
             "$SHIFT" "$unit" "$axes"
-        python tools/room_offsets.py CR4 cr4.svg "$CR4_SOFA" "$ROWS" "$CROSS" \
+        python -m benchmarks.bras.grids.room_offsets CR4 cr4.svg "$CR4_SOFA" "$ROWS" "$CROSS" \
             "$SHIFT" "$unit" "$axes"
     done
 done
-python tools/offset_scores.py CR2 "$MESH" "$CROSS" "$SHIFT" cr2.svg "$CR2_SOFA" \
+python -m benchmarks.bras.grids.offset_scores CR2 "$MESH" "$CROSS" "$SHIFT" cr2.svg "$CR2_SOFA" \
     "$SHIFT" --plots mp4.svg mp5.svg --workers 4
-python tools/offset_scores.py CR4 "$ROWS" "$CROSS" "$SHIFT" cr4.svg "$CR4_SOFA" \
+python -m benchmarks.bras.grids.offset_scores CR4 "$ROWS" "$CROSS" "$SHIFT" cr4.svg "$CR4_SOFA" \
     "$SHIFT" --workers 4
 cat "$SHIFT/room_offsets_CR2.csv" > "$SHIFT/room_offsets.csv"
 tail -n +2 "$SHIFT/room_offsets_CR4.csv" >> "$SHIFT/room_offsets.csv"
-python tools/offset_summary.py "$SHIFT"
+python -m benchmarks.bras.grids.offset_summary "$SHIFT"
 ```
 
 Compare `room_offsets.csv` and `room_offsets_transfer.csv` with
-the tables under `tools/data/`. Select numeric seeds and `ddof=0`
+the tables under `benchmarks/treble/data/`. Select numeric seeds and `ddof=0`
 for the room tables above. The other convention takes the chart
 deviations as sample values and converts them to population values.
 The rows `first`, `repeat` and `ensemble` average predictions before
 scoring across the first fourteen, last fourteen and all 28 seeds.
-Run `python tools/offset_summary.py` without arguments to audit
+Run `python -m benchmarks.bras.grids.offset_summary` without arguments to audit
 the archived tables. The transfer file also includes the other eight SOFA recordings
 and the alternate source in the MP5 plot title.

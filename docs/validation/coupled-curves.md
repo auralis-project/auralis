@@ -118,19 +118,19 @@ outside the repository. The CUDA runs use the same backends as the
 ```bash
 for flags in "" "--signed" "--smooth" "--smooth --signed"
 do
-    python tools/cr1_curves.py "$OUT/mid" 1234 2234 3234 $flags
+    python -m benchmarks.bras.rooms.cr1_curves "$OUT/mid" 1234 2234 3234 $flags
 done
 for unit in low high
 do
     for flags in "" "--smooth --signed"
     do
-        python tools/cr1_curves.py "$OUT/$unit" 1234 2234 3234 --unit "$unit" $flags
+        python -m benchmarks.bras.rooms.cr1_curves "$OUT/$unit" 1234 2234 3234 --unit "$unit" $flags
     done
 done
-python tools/cr1_scores.py "$OUT/mid" "$PLOTS" "$SOFA" "$OUT/results.csv" --heights "$OUT"
+python -m benchmarks.bras.rooms.cr1_scores "$OUT/mid" "$PLOTS" "$SOFA" "$OUT/results.csv" --heights "$OUT"
 ```
 
-See `tools/data/cr1_scores.csv`. The `pooled` rows average both sources
+See `benchmarks/treble/data/cr1_scores.csv`. The `pooled` rows average both sources
 before scoring. The summary columns use the mean absolute percentage
 error for the time parameters and the signed mean difference for C80.
 They should be distinguished from the absolute errors above.
@@ -186,14 +186,14 @@ and −1.96 dB. T30 ranks differently against the article's rounded
 
 Use a separate output directory. The scorer checks the opening and
 rejects files from the full tracing protocol. See
-`tools/data/cr1_coupled.csv` for all 12 simulations.
+`benchmarks/treble/data/cr1_coupled.csv` for all 12 simulations.
 
 ```bash
 for flags in "" "--signed" "--smooth" "--smooth --signed"
 do
-    python tools/cr1_curves.py "$OUT/two" 1234 2234 3234 --coupled $flags
+    python -m benchmarks.bras.rooms.cr1_curves "$OUT/two" 1234 2234 3234 --coupled $flags
 done
-python tools/cr1_scores.py "$OUT/two" "$PLOTS" "$SOFA" "$OUT/two.csv" --coupled
+python -m benchmarks.bras.rooms.cr1_scores "$OUT/two" "$PLOTS" "$SOFA" "$OUT/two.csv" --coupled
 ```
 
 ## Exposed faces of the door
@@ -262,15 +262,15 @@ The same caveat about the article's averaging convention applies.
 Use the same inputs as above. The first file includes all four wall
 configurations. Select `smooth=0`, `signed=0`, `band=all` and `layout=mid`
 in both files. Combine individual seed rows before averaging.
-See `tools/data/cr1_leaf.csv` and `tools/data/cr1_leaf_repeat.csv`.
+See `benchmarks/treble/data/cr1_leaf.csv` and `benchmarks/treble/data/cr1_leaf_repeat.csv`.
 
 ```bash
 for flags in "" "--signed" "--smooth" "--smooth --signed"
 do
-    python tools/cr1_curves.py "$OUT/leaf" 1234 2234 3234 --leaf $flags
+    python -m benchmarks.bras.rooms.cr1_curves "$OUT/leaf" 1234 2234 3234 --leaf $flags
 done
-python tools/cr1_scores.py "$OUT/leaf" "$PLOTS" "$SOFA" "$OUT/leaf.csv" --leaf
-python tools/cr1_curves.py "$OUT/repeat" 4234 5234 6234 7234 --leaf
-python tools/cr1_scores.py "$OUT/repeat" "$PLOTS" "$SOFA" "$OUT/repeat.csv" \
+python -m benchmarks.bras.rooms.cr1_scores "$OUT/leaf" "$PLOTS" "$SOFA" "$OUT/leaf.csv" --leaf
+python -m benchmarks.bras.rooms.cr1_curves "$OUT/repeat" 4234 5234 6234 7234 --leaf
+python -m benchmarks.bras.rooms.cr1_scores "$OUT/repeat" "$PLOTS" "$SOFA" "$OUT/repeat.csv" \
     --leaf --standard-only --seeds 4234 5234 6234 7234
 ```

@@ -184,7 +184,7 @@ do
     esac
     for unit in low mid high
     do
-        python tools/driver_pressure.py CR2 cr2.svg "$OUT/$run" "$CR2_SOFA" $seeds \
+        python -m benchmarks.bras.sources.driver_pressure CR2 cr2.svg "$OUT/$run" "$CR2_SOFA" $seeds \
             --eyring-match --grid "${run%_x2}" --unit "$unit" --cache-waves
     done
 done
@@ -192,11 +192,11 @@ export AURALIS_SUBGRID_MAX=450
 seeds="8234 9234 10234 11234 12234 13234 14234"
 for grid in base9 rot9
 do
-    python tools/driver_pressure.py CR2 cr2.svg "$OUT/repeat/$grid" "$CR2_SOFA" $seeds \
+    python -m benchmarks.bras.sources.driver_pressure CR2 cr2.svg "$OUT/repeat/$grid" "$CR2_SOFA" $seeds \
         --eyring-match --grid "$grid" --cache-waves
 done
 unset AURALIS_SUBGRID_MAX
-python tools/driver_grid.py "$OUT" cr2.svg "$CR2_SOFA" mp4.svg mp5.svg --repeat
+python -m benchmarks.bras.sources.driver_grid "$OUT" cr2.svg "$CR2_SOFA" mp4.svg mp5.svg --repeat
 ```
 
 For the first six cases alone, omit the second loop and `--repeat`.
@@ -212,6 +212,6 @@ separate uncached runs for all three heights.
 The scoring script checks the engine settings, seed and height
 coverage, SOFA measurements and the parameters recomputed from
 each stored pressure. It writes `driver_grid.csv` and
-`driver_grid_transfer.csv`. The copies in `tools/data/` include
+`driver_grid_transfer.csv`. The copies in `benchmarks/treble/data/` include
 both measurement references. The `title` rows use the alternate
 source label for the second transfer plot.

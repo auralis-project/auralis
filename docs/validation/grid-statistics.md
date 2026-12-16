@@ -92,11 +92,11 @@ the [finer CR4 geometry](grid-subdivision.md#reproduction).
 Set `STATS` to an empty folder outside the repository.
 
 ```bash
-python tools/grid_statistics.py "$MESH" "$ROWS" "$CROSS" "$SHIFT" "$WALLS" "$FINE" \
+python -m benchmarks.bras.grids.grid_statistics "$MESH" "$ROWS" "$CROSS" "$SHIFT" "$WALLS" "$FINE" \
     cr2.svg cr4.svg "$CR2_SOFA" "$CR4_SOFA" "$STATS" --workers 4
 ```
 
-Compare the two CSV files with the copies in `tools/data/`.
+Compare the two CSV files with the copies in `benchmarks/treble/data/`.
 In `grid_statistics.csv`, filter by room, grid group, metric,
 reference and `ddof=0`, then average the errors across seeds.
 The alternative `ddof=1` converts plotted sample deviations to

@@ -225,30 +225,30 @@ mkdir -p "$COMMON" "$REPEAT"
 seeds="1234 $(seq 29234 1000 56234)"
 for unit in low mid high
 do
-    AURALIS_SUBGRID_MAX=450 python tools/driver_pressure.py CR2 cr2.svg \
+    AURALIS_SUBGRID_MAX=450 python -m benchmarks.bras.sources.driver_pressure CR2 cr2.svg \
         "$REPEAT/check2" "$CR2_SOFA" $seeds --eyring-match --grid rot9 \
         --unit "$unit" --cache-waves --resonance --cr2-mesh "$MESH/source.obj"
-    AURALIS_SUBGRID_MAX=450 python tools/driver_pressure.py CR4 cr4.svg \
+    AURALIS_SUBGRID_MAX=450 python -m benchmarks.bras.sources.driver_pressure CR4 cr4.svg \
         "$REPEAT/check4" "$CR4_SOFA" $seeds --eyring-match --grid rot9 \
         --unit "$unit" --cache-waves --resonance --seat-rows raised
-    AURALIS_SUBGRID_MAX=10000 python tools/wall_grids.py CR4 cr4.svg "$CR4_SOFA" \
+    AURALIS_SUBGRID_MAX=10000 python -m benchmarks.bras.grids.wall_grids CR4 cr4.svg "$CR4_SOFA" \
         "$ROWS" "$CROSS" "$COMMON" "$unit" 000 --ppw 18 \
         > "$COMMON/CR4-000-$unit.log" 2>&1
 done
-python tools/wave_spacing.py CR2 "$MESH" "$CROSS" "$REPEAT" "$WALLS" "$DENSE" \
+python -m benchmarks.bras.grids.wave_spacing CR2 "$MESH" "$CROSS" "$REPEAT" "$WALLS" "$DENSE" \
     "$COMMON" cr2.svg "$CR2_SOFA" "$COMMON" --plots mp4.svg mp5.svg --workers 4
-python tools/wave_spacing.py CR4 "$ROWS" "$CROSS" "$REPEAT" "$FINE/fourth" "$DENSE" \
+python -m benchmarks.bras.grids.wave_spacing CR4 "$ROWS" "$CROSS" "$REPEAT" "$FINE/fourth" "$DENSE" \
     "$COMMON" cr4.svg "$CR4_SOFA" "$COMMON" --workers 4
 for suffix in "" "_bands" "_limits"
 do
     cat "$COMMON/wave_spacing_CR2$suffix.csv" > "$COMMON/wave_spacing$suffix.csv"
     tail -n +2 "$COMMON/wave_spacing_CR4$suffix.csv" >> "$COMMON/wave_spacing$suffix.csv"
 done
-python tools/spacing_summary.py "$COMMON"
+python -m benchmarks.bras.grids.spacing_summary "$COMMON"
 ```
 
 Omit the folder from the last command to read the four archived
-tables in `tools/data/` using the Python standard library. Select
+tables in `benchmarks/treble/data/` using the Python standard library. Select
 `--ddof 1` for the alternative reading of the plotted deviations.
 The limits and per-band tables use the population convention.
 The transfer table includes the alternate MP5 label and the

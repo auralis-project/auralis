@@ -104,10 +104,10 @@ Set `SOURCE` to an empty folder outside the repository. The first
 command needs the BRAS source descriptions only.
 
 ```bash
-python tools/driver_coherence.py source "$SOURCE"
-python tools/driver_coherence.py room CR2 "$MESH" "$CROSS" "$REPEAT" "$WALLS" \
+python -m benchmarks.bras.sources.driver_coherence source "$SOURCE"
+python -m benchmarks.bras.sources.driver_coherence room CR2 "$MESH" "$CROSS" "$REPEAT" "$WALLS" \
     cr2.svg "$CR2_SOFA" "$SOURCE" --plots mp4.svg mp5.svg --workers 4
-python tools/driver_coherence.py room CR4 "$ROWS" "$CROSS" "$REPEAT" "$COMMON" \
+python -m benchmarks.bras.sources.driver_coherence room CR4 "$ROWS" "$CROSS" "$REPEAT" "$COMMON" \
     cr4.svg "$CR4_SOFA" "$SOURCE" --workers 4
 for suffix in "" "_bands" "_limits"
 do
@@ -116,7 +116,7 @@ do
 done
 ```
 
-Compare the five resulting tables with `tools/data/driver_coherence*.csv`.
+Compare the five resulting tables with `benchmarks/treble/data/driver_coherence*.csv`.
 The source table contains one error per method and withheld
 frequency. The other tables follow the common spacing study.
 The [seating study](cr4-absorption.md) checks both interpolations

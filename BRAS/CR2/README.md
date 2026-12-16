@@ -23,7 +23,7 @@ within 1 JND. Parameters use the omni response, like the BRAS microphone, in tru
 
 - **Published:** omni metrics and the current engine defaults: size-dependent scattering
   (`rbs_scattering`, exact against image sources and radiosity,
-  `../../tools/ga_reference_box.py`), a 16 Hz subsonic cut on the wave band, the speed of
+  `../../benchmarks/validation/solvers/ga_reference_box.py`), a 16 Hz subsonic cut on the wave band, the speed of
   sound of humid air (Cramer), air absorption in the wave band (`wave_air`), a late tail
   that is one realisation of a diffuse field per position (`tail_seed="position"`,
   `tail_match="expected"`), the ISO 9613-1 air absorption of every frequency of the late

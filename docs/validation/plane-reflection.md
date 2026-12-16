@@ -82,10 +82,10 @@ their directory and `SCENE` to the BRAS RS1 folder containing the RIRs.
 Use Pillow and h5py. The script checks the hashes of both images.
 
 ```bash
-python tools/rs1_scores.py BRAS/RS1/reference_run "$PLOTS" "$SCENE" "$PLOTS/scores.csv"
+python -m benchmarks.bras.objects.rs1_scores BRAS/RS1/reference_run "$PLOTS" "$SCENE" "$PLOTS/scores.csv"
 ```
 
-See `tools/data/rs1_scores.csv`. The two pair columns identify the
+See `benchmarks/treble/data/rs1_scores.csv`. The two pair columns identify the
 subtraction. Empty Auralis scores indicate positions outside the
 published runs. The plot column always uses the blue measurement.
 The script does not estimate Treble scores from the black stroke.

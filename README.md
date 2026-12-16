@@ -90,6 +90,8 @@ gives every result, the known errors and the commands to reproduce them. Each
 scene also has a README next to its harness, for example
 [BRAS/CR2/README.md](BRAS/CR2/README.md).
 
+See [Benchmarks](benchmarks/README.md) to check the published scores or run a study.
+
 ## Licences and credits
 
 The code is under the MIT licence ([LICENSE](LICENSE)). Data has its own

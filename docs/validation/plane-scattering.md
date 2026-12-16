@@ -7,7 +7,7 @@ configuration across all three floors. It also holds with the original
 SOFA recordings as targets for the same window. The result depends on
 the window and does not establish a lead at every BRAS position.
 
-This is an experimental configuration in `tools/rs1_scatter.py`.
+This is an experimental configuration in `benchmarks/bras/objects/rs1_scatter.py`.
 The engine defaults and the original benchmark remain unchanged.
 See the [two-tier comparison](plane-spectra.md) for the microphone
 identification, the duplicate plot and the limitations of reading JPEGs.
@@ -172,17 +172,17 @@ do
         then
             continue
         fi
-        python tools/rs1_scatter.py "$SCENE" "$WAVES" run "$mode" "$mp"
+        python -m benchmarks.bras.objects.rs1_scatter "$SCENE" "$WAVES" run "$mode" "$mp"
     done
 done
 for ls in 1 2
 do
-    python tools/rs1_scatter.py "$SCENE" "$WAVES" forward "$ls" "$SOURCE"
+    python -m benchmarks.bras.objects.rs1_scatter "$SCENE" "$WAVES" forward "$ls" "$SOURCE"
 done
-python tools/rs1_scatter.py "$SCENE" "$WAVES" score "$PLOTS" "$SOURCE" "$OUT" "$REPORT"
+python -m benchmarks.bras.objects.rs1_scatter "$SCENE" "$WAVES" score "$PLOTS" "$SOURCE" "$OUT" "$REPORT"
 ```
 
-Compare the following files with those under `tools/data/`.
+Compare the following files with those under `benchmarks/treble/data/`.
 
 - `rs1_scatter.csv` contains the 11 plotted spectra. The two controls
   cover the four diffuser plots only. The first table uses `origin`,

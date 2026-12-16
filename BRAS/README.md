@@ -12,7 +12,7 @@ commands, the experiment script, and the figures in `figures/`.
   (`--published` takes the hybrid from `reference_run/`, `--aniso` adds the
   hybrid with the anisotropic conformal correction).
 - The checks are in the repository's `tests/`.
-- The repository's `tools/` holds engine utilities only.
+- [Benchmarks](../benchmarks/README.md) explains how to rerun the studies and compare scores.
 
 ## Results
 

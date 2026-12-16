@@ -101,7 +101,7 @@ def infer(alpha, centers=CENTERS, max_rms=0.035, max_low=0.03, min_alpha=0.2) ->
     also requires a match up to 1 kHz, where the wave band lives. Returns {"family": None,
     "reason": ...} when no model explains the curve, or when the surface is near-rigid and its
     phase cannot be identified. Checked against 172 impedance-tube samples
-    (tools/material_inference_check.py)."""
+    (benchmarks/validation/solvers/material_inference_check.py)."""
     a = np.clip(np.asarray(alpha, dtype=np.float64), 0.0, 0.99)
     c = np.asarray(centers, dtype=np.float64)
     key = (np.round(a, 4).tobytes(), c.tobytes(), max_rms, max_low, min_alpha)

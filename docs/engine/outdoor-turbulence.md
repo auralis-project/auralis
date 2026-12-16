@@ -198,7 +198,7 @@ adds its delay to its variable delay line. This is not wired in.
 
 ## Validation
 
-`tools/turbulence_check.py` reproduces every number below.
+`benchmarks/validation/outdoor/turbulence_check.py` reproduces every number below.
 
 ### The book's figure
 

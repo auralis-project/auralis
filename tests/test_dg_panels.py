@@ -1,5 +1,4 @@
 """Check panel refinement on a rotated prism with a known rigid spectrum."""
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -20,9 +19,8 @@ def test_panel_limits():
         cut_mesh(scene, .5**3 / 6, [1., 1., .8], 100, panel_passes=1)
 
 
-def test_panel_projection_and_rigid_modes(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "tools"))
-    from wedge_check import C, prism, target
+def test_panel_projection_and_rigid_modes():
+    from benchmarks.validation.mesh.wedge_check import C, prism, target
 
     scene, rotation = prism(17)
     seed = [.3, .48, .42] @ rotation

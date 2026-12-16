@@ -35,7 +35,7 @@ It requires `ism_order` of at least one. Orders two and above still use
 on detailed meshes. It does not change the diffraction edge limit.
 
 To compare the path count and C50 against the archived measurements, run
-`python tools/first_order_check.py CR4` from the repository root. The check
+`python -m benchmarks.validation.solvers.first_order_check CR4` from the repository root. The check
 uses Survey mode and the six octaves from 125 Hz to 4 kHz.
 
 ## Edge diffraction
@@ -209,7 +209,7 @@ gap at 125 Hz goes from +3.2, +3.6 and +3.4 dB to +1.9, +2.5 and +2.7 dB. The
 gap that stays (0.1 to 1.0 dB at 125 Hz, 0.7 to 1.4 dB at 250 Hz against the
 converged wave band) has no known cause.
 
-`tools/waterhouse_check.py` runs the room measurements, and
+`benchmarks/validation/solvers/waterhouse_check.py` runs the room measurements, and
 `BRAS/bras_waterhouse.py` the BRAS rooms.
 
 ## Checked against exact references

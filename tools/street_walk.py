@@ -7,12 +7,13 @@ import time
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from auralis.engine.motion import (MotionConfig, MovingReceiver, MovingSource,  # noqa: E402
                                    Trajectory, render_scene_moving)
+
 from auralis.engine.pipeline import BakeConfig, wave_ear_half  # noqa: E402
 from auralis.engine.wavio import write_wav  # noqa: E402
-from street_bench import street_scene  # noqa: E402
+from benchmarks.performance.street_bench import street_scene
 
 
 def engine_noise(dur, fs, f0, seed):

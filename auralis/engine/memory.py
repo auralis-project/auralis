@@ -5,7 +5,8 @@ import subprocess
 import numpy as np
 
 # Bytes per element on the GPU. The array sizes of aur_cuda.cu, checked against peaks measured
-# on a B200 (tools/wave_memory_probe.py: rooms, streets, the Paris example, 7 to 210 M air cells).
+# on a B200 (benchmarks/performance/wave_memory_probe.py: rooms, streets, the Paris example, 7 to
+# 210 M air cells).
 GPU_AIR4 = 73.5      # 6 + 6 int32 neighbours, order mask, 3 coefficients, 3 pressures
 GPU_AIR2 = 48.5      # 6 int32 neighbours, 3 coefficients, 3 pressures
 GPU_AIR_DRIVE = 8.0  # drive coefficient and buffer, in a grid with walls

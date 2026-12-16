@@ -65,7 +65,8 @@ AURALIS_GPU=0 python -m pytest tests -q -m "not slow"
 | `auralis/mcp/` | The MCP server (`auralis mcp`). |
 | `native/` | C++ and CUDA sources of the native libraries, and their build scripts. |
 | `BRAS/` | The benchmark harnesses against the BRAS measurements. One folder per scene, each with a README and its reference run. |
-| `tools/` | Engine checks and utilities. Nothing specific to BRAS. |
+| `benchmarks/` | BRAS studies, Treble comparisons, performance and validation. |
+| `tools/` | Utilities for models, audio and examples. |
 | `tests/` | pytest tests. |
 | `docs/` | The Read the Docs site (Sphinx and MyST). |
 | `examples/` | Notebooks and scripts. |

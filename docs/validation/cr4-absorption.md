@@ -208,18 +208,18 @@ do
     mkdir -p "$SEATS/$ppw"
     for unit in low mid high
     do
-        AURALIS_SUBGRID_MAX=10000 python tools/cr4_absorption.py cr4.svg "$CR4_SOFA" \
+        AURALIS_SUBGRID_MAX=10000 python -m benchmarks.bras.seating.cr4_absorption cr4.svg "$CR4_SOFA" \
             "$ROWS" "$CROSS" "$SEATS/$ppw" "$unit" "$ppw" \
             > "$SEATS/$ppw/CR4-000-$unit.log" 2>&1
     done
 done
-python tools/cr4_absorption_scores.py "$ROWS" "$CROSS" "$REPEAT" "$FINE/fourth" \
+python -m benchmarks.bras.seating.cr4_absorption_scores "$ROWS" "$CROSS" "$REPEAT" "$FINE/fourth" \
     "$COMMON" "$SEATS" cr4.svg "$CR4_SOFA" "$SEATS" --workers 4
-python tools/seating_summary.py
+python -m benchmarks.bras.seating.seating_summary
 ```
 
 The first two steps regenerate the three `cr4_absorption` tables.
-The last command reads the archived tables from `tools/data/`
+The last command reads the archived tables from `benchmarks/treble/data/`
 using the Python standard library. To check a fresh run, give it
 a directory containing the new tables and the `wave_spacing` and
 `driver_coherence` tables from the two source comparisons.
@@ -236,11 +236,11 @@ To check the material calculations without a room simulation,
 run the following from the repository root.
 
 ```bash
-PYTHONPATH=tools python - <<'PY'
+python - <<'PY'
 import numpy as np
 from auralis.engine.project import build_scene
-from cr4_absorption import filter_areas
-from room_curves import FREQ, chart_inputs
+from benchmarks.bras.seating.cr4_absorption import filter_areas
+from benchmarks.bras.rooms.room_curves import FREQ, chart_inputs
 
 base, manifest, _ = chart_inputs("CR4")
 scene = build_scene(manifest, str(base))

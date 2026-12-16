@@ -92,16 +92,16 @@ or the sensitivity to acoustic assumptions.
 ## Reproduction
 
 Run the following command using the archived plot data and
-the two-grid errors in `tools/data/`. It requires only the
+the two-grid errors in `benchmarks/treble/data/`. It requires only the
 Python standard library.
 
 ```bash
-python tools/plot_deviations.py
+python -m benchmarks.bras.grids.plot_deviations
 ```
 
 To repeat the extraction, use the [original plots](bras-comparison.md)
-and compare the resulting file with `tools/data/plot_deviations.csv`.
+and compare the resulting file with `benchmarks/treble/data/plot_deviations.csv`.
 
 ```bash
-python tools/plot_deviations.py --charts cr2.svg cr4.svg --export plot_deviations.csv
+python -m benchmarks.bras.grids.plot_deviations --charts cr2.svg cr4.svg --export plot_deviations.csv
 ```

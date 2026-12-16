@@ -37,8 +37,8 @@ The simulated T30 is 10-14 % too long from 250 Hz to 2 kHz. Means over the 10 pa
   Long specular paths survive, and the geometrical simulation decays 17-25 % slower than Eyring
   (older default). In CR2, with spread absorption, it stays within 3 %.
 - **The T30 cannot settle the cause.** The engine is exact for a given scattering
-  (`../../tools/ga_reference_box.py`), and the seats get their share of the late energy
-  (`../../tools/late_field_hits.py`). So a more diffuse real field and seats that absorb more
+  (`../../benchmarks/validation/solvers/ga_reference_box.py`), and the seats get their share of the late energy
+  (`../../benchmarks/validation/rendering/late_field_hits.py`). So a more diffuse real field and seats that absorb more
   than their calibrated value give the same T30. We do not add scattering to match it.
 - **Other engines do the same.** In the 2019 round robin (Brinkmann et al., JASA 145), the
   engines landed "closer to the Eyring estimates than to the measured values". With the blind

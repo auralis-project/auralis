@@ -33,7 +33,8 @@ def _exact_level(f, beta, zs, zr, r):
 
 
 def _reference(key):
-    with open(os.path.join(ROOT, "tools", "data", "attenborough1995_curves.json")) as fh:
+    data = os.path.join(ROOT, "benchmarks", "validation", "outdoor", "data")
+    with open(os.path.join(data, "attenborough1995_curves.json")) as fh:
         pan = json.load(fh)["panels"][key]
     return np.asarray(pan["range_m"]), np.asarray(pan["level_db"])
 

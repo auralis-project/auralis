@@ -153,16 +153,16 @@ Run from the repository root with the native libraries built. The spatial check
 needs the BRAS scene descriptions, FABIAN and a fresh output directory.
 
 ```bash
-python tools/wave_options_check.py rotation
-python tools/wave_options_check.py grazing
-python tools/wave_options_check.py slots
-python tools/wave_options_check.py coupling
-python tools/wave_options_check.py coupling --refine --max-cells 480000000
-python tools/room_protocol.py CR2 base.json
-python tools/room_protocol.py CR2 wall.json --engine '{"fdtd_wall_frame":true}'
-python tools/room_protocol.py CR2 ambi.json --engine '{"wave_ambi_order":2}'
-python tools/head_check.py "$HEAD_NPZ"
-python tools/spatial_check.py CR2 spatial-cr2
+python -m benchmarks.validation.solvers.wave_options_check rotation
+python -m benchmarks.validation.solvers.wave_options_check grazing
+python -m benchmarks.validation.solvers.wave_options_check slots
+python -m benchmarks.validation.solvers.wave_options_check coupling
+python -m benchmarks.validation.solvers.wave_options_check coupling --refine --max-cells 480000000
+python -m benchmarks.bras.rooms.room_protocol CR2 base.json
+python -m benchmarks.bras.rooms.room_protocol CR2 wall.json --engine '{"fdtd_wall_frame":true}'
+python -m benchmarks.bras.rooms.room_protocol CR2 ambi.json --engine '{"wave_ambi_order":2}'
+python -m benchmarks.validation.rendering.head_check "$HEAD_NPZ"
+python -m benchmarks.validation.rendering.spatial_check CR2 spatial-cr2
 ```
 
 ## Multiple listeners
@@ -173,7 +173,7 @@ to the largest trace on that handle and are released with it. Counters are
 cleared and materials, scattering and directivity inputs are uploaded for
 each trace. The parameter calculations also reuse octave energies.
 
-Run `PYTHONPATH=. python tools/batch_check.py` with the CUDA library and BRAS
+Run `PYTHONPATH=. python -m benchmarks.performance.batch_check` with the CUDA library and BRAS
 CR2 manifest. On a GB200 node with one GPU, four OpenMP threads, six synthesis
 threads and one OpenBLAS thread, the median of three warm runs after one cold
 run for LS1 and five receivers was 18.29 s before sharing, 18.18 s with scene
@@ -225,9 +225,9 @@ and `cr4.svg`. Use the original Dodecahedron SOFA files and install h5py.
 The scripts leave the inputs and the archived reports untouched.
 
 ```bash
-python tools/room_curves.py CR2 cr2.svg comparison2.json "$CR2_SOFA"
-python tools/room_curves.py CR4 cr4.svg comparison4.json "$CR4_SOFA"
-python tools/room_protocol.py CR4 initial.json --initial --engine '{"infer_materials":true}'
+python -m benchmarks.bras.rooms.room_curves CR2 cr2.svg comparison2.json "$CR2_SOFA"
+python -m benchmarks.bras.rooms.room_curves CR4 cr4.svg comparison4.json "$CR4_SOFA"
+python -m benchmarks.bras.rooms.room_protocol CR4 initial.json --initial --engine '{"infer_materials":true}'
 ```
 
 With the initial CR4 materials a resonant wall fit triggered the instability
@@ -338,15 +338,15 @@ The intermediate files contain measurement spectra. These runs used one
 GB200 per simulation with CUDA calibration and synthesis as above.
 
 ```bash
-python tools/transfer_run.py "$CR2_SOFA" "$OUT/base.npz"
-python tools/transfer_run.py "$CR2_SOFA" "$OUT/aligned.npz" --ppw 18 --aligned
-python tools/transfer_run.py "$CR2_SOFA" "$OUT/modal.npz" --step .22
-python tools/transfer_check.py mp4.svg mp5.svg scores.csv "$OUT"/*.npz
-python tools/transfer_run.py "$CR2_SOFA" "$FINE/aligned.npz" --ppw 18 --aligned --quarter
-python tools/transfer_check.py mp4.svg mp5.svg fine.csv "$FINE"/*.npz --quarter
+python -m benchmarks.bras.rooms.transfer_run "$CR2_SOFA" "$OUT/base.npz"
+python -m benchmarks.bras.rooms.transfer_run "$CR2_SOFA" "$OUT/aligned.npz" --ppw 18 --aligned
+python -m benchmarks.bras.rooms.transfer_run "$CR2_SOFA" "$OUT/modal.npz" --step .22
+python -m benchmarks.bras.rooms.transfer_check mp4.svg mp5.svg scores.csv "$OUT"/*.npz
+python -m benchmarks.bras.rooms.transfer_run "$CR2_SOFA" "$FINE/aligned.npz" --ppw 18 --aligned --quarter
+python -m benchmarks.bras.rooms.transfer_check mp4.svg mp5.svg fine.csv "$FINE"/*.npz --quarter
 ```
 
-For the full set in `tools/data/transfer_cr2.csv` run FDTD at 9 and 18
+For the full set in `benchmarks/treble/data/transfer_cr2.csv` run FDTD at 9 and 18
 points per wavelength and P1 at .275 and .22 m for each of the three
 layouts. The default `table` uses published positions. `--layout sofa`
 uses SOFA positions and `--layout woofer` also lowers the wave source to
@@ -354,7 +354,7 @@ the published woofer height of .462 m. Repeat both FDTD runs with
 `--aligned` for table and woofer and run `--control` for those two layouts.
 For table alone run FDTD at 13.5 and repeat the standard grid with
 `--wall aniso`, `--wall fourth` and `--wall both` separately. Use distinct
-output names. The quarter-Hz file `tools/data/transfer_quarter.csv`
+output names. The quarter-Hz file `benchmarks/treble/data/transfer_quarter.csv`
 uses the three simulations in the example with `--quarter` plus aligned
 FDTD at 18 with SOFA positions.
 
@@ -422,7 +422,7 @@ wall_runs() {
             aligned) flags="--aligned" ;;
             *) flags="--wall $option" ;;
         esac
-        python tools/transfer_run.py "$sofa" "$WALLS/${prefix}_$option.npz" \
+        python -m benchmarks.bras.rooms.transfer_run "$sofa" "$WALLS/${prefix}_$option.npz" \
             --room "$room" "$@" $flags || return 1
     done
 }
@@ -431,22 +431,22 @@ wall_runs CR3 "$CR3_SOFA" cr3
 wall_runs CR3 "$CR3_SOFA" cr3_initial --initial
 wall_runs CR4 "$CR4_SOFA" cr4
 wall_runs CR4 "$CR4_SOFA" cr4_initial --initial
-python tools/wall_transfer.py wall_transfer.csv "$WALLS"/*.npz
+python -m benchmarks.bras.rooms.wall_transfer wall_transfer.csv "$WALLS"/*.npz
 
 export AURALIS_SUBGRID_MAX=1500
 for material in table initial
 do
     flags=""
     if [ "$material" = initial ]; then flags="--initial"; fi
-    python tools/transfer_run.py "$CR4_SOFA" "$SUBGRID/$material.npz" --room CR4 $flags
-    python tools/transfer_run.py "$CR4_SOFA" "$SUBGRID/${material}_aniso.npz" \
+    python -m benchmarks.bras.rooms.transfer_run "$CR4_SOFA" "$SUBGRID/$material.npz" --room CR4 $flags
+    python -m benchmarks.bras.rooms.transfer_run "$CR4_SOFA" "$SUBGRID/${material}_aniso.npz" \
         --room CR4 --wall aniso $flags
 done
-python tools/wall_transfer.py --fine wall_subgrid.csv "$SUBGRID"/*.npz
+python -m benchmarks.bras.rooms.wall_transfer --fine wall_subgrid.csv "$SUBGRID"/*.npz
 unset AURALIS_SUBGRID_MAX
 ```
 
-See `tools/data/wall_transfer.csv` and `tools/data/wall_subgrid.csv`
+See `benchmarks/treble/data/wall_transfer.csv` and `benchmarks/treble/data/wall_subgrid.csv`
 for errors and correlations by pair. The interaction printed by the tool
 is the change from adding fourth order with anisotropic apertures minus
 the change from adding it with isotropic apertures.
@@ -455,7 +455,7 @@ the change from adding it with isotropic apertures.
 
 The [dEchorate dataset](https://github.com/Chutlhu/dEchorate) supplies raw
 beacon coordinates and manual echo annotations for another room. Run
-`python tools/echo_check.py "$POSITIONS_CSV" "$ANNOTATIONS_CSV"` with the
+`python -m benchmarks.bras.rooms.echo_check "$POSITIONS_CSV" "$ANNOTATIONS_CSV"` with the
 Marvel positions file and the 20h19 GUI annotation CSV in the manual annotation
 folder. This check orders arrivals within each response. It tests timing without
 using the echoes to calibrate the positions. It cannot verify the wall labels,
@@ -467,7 +467,7 @@ decay or binaural cues.
 | First reflections | 720 | 0.183 | 0.366 |
 
 For the BRAS Survey runs, `all_first_order=True` also considers reflectors
-outside the plane limit on the first bounce. Run `python tools/first_order_check.py CR4`.
+outside the plane limit on the first bounce. Run `python -m benchmarks.validation.solvers.first_order_check CR4`.
 CR2 kept 56 paths and 1.516 dB C50 error. CR3 went from 51 to 58 paths
 and from 1.627 to 1.618 dB. CR4 went from 44 to 64 paths and from 1.606
 to 1.528 dB. These are absolute errors across positions and six octaves.
@@ -554,16 +554,16 @@ Keep these files outside the repository.
 export AURALIS_SYNTH_BACKEND=cuda AURALIS_CALIBRATION_BACKEND=cuda
 for seed in 1234 2234 3234
 do
-    python tools/room_curves.py CR2 cr2.svg "$OUT/base-$seed.json" "$CR2_SOFA" \
+    python -m benchmarks.bras.rooms.room_curves CR2 cr2.svg "$OUT/base-$seed.json" "$CR2_SOFA" \
         --workers 5 --seed "$seed"
-    python tools/room_curves.py CR2 cr2.svg "$OUT/tail-$seed.json" "$CR2_SOFA" \
+    python -m benchmarks.bras.rooms.room_curves CR2 cr2.svg "$OUT/tail-$seed.json" "$CR2_SOFA" \
         --workers 5 --seed "$seed" --eyring-tail
 done
-python tools/room_spread.py CR2 cr2.svg "$OUT/results.csv" "$OUT"/*.json
+python -m benchmarks.bras.rooms.room_spread CR2 cr2.svg "$OUT/results.csv" "$OUT"/*.json
 ```
 
 The runs used GB200 GPUs with CuPy. CR4 reached the subgrid limit and
-used subdivision factor two for both variants. `tools/data/room_spread.csv`
+used subdivision factor two for both variants. `benchmarks/treble/data/room_spread.csv`
 combines the CR2, CR4 and CR2 SOFA layout outputs in that order. The
 `table` layout follows the public comparison above. The `reference`
 column selects the measurement analysis independently of the layout.
@@ -615,11 +615,11 @@ simulation commands with `--all-planes` and a distinct output prefix
 such as `all-base-` and `all-tail-`. Then run
 
 ```bash
-python tools/room_spread.py CR2 cr2.svg "$OUT/planes.csv" "$OUT"/*.json --compare-planes
+python -m benchmarks.bras.rooms.room_spread CR2 cr2.svg "$OUT/planes.csv" "$OUT"/*.json --compare-planes
 ```
 
 Repeat for CR4 in a separate folder. The combined results in
-`tools/data/full_plane_spread.csv` use `base` and `all` in the
+`benchmarks/treble/data/full_plane_spread.csv` use `base` and `all` in the
 `planes` column. Treble has a single published curve per metric.
 
 ### Does a third reflection improve the room curves?
@@ -669,10 +669,10 @@ commands on the first pass and `--third-order` to both on the second.
 Then run the following for CR2 and repeat for CR4 in a separate folder.
 
 ```bash
-python tools/room_orders.py CR2 cr2.svg "$OUT/orders.csv" "$OUT"/*.json
+python -m benchmarks.bras.rooms.room_orders CR2 cr2.svg "$OUT/orders.csv" "$OUT"/*.json
 ```
 
-In `tools/data/room_orders.csv`, positive differences favour order three.
+In `benchmarks/treble/data/room_orders.csv`, positive differences favour order three.
 The `_min` and `_max` columns give the range across omissions. The
 paired RMSE columns use all 170 position and frequency combinations
 for each seed, with a value only for the SOFA reference.
@@ -736,12 +736,12 @@ on both simulation commands. Repeat with distinct prefixes and add
 for CR4 in a separate folder.
 
 ```bash
-python tools/room_apertures.py CR2 cr2.svg "$OUT/summary.csv" "$OUT"/*.json --bands "$OUT/bands.csv"
+python -m benchmarks.bras.rooms.room_apertures CR2 cr2.svg "$OUT/summary.csv" "$OUT"/*.json --bands "$OUT/bands.csv"
 ```
 
-See `tools/data/aperture_summary.csv` for all seeds and both references.
+See `benchmarks/treble/data/aperture_summary.csv` for all seeds and both references.
 Positive omission margins favour the directional correction. In
-`tools/data/aperture_bands.csv`, the MSE columns use paired SOFA
+`benchmarks/treble/data/aperture_bands.csv`, the MSE columns use paired SOFA
 measurements and `low_pass` gives the signed gain at the band centre
 with filter delay removed at 44.1 kHz.
 
@@ -839,17 +839,17 @@ do
     do
         flag=""
         if [ "$tail" = eyring ]; then flag="--eyring-tail"; fi
-        python tools/room_donation.py CR2 cr2.svg "$OUT/iso0-$seed-$tail.json" "$CR2_SOFA" \
+        python -m benchmarks.bras.rooms.room_donation CR2 cr2.svg "$OUT/iso0-$seed-$tail.json" "$CR2_SOFA" \
             --seed "$seed" --sweeps 0 $flag
-        python tools/room_curves.py CR2 cr2.svg "$OUT/axis8-$seed-$tail.json" "$CR2_SOFA" \
+        python -m benchmarks.bras.rooms.room_curves CR2 cr2.svg "$OUT/axis8-$seed-$tail.json" "$CR2_SOFA" \
             --seed "$seed" --workers 5 --third-order --smooth-apertures $flag
     done
 done
-python tools/donation_grid.py CR2 "$OUT/grid.csv"
-python tools/donation_scores.py CR2 cr2.svg "$OUT/scores.csv" "$OUT"/*.json
+python -m benchmarks.bras.rooms.donation_grid CR2 "$OUT/grid.csv"
+python -m benchmarks.bras.rooms.donation_scores CR2 cr2.svg "$OUT/scores.csv" "$OUT"/*.json
 ```
 
-See `tools/data/donation_geometry.csv` and `tools/data/donation_scores.csv`.
+See `benchmarks/treble/data/donation_geometry.csv` and `benchmarks/treble/data/donation_scores.csv`.
 The interaction is the directional effect at eight sweeps minus that at
 zero sweeps. The score columns use seconds for EDT, milliseconds for Ts,
 dB for C50 and the relative spectrum, and fractions for D50.
@@ -938,7 +938,7 @@ controls with the following command and repeat with the fit disabled
 and with CR3.
 
 ```bash
-python tools/room_protocol.py CR1 control.json --workers 5 \
+python -m benchmarks.bras.rooms.room_protocol CR1 control.json --workers 5 \
     --engine '{"fdtd_signed_wall_fit":true,"fdtd_smooth_apertures":true,"seed":1234}'
 ```
 
@@ -961,19 +961,19 @@ do
         base="$OUT/$model-$seed"
         for ppw in 9 12
         do
-            python tools/room_curves.py CR2 cr2.svg "$base-$ppw.json" "$CR2_SOFA" \
+            python -m benchmarks.bras.rooms.room_curves CR2 cr2.svg "$base-$ppw.json" "$CR2_SOFA" \
                 --workers 5 --third-order --eyring-tail --seed "$seed" --ppw "$ppw" $flag
         done
-        python tools/room_wall_fit.py CR2 cr2.svg "$base-fit.json" "$CR2_SOFA" \
+        python -m benchmarks.bras.rooms.room_wall_fit CR2 cr2.svg "$base-fit.json" "$CR2_SOFA" \
             --seed "$seed" $flag
-        python tools/room_wall_fit.py CR2 cr2.svg "$base-band.json" "$CR2_SOFA" \
+        python -m benchmarks.bras.rooms.room_wall_fit CR2 cr2.svg "$base-band.json" "$CR2_SOFA" \
             --seed "$seed" --band-average $flag
     done
 done
-python tools/room_wall_scores.py CR2 cr2.svg "$OUT/results.csv" "$OUT"/*.json
+python -m benchmarks.bras.rooms.room_wall_scores CR2 cr2.svg "$OUT/results.csv" "$OUT"/*.json
 ```
 
-See `tools/data/room_wall_scores.csv`. The two margin columns give
+See `benchmarks/treble/data/room_wall_scores.csv`. The two margin columns give
 the range of Treble error minus Auralis error after omitting three
 consecutive bands. The material columns give RMS absorption error
 with equal weight per material. Compare these within a row since the
@@ -1013,7 +1013,7 @@ other ranges to finish before injecting the source, reading receivers
 and rotating pressure buffers. Grids below 20,000 air cells and runs
 with one thread still use a serial loop.
 
-Run `python tools/fdtd_workers.py PREVIOUS_LIBRARY workers.csv` with
+Run `python -m benchmarks.performance.fdtd_workers PREVIOUS_LIBRARY workers.csv` with
 the previous CPU shared library saved outside the checkout and all
 three current libraries rebuilt. The script compares the same 64
 simultaneous receiver signals for 1,000 steps on a 50 by 40 by 32

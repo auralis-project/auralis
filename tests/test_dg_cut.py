@@ -211,7 +211,7 @@ def test_thin_partition():
     assert len(mesh.materials) == len(model.boundary_cells)
     assert model.volume.max() <= volume + 1e-12
     values, _ = model.basis(6, continuous=True)
-    # Independent finite volume calculation in tools/partition_check.py.
+    # Independent finite volume calculation in benchmarks/validation/mesh/partition_check.py.
     assert 343 * np.sqrt(values[1]) / (2 * np.pi) == pytest.approx(21.56, rel=.1)
     with pytest.raises(CellLimitError):
         cut_mesh(scene, volume, seed, len(base.cells), split_walls=True)

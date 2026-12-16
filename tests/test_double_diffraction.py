@@ -9,7 +9,6 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 from auralis.engine import ground, poromat, reflection                        # noqa: E402
 from auralis.engine import materials as mat_lib                               # noqa: E402
@@ -22,7 +21,7 @@ from auralis.engine.diffraction import (EdgePairWedge, _edge_pairs,  # noqa: E40
 from auralis.engine.geometry import (NumpyRaycaster, SceneData, add_box,    # noqa: E402
                                      box_triangles, extract_planes, make_shoebox)
 from auralis.engine.pipeline import BakeConfig, ReceiverDef, SourceDef, bake  # noqa: E402
-from edge_bem_reference import engine_field, engine_scene, shapes            # noqa: E402
+from benchmarks.validation.solvers.edge_bem_reference import engine_field, engine_scene, shapes
 
 C = 343.0
 FS = 48000
@@ -93,7 +92,8 @@ def test_the_coefficient_is_reciprocal():
     assert np.allclose(a, b, rtol=1e-9)
 
 
-# exact 3D solution (2.5D boundary elements, tools/edge_bem_reference.py): a rigid screen 3 m
+# exact 3D solution (2.5D boundary elements, benchmarks/validation/solvers/edge_bem_reference.py): a
+# rigid screen 3 m
 # high and 1 m thick at 5 m on a rigid ground, source at 0.5 m, receiver at 1.5 m and 10 m,
 # level re free field (dB)
 _THICK_EXACT = {0.0: {63.0: -6.75, 100.0: -17.31, 160.0: -10.94, 250.0: -20.08},

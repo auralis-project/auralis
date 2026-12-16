@@ -64,6 +64,7 @@ auralis = ["data/*.json", "data/*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 markers = [
     "slow: long test (minutes); deselect with -m 'not slow'",
 ]

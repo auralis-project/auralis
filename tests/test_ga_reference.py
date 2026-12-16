@@ -8,9 +8,8 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-import ga_reference_box as g  # noqa: E402
+from benchmarks.validation.solvers import ga_reference_box as g
 from auralis.engine.air import air_attenuation_db_per_m, speed_of_sound  # noqa: E402
 
 ALPHA = (0.80, 0.05, 0.05)          # floor, ceiling, walls

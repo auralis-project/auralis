@@ -149,13 +149,13 @@ for mode in original wide reference infinite mesh directional chamber aligned sh
 do
     for source in 1 2 3
     do
-        python tools/rs5_curves.py "$OUT" "$source" "$mode"
+        python -m benchmarks.bras.objects.rs5_curves "$OUT" "$source" "$mode"
     done
 done
-python tools/rs5_scores.py "$OUT" "$PLOTS" "$SCENE" "$OUT/scores.csv"
+python -m benchmarks.bras.objects.rs5_scores "$OUT" "$PLOTS" "$SCENE" "$OUT/scores.csv"
 ```
 
-See `tools/data/rs5_scores.csv`. For the main table select `band=chamber`
+See `benchmarks/treble/data/rs5_scores.csv`. For the main table select `band=chamber`
 and `window=0.025`, then average by mode and reference. The mode named
 `chamber` sets the computational domain. The band with that name sets the
 frequency range for every mode. The `origin` rows use the first 25 ms

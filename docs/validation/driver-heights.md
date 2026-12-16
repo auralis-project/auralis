@@ -130,7 +130,7 @@ each spectrum as in the [transfer checks](solver-options.md).
 For the energy and dominant models interpolate the power fractions
 in log frequency before summing spectral energies or choosing a unit.
 The second plot title and article disagree. We give both readings in
-`tools/data/driver_transfer.csv`. The table follows the article and averages all seven seeds.
+`benchmarks/treble/data/driver_transfer.csv`. The table follows the article and averages all seven seeds.
 
 | Model | LS1 to MP4 MAE (dB) | Correlation | LS2 to MP5 MAE (dB) | Correlation |
 |---|---:|---:|---:|---:|
@@ -155,22 +155,22 @@ output folder. Repeat the first two commands for CR4 with its own
 SOFA and SVG files. Only CR2 has the two transfer plots.
 
 ```bash
-python tools/driver_pressure.py CR2 cr2.svg "$OUT" "$CR2_SOFA" 1234 2234 3234
-python tools/room_driver_scores.py CR2 cr2.svg "$OUT/d2.csv" "$OUT"/CR2-*.json \
+python -m benchmarks.bras.sources.driver_pressure CR2 cr2.svg "$OUT" "$CR2_SOFA" 1234 2234 3234
+python -m benchmarks.bras.sources.room_driver_scores CR2 cr2.svg "$OUT/d2.csv" "$OUT"/CR2-*.json \
     --pressure "$OUT"
-python tools/driver_transfer.py "$OUT" mp4.svg mp5.svg "$OUT/transfer.csv"
+python -m benchmarks.bras.sources.driver_transfer "$OUT" mp4.svg mp5.svg "$OUT/transfer.csv"
 ```
 
 The scorer checks each driver's parameters against its stored pressure
 before mixing. The first series reproduced the same octave and third-octave
 parameters across two independent runs for every driver and height.
 The two room CSVs share a header in
-`tools/data/room_driver_scores.csv`. To repeat an individual run
-without storing waveforms, use `tools/room_driver.py` with the room,
+`benchmarks/treble/data/room_driver_scores.csv`. To repeat an individual run
+without storing waveforms, use `benchmarks/bras/sources/room_driver.py` with the room,
 chart, output JSON, SOFA file, `--unit` and `--seed`.
 
 For the repeat, use a separate folder. Give `driver_pressure.py`
 the four new seeds in place of the first three and append
 `--seeds 4234 5234 6234 7234` to both scoring commands. The repeat
-scores are in `tools/data/room_driver_repeat.csv` and
-`tools/data/driver_transfer_repeat.csv`.
+scores are in `benchmarks/treble/data/room_driver_repeat.csv` and
+`benchmarks/treble/data/driver_transfer_repeat.csv`.

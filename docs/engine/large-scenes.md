@@ -57,7 +57,7 @@ GPU. Some measured peaks on one B200:
 | Paris example, 100 Hz | 73 million | 7.6 GB | 21.1 GB |
 | Paris example, 150 Hz | 210 million | 19.8 GB | 55.2 GB |
 
-To measure a scene yourself, run `tools/wave_memory_probe.py`.
+To measure a scene yourself, run `python -m benchmarks.performance.wave_memory_probe`.
 
 A fixed limit replaces the check: `BakeConfig.fdtd_max_cells` in a script, or
 `AURALIS_FDTD_MAX_CELLS` in the environment. A run above that number of cells is
@@ -132,7 +132,7 @@ all CPU threads. `AURALIS_GRID_THREADS` sets the number of threads. To time
 the preparation alone on the test street, run:
 
 ```bash
-AURALIS_FDTD_GRID_TIMING=1 python3 tools/street_bench.py --aniso --prep-only
+AURALIS_FDTD_GRID_TIMING=1 python3 -m benchmarks.performance.street_bench --aniso --prep-only
 ```
 
 ## Open scenes on large grids
@@ -171,7 +171,7 @@ srun --jobid=<job> --overlap -n 1 -c 48 bash my_run.sh
 To check a GPU library on several GPUs, run:
 
 ```bash
-python3 tools/split_check.py 0,1 0,1,2,3
+python3 -m benchmarks.performance.split_check 0,1 0,1,2,3
 python3 tools/io_check.py
 ```
 

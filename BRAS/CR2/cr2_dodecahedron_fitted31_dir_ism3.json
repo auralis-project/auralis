@@ -3,7 +3,7 @@
  "_note_scene": "BRAS CR2, RWTH seminar room (V=145 m3, 8.4x6.7x3 m). Dodecahedron source (near-omni = our default), B&K 4134 microphone.",
  "_note_geometrie": "Export CR2_RIR.skp to OBJ: in Blender, 'SketchUp Importer' add-on -> import the .skp -> export to Wavefront OBJ with 'Material Groups' checked (the usemtl names must be the mat_* names of the model). Set 'obj' below to the resulting path.",
  "_note_materiaux": "FITTED ESTIMATES variant: same materials, refitted by BRAS against the measured RTs (Eyring). This is NOT a blind test of the simulator -- it tests its ability to reproduce the room WHEN the absorption is right (RR-III protocol). Compare with the 'initial estimates' run to separate data errors from solver errors.",
- "_note_pairs": "python3 tools/sofa_pairs.py 'RIRs/CR2_RIRs_Dodecahedron.sofa' --pattern 'RIRs/wav/CR2_RIR_{emitter}_{receiver}_Dodecahedron.wav'",
+ "_note_pairs": "python3 BRAS/sofa_pairs.py 'RIRs/CR2_RIRs_Dodecahedron.sofa' --pattern 'RIRs/wav/CR2_RIR_{emitter}_{receiver}_Dodecahedron.wav'",
  "fs": 44100,
  "duration": 3.5,
  "engine": {

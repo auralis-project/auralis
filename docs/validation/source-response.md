@@ -136,13 +136,13 @@ and Pillow. Set `SOURCE` to the BRAS archive
 the first line. Keep the source files outside the repository.
 
 ```bash
-python tools/rs_source.py "$SOURCE" "$RUN6/source.csv" \
+python -m benchmarks.bras.objects.rs_source "$SOURCE" "$RUN6/source.csv" \
     --rs5 "$RUN5" "$PLOTS5" "$SCENE5" \
     --rs6 "$RUN6" "$PLOTS6/fig2.jpg" "$SCENE6" \
     --rs7 "$RUN7" "$PLOTS7" "$SCENE7"
 ```
 
-See `tools/data/rs_source.csv` for both phase choices. For flat
+See `benchmarks/treble/data/rs_source.csv` for both phase choices. For flat
 responses use the matching rows of `rs5_scores.csv`, `rs6_scores.csv`
 and `rs7_scores.csv` in the same folder. Match on pair, mode, window,
 band and reference. The main window and band are `0.025` and

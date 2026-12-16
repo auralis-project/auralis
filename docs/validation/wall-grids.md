@@ -127,17 +127,17 @@ for axes in 000 111
 do
     for unit in low mid high
     do
-        python tools/wall_grids.py CR2 cr2.svg "$CR2_SOFA" "$MESH" "$CROSS" \
+        python -m benchmarks.bras.grids.wall_grids CR2 cr2.svg "$CR2_SOFA" "$MESH" "$CROSS" \
             "$WALLS" "$unit" "$axes" > "$WALLS/CR2-$axes-$unit.log" 2>&1
-        python tools/wall_grids.py CR4 cr4.svg "$CR4_SOFA" "$ROWS" "$CROSS" \
+        python -m benchmarks.bras.grids.wall_grids CR4 cr4.svg "$CR4_SOFA" "$ROWS" "$CROSS" \
             "$WALLS" "$unit" "$axes" > "$WALLS/CR4-$axes-$unit.log" 2>&1
     done
 done
-python tools/wall_grid_scores.py "$MESH" "$ROWS" "$CROSS" "$SHIFT" "$WALLS" \
+python -m benchmarks.bras.grids.wall_grid_scores "$MESH" "$ROWS" "$CROSS" "$SHIFT" "$WALLS" \
     cr2.svg cr4.svg "$CR2_SOFA" "$CR4_SOFA" mp4.svg mp5.svg "$WALLS" --workers 4
 ```
 
-Compare the three files with the copies under `tools/data/`.
+Compare the three files with the copies under `benchmarks/treble/data/`.
 The room table `wall_grids.csv` includes the 28 individual runs
 and both deviation conventions. Select `ddof=0` for the tables
 above. The file `wall_grids_clarity.csv` gives per-band C50

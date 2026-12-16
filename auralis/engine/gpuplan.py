@@ -9,7 +9,8 @@ MIN_GAIN_S = 5.0
 
 # Solver time of one step on n GPUs: STEP_LATENCY_S[n] + air cells / (n * CELL_RATE), fitted
 # on B200 cards linked by NVLink (CR3 at 1 to 5 times its automatic transition, 1.2 to 159 M
-# air cells, tools/gpu_split_bench.py). The latency holds the kernel launches and, split, the
+# air cells, benchmarks/performance/gpu_split_bench.py). The latency holds the kernel launches and,
+# split, the
 # exchange of the slab edges: 2 GPUs save 10 % above about 5 M air cells, 4 save 10 % more
 # above about 7 M.
 CELL_RATE = 7.8e10

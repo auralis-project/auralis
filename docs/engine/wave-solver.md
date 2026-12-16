@@ -208,7 +208,7 @@ high-pass filter at 16 Hz to the output of closed rooms.
   half a cell changes the direct path itself by 1.1, 0.4 and 0.9 dB. So the
   reciprocal answer stays within the uncertainty of the grid. With the default
   correction it is about 0.3 dB louder on average. The script
-  `tools/wave_reciprocity_check.py` measures this. In a real hall the walls
+  `benchmarks/validation/solvers/wave_reciprocity_check.py` measures this. In a real hall the walls
   matter less. With 47 players in the BRAS auditorium CR4 (default correction,
   142 Hz transition), the two paths differ by 0.05 dB on average per third
   octave and by 0.4 dB at most.

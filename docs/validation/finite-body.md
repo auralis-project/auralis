@@ -175,12 +175,12 @@ for mode in rounded reference woofer refined high infinite double infinite_ref \
     wide_chamber wide_far wide_far_chamber wide_chamber_omni \
     wide_far_chamber_aligned wide_far_chamber_shifted wide_outer_chamber
 do
-    python tools/rs6_curves.py "$OUT" "$mode"
+    python -m benchmarks.bras.objects.rs6_curves "$OUT" "$mode"
 done
-python tools/rs6_scores.py "$OUT" "$PLOTS/fig2.jpg" "$SCENE" "$OUT/scores.csv"
+python -m benchmarks.bras.objects.rs6_scores "$OUT" "$PLOTS/fig2.jpg" "$SCENE" "$OUT/scores.csv"
 ```
 
-See `tools/data/rs6_scores.csv`. The `high` control raises only the top.
+See `benchmarks/treble/data/rs6_scores.csv`. The `high` control raises only the top.
 The `infinite` and `double` controls clip the floor with the default
 absorbing layer. The `thick` and `wide` groups use 43 absorbing cells
 except for the 10 mm grids and the chamber runs described above.

@@ -7,9 +7,8 @@ import numpy as np
 
 _ROOT = os.path.join(os.path.dirname(__file__), "..")
 sys.path.insert(0, _ROOT)
-sys.path.insert(0, os.path.join(_ROOT, "tools"))
 
-from rain_slope_bench import flat_box, lattice_hist, run_tracer  # noqa: E402
+from benchmarks.validation.outdoor.rain_slope_bench import flat_box, lattice_hist, run_tracer
 from auralis.engine.native import find_library                   # noqa: E402
 
 PASS = 0

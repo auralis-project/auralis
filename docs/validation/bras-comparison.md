@@ -293,14 +293,14 @@ We keep the coordinate change separate from the main comparison.
 
 ## Reproduction
 
-Run `python tools/bras_coverage.py` for the [repeated comparison](bras-repeat.md).
+Run `python -m benchmarks.treble.bras_coverage` for the [repeated comparison](bras-repeat.md).
 
 From the repository root, rebuild the comparison from the published
 score tables with Python and its standard library.
 
 ```bash
-python tools/bras_comparison.py comparison.csv
-cmp comparison.csv tools/data/bras_comparison.csv
+python -m benchmarks.treble.bras_comparison comparison.csv
+cmp comparison.csv benchmarks/treble/data/bras_comparison.csv
 ```
 
 A positive margin favours Auralis. The `wins` column counts strict
@@ -316,17 +316,17 @@ For the band split and both CR2 checks, use the environment from the
 files outside the repository. Use a fresh folder for the SOFA layout.
 
 ```bash
-python tools/driver_spread.py "$OUT" cr2.svg cr4.svg
-python tools/room_definition.py "$OUT/2rot9" cr2.svg "$CR2_SOFA" "$OUT/room_definition.csv"
+python -m benchmarks.bras.sources.driver_spread "$OUT" cr2.svg cr4.svg
+python -m benchmarks.bras.rooms.room_definition "$OUT/2rot9" cr2.svg "$CR2_SOFA" "$OUT/room_definition.csv"
 seeds="1234 2234 3234 4234 5234 6234 7234 8234 9234 10234 11234 12234 13234 14234"
 for unit in low mid high
 do
-    python tools/driver_pressure.py CR2 cr2.svg "$OUT/xy" "$CR2_SOFA" $seeds \
+    python -m benchmarks.bras.sources.driver_pressure CR2 cr2.svg "$OUT/xy" "$CR2_SOFA" $seeds \
         --eyring-match --grid rot9 --unit "$unit" --cache-waves --resonance --sofa-xy
 done
-python tools/driver_positions.py "$OUT/xy" cr2.svg "$CR2_SOFA" mp4.svg mp5.svg
+python -m benchmarks.bras.sources.driver_positions "$OUT/xy" cr2.svg "$CR2_SOFA" mp4.svg mp5.svg
 ```
 
 Compare `driver_spread.csv`, `room_definition.csv`, `driver_positions.csv`
-and `driver_positions_transfer.csv` with the files in `tools/data/`.
+and `driver_positions_transfer.csv` with the files in `benchmarks/treble/data/`.
 The scorer rejects a mixture of the two layouts.

@@ -168,12 +168,12 @@ both extra series. Set `PHASE` to an output folder outside the
 repository.
 
 ```bash
-python tools/driver_phase.py "$MESH" "$ROWS" "$CROSS" cr2.svg cr4.svg \
+python -m benchmarks.bras.sources.driver_phase "$MESH" "$ROWS" "$CROSS" cr2.svg cr4.svg \
     "$CR2_SOFA" "$CR4_SOFA" "$PHASE" --verify-factors --workers 4
 ```
 
 Compare `driver_phase.csv` and `driver_phase_bands.csv` under
-`PHASE` with the files in `tools/data/`. The room file includes
+`PHASE` with the files in `benchmarks/treble/data/`. The room file includes
 both deviation conventions. For the main tables select numeric
 seeds and `ddof=0`. The Treble rows labelled `pad` use the padded
 recordings. The rows `first`, `repeat` and `ensemble` average

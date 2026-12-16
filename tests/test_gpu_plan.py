@@ -14,7 +14,8 @@ from auralis.engine import memory as M  # noqa: E402
 
 # Solver time (s) of one wave run of CR3 (5 receivers, omni source, 3.5 s) on B200 cards
 # linked by NVLink, at 1, 1.5, 2, 4 and 5 times its automatic transition, with its air cells
-# and time steps (tools/gpu_split_bench.py). The responses were identical bit for bit on every
+# and time steps (benchmarks/performance/gpu_split_bench.py). The responses were identical bit for
+# bit on every
 # count.
 MEASURED = [
     # GPUs, air cells, time steps, solver s

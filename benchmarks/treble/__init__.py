@@ -1,0 +1,4 @@
+"""Compare the published BRAS results with Treble."""
+from pathlib import Path
+
+DATA = Path(__file__).resolve().parent / "data"

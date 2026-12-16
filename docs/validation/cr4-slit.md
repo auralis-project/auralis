@@ -142,7 +142,7 @@ Use the [independent repeat folders](bras-repeat.md#reproduction).
 Choose a new `STATIC` folder for the pressure records.
 
 ```bash
-python tools/cr4_slit.py audit
+python -m benchmarks.bras.seating.cr4_slit audit
 export AURALIS_SYNTH_BACKEND=cuda AURALIS_CALIBRATION_BACKEND=cuda
 export AURALIS_SUBGRID_MAX=1500
 for mode in zero plug thin
@@ -150,11 +150,11 @@ do
     mkdir -p "$STATIC/$mode"
     for unit in low mid high
     do
-        python tools/cr4_slit.py capture cr4.svg "$CR4_SOFA" "$ROWS" "$CROSS" \
+        python -m benchmarks.bras.seating.cr4_slit capture cr4.svg "$CR4_SOFA" "$ROWS" "$CROSS" \
             "$STATIC/$mode" "$unit" "$mode" > "$STATIC/$mode/CR4-000-$unit.log" 2>&1
     done
 done
-python tools/cr4_slit_scores.py "$ROWS" "$CROSS" "$REPEAT" "$VALIDATION" \
+python -m benchmarks.bras.seating.cr4_slit_scores "$ROWS" "$CROSS" "$REPEAT" "$VALIDATION" \
     "$PANELS" "$STATIC" cr4.svg "$CR4_SOFA" "$STATIC" --workers 4
 ```
 

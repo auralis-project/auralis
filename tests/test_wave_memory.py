@@ -12,7 +12,8 @@ sys.path.insert(0, ROOT)
 from auralis.engine import fdtd as F  # noqa: E402
 from auralis.engine import memory as M  # noqa: E402
 
-# Peaks measured on one B200 (tools/wave_memory_probe.py, per-process nvidia-smi samples, CUDA
+# Peaks measured on one B200 (benchmarks/performance/wave_memory_probe.py, per-process nvidia-smi
+# samples, CUDA
 # context included) with the voxel counts of the same runs.
 MEASURED = [
     # name, counts, options, GPU peak (bytes), host peak (bytes)

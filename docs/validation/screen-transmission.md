@@ -199,13 +199,13 @@ on a shared grid. The two indexed GPU grids together use about
 export AURALIS_FDTD_CONFORMAL=1 AURALIS_FDTD_CONFORMAL_ANISO=1 AURALIS_SUBGRID_MAX=450
 for index in 0 1 2
 do
-    python tools/rs5_sheet.py "$OUT" "$TABLE" run "$index"
+    python -m benchmarks.bras.objects.rs5_sheet "$OUT" "$TABLE" run "$index"
 done
-python tools/rs5_sheet.py "$OUT" "$TABLE" score "$SOURCE" "$PLOTS" "$SCENE"
+python -m benchmarks.bras.objects.rs5_sheet "$OUT" "$TABLE" score "$SOURCE" "$PLOTS" "$SCENE"
 ```
 
-See `tools/data/rs5_sheet.csv` for all three time windows, four
+See `benchmarks/treble/data/rs5_sheet.csv` for all three time windows, four
 frequency masks, two references and 24 model combinations.
 The tables use `window=0.025` and `band=chamber`. The far rows
-come from `tools/data/rs5_array.csv`. The pixel shift checks are
-in `tools/data/rs5_calibration.csv`.
+come from `benchmarks/treble/data/rs5_array.csv`. The pixel shift checks are
+in `benchmarks/treble/data/rs5_calibration.csv`.

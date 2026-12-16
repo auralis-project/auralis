@@ -136,28 +136,28 @@ CR4 with its own SVG and SOFA files.
 
 ```bash
 seeds="1234 2234 3234 4234 5234 6234 7234"
-python tools/driver_pressure.py CR2 cr2.svg "$OUT" "$CR2_SOFA" $seeds --eyring-match
-python tools/room_driver_scores.py CR2 cr2.svg "$OUT/d2.csv" "$OUT"/CR2-*.json \
+python -m benchmarks.bras.sources.driver_pressure CR2 cr2.svg "$OUT" "$CR2_SOFA" $seeds --eyring-match
+python -m benchmarks.bras.sources.room_driver_scores CR2 cr2.svg "$OUT/d2.csv" "$OUT"/CR2-*.json \
     --pressure "$OUT" --seeds $seeds --eyring-match
 ```
 
 To reproduce the level check at the middle height, run
-`python tools/driver_tail.py CR2 --cuda` and repeat for CR4.
+`python -m benchmarks.bras.sources.driver_tail CR2 --cuda` and repeat for CR4.
 For the two CR2 transfer plots, use the same SVG files as in the
 source study and run the following command.
 
 ```bash
-python tools/driver_transfer.py "$OUT" mp4.svg mp5.svg "$OUT/transfer.csv" --seeds $seeds
+python -m benchmarks.bras.sources.driver_transfer "$OUT" mp4.svg mp5.svg "$OUT/transfer.csv" --seeds $seeds
 ```
 
-The two room CSVs share a header in `tools/data/driver_tail.csv`.
+The two room CSVs share a header in `benchmarks/treble/data/driver_tail.csv`.
 The scorer requires matching engine settings at all heights and
 checks the stored pressures against the single-driver parameters.
 The `energy_matched` rows with numeric seeds give the comparisons
 above. The file also includes the other three source models, the mean
 prediction across seeds and every leave-one-seed-out prediction.
 The original levels use the numeric seed rows in
-`tools/data/room_driver_scores.csv` and `tools/data/room_driver_repeat.csv`.
+`benchmarks/treble/data/room_driver_scores.csv` and `benchmarks/treble/data/room_driver_repeat.csv`.
 
 For the initial materials repeat this command for CR3 and CR4.
 Remove `"eyring_match":true` and the preceding comma for the original
@@ -165,6 +165,6 @@ tail. Omit `--engine` and its argument for the full trace.
 Use a separate output file each time.
 
 ```bash
-python tools/room_protocol.py CR3 "$OUT/initial3.json" --initial --workers 5 \
+python -m benchmarks.bras.rooms.room_protocol CR3 "$OUT/initial3.json" --initial --workers 5 \
     --engine '{"eyring_tail":true,"eyring_match":true}'
 ```

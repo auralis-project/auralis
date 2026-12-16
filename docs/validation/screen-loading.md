@@ -109,11 +109,11 @@ outside the repository. This step uses host memory for the
 space and time transforms. It needs no new wave solves.
 
 ```bash
-python tools/rs5_loading.py "$OUT" "$TABLE" "$SOURCE" "$PLOTS" "$SCENE" "$LOAD" --workers 8
+python -m benchmarks.bras.objects.rs5_loading "$OUT" "$TABLE" "$SOURCE" "$PLOTS" "$SCENE" "$LOAD" --workers 8
 ```
 
 Compare `rs5_loading.csv` and `rs5_loading_calibration.csv`
-with the copies in `tools/data/`. The `mass` rows reproduce
+with the copies in `benchmarks/treble/data/`. The `mass` rows reproduce
 the complex mass control. In `q8-step3`, for example, the
 first number gives subdivisions per axis and the second gives
 the number of corrections.

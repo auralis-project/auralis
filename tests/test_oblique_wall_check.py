@@ -1,15 +1,13 @@
 """Absorbing area of walls oblique to the wave grid, and the exact references of oblique_wall_check."""
 import os
-import sys
 
 import numpy as np
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 pytest.importorskip("scipy")
-import oblique_wall_check as O  # noqa: E402
+from benchmarks.validation.solvers import oblique_wall_check as O
 
 
 @pytest.mark.parametrize("deg", [0.0, 30.0])

@@ -174,13 +174,13 @@ for grid in aligned shifted far
 do
     for mp in 1 3 4
     do
-        python tools/rs5_array.py "$OUT" run "$grid" "$mp"
+        python -m benchmarks.bras.objects.rs5_array "$OUT" run "$grid" "$mp"
     done
 done
-python tools/rs5_array.py "$OUT" score "$PLOTS" "$SCENE" "$SOURCE"
+python -m benchmarks.bras.objects.rs5_array "$OUT" score "$PLOTS" "$SCENE" "$SOURCE"
 ```
 
-The copies in `tools/data/` contain the following results.
+The copies in `benchmarks/treble/data/` contain the following results.
 
 - `rs5_array.csv` includes all four frequency masks, three windows
   and both references for each grid, model and pair. The main table

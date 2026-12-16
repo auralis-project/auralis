@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from auralis.engine.dg import AcousticDG, Mesh
-from tools.dg_ports import dense
+from benchmarks.validation.mesh.dg_ports import dense
 
 
 def separated_cells(n, stride):

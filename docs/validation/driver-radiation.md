@@ -176,15 +176,15 @@ do
     if [ "$room" = 4 ]; then sofa="$CR4_SOFA"; fi
     for unit in mid high
     do
-        python tools/driver_pressure.py "CR$room" "cr$room.svg" "$POLAR/$run" "$sofa" \
+        python -m benchmarks.bras.sources.driver_pressure "CR$room" "cr$room.svg" "$POLAR/$run" "$sofa" \
             $seeds --eyring-match --grid rot9 --unit "$unit" --cache-waves --resonance --polar
     done
 done
-python tools/driver_radiation.py "$OUT" "$POLAR" cr2.svg cr4.svg "$CR2_SOFA" "$CR4_SOFA" \
+python -m benchmarks.bras.sources.driver_radiation "$OUT" "$POLAR" cr2.svg cr4.svg "$CR2_SOFA" "$CR4_SOFA" \
     mp4.svg mp5.svg --workers 4
 ```
 
-Compare the two CSV files written under `POLAR` with `tools/data/`.
+Compare the two CSV files written under `POLAR` with `benchmarks/treble/data/`.
 The scorer checks driver settings, original measurement arrays and
 stored pressures. The `radiation` field identifies each Auralis
 model. It stays empty for the common Treble prediction.

@@ -253,19 +253,19 @@ series use the same geometry and settings with new random seeds.
 seeds="15234 16234 17234 18234 19234 20234 21234 22234 23234 24234 25234 26234 27234 28234"
 for unit in low mid high
 do
-    python tools/driver_pressure.py CR2 cr2.svg "$CROSS/check2" "$CR2_SOFA" $seeds \
+    python -m benchmarks.bras.sources.driver_pressure CR2 cr2.svg "$CROSS/check2" "$CR2_SOFA" $seeds \
         --eyring-match --grid rot9 --unit "$unit" --cache-waves --resonance \
         --cr2-mesh "$MESH/source.obj"
-    python tools/driver_pressure.py CR4 cr4.svg "$CROSS/check4" "$CR4_SOFA" $seeds \
+    python -m benchmarks.bras.sources.driver_pressure CR4 cr4.svg "$CROSS/check4" "$CR4_SOFA" $seeds \
         --eyring-match --grid rot9 --unit "$unit" --cache-waves --resonance \
         --seat-rows raised
 done
-python tools/driver_crossover.py "$OUT" "$MESH" "$ROWS" cr2.svg cr4.svg \
+python -m benchmarks.bras.sources.driver_crossover "$OUT" "$MESH" "$ROWS" cr2.svg cr4.svg \
     "$CR2_SOFA" "$CR4_SOFA" mp4.svg mp5.svg "$CROSS" --checks "$CROSS" --workers 4
-python tools/crossover_summary.py "$CROSS"
+python -m benchmarks.bras.sources.crossover_summary "$CROSS"
 ```
 
-Compare the following files with `tools/data/`.
+Compare the following files with `benchmarks/treble/data/`.
 
 - `driver_crossover.csv` includes the two references, both spread
   conventions and the original and modified room geometries. The
@@ -279,7 +279,7 @@ Compare the following files with `tools/data/`.
 - `driver_crossover_transfer.csv` includes the two spacings and
   all ten recorded pairs in CR2. The Shares rows also apply to Band.
 
-Run `python tools/crossover_summary.py` without arguments to audit
+Run `python -m benchmarks.bras.sources.crossover_summary` without arguments to audit
 the archived tables with the standard library alone. In the first table, the last
 columns count single band omissions that preserve the lead on
 population spread in the order EDT, Ts, C50 and, for CR4, D50.

@@ -227,15 +227,15 @@ for layout in raised floor
 do
     for unit in low mid high
     do
-        python tools/driver_pressure.py CR4 cr4.svg "$ROWS/$layout" "$CR4_SOFA" $seeds \
+        python -m benchmarks.bras.sources.driver_pressure CR4 cr4.svg "$ROWS/$layout" "$CR4_SOFA" $seeds \
             --eyring-match --grid rot9 --unit "$unit" --cache-waves --resonance \
             --seat-rows "$layout"
     done
 done
-python tools/cr4_row_scores.py "$OUT/4rot9" "$ROWS" cr4.svg "$CR4_SOFA" --workers 4
+python -m benchmarks.bras.seating.cr4_row_scores "$OUT/4rot9" "$ROWS" cr4.svg "$CR4_SOFA" --workers 4
 ```
 
-Compare the two files written under `ROWS` with `tools/data/`.
+Compare the two files written under `ROWS` with `benchmarks/treble/data/`.
 
 - `cr4_rows.csv` contains both measurement references, both
   conventions for the chart standard deviations, individual seeds

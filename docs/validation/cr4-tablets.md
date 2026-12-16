@@ -143,7 +143,7 @@ differences. Each wave change must agree for two different seeds.
 export AURALIS_SYNTH_BACKEND=cuda AURALIS_CALIBRATION_BACKEND=cuda
 export AURALIS_SUBGRID_MAX=10000
 mkdir -p "$PANELS"/{9,18,slots,open,zero,flow,shut}
-python tools/cr4_panel_grid.py "$FINE/fourth" "$COMMON"
+python -m benchmarks.bras.seating.cr4_panel_grid "$FINE/fourth" "$COMMON"
 for unit in low mid high
 do
     args=(cr4.svg "$CR4_SOFA" "$ROWS" "$CROSS")
@@ -154,7 +154,7 @@ do
         if [ "$run" = 18 ]; then ppw=18; fi
         if [ "$run" = slots ]; then layout=slots; fi
         dest="$PANELS/$run"
-        python tools/cr4_tablets.py "${args[@]}" "$dest" "$unit" "$ppw" "$layout" \
+        python -m benchmarks.bras.seating.cr4_tablets "${args[@]}" "$dest" "$unit" "$ppw" "$layout" \
             > "$dest/CR4-000-$unit.log" 2>&1
     done
     for run in open zero flow shut
@@ -164,14 +164,14 @@ do
         case "$run" in flow|shut) ppw=18 ;; esac
         case "$run" in open|flow) flags=(--transmit) ;; esac
         dest="$PANELS/$run"
-        python tools/cr4_panel_links.py "${args[@]}" "$dest" "$unit" "$ppw" "${flags[@]}" \
+        python -m benchmarks.bras.seating.cr4_panel_links "${args[@]}" "$dest" "$unit" "$ppw" "${flags[@]}" \
             > "$dest/CR4-000-$unit.log" 2>&1
     done
 done
-python tools/cr4_tablet_scores.py "$ROWS" "$CROSS" "$REPEAT" "$FINE/fourth" \
+python -m benchmarks.bras.seating.cr4_tablet_scores "$ROWS" "$CROSS" "$REPEAT" "$FINE/fourth" \
     "$COMMON" "$PANELS" cr4.svg "$CR4_SOFA" "$PANELS" --workers 4
 ```
 
-The three `cr4_tablets` CSV files in `tools/data/` hold the per-run
+The three `cr4_tablets` CSV files in `benchmarks/treble/data/` hold the per-run
 errors, band results and sensitivity checks. The archived continuous
 backrest controls reproduce the wave spacing tables exactly.

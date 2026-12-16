@@ -1,37 +1,18 @@
 # -*- coding: utf-8 -*-
 """Slots narrower than a cell: links between the rooms, their conductance, Helmholtz check."""
 import os
-import sys
 
 import numpy as np
 import pytest
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, ROOT)
-
-from auralis.engine import fdtd as F  # noqa: E402
-from auralis.engine import subcell  # noqa: E402
-from auralis.engine.geometry import add_box, make_shoebox  # noqa: E402
-
-DX = 0.1
-FC = 343.0 / (9.0 * 1.5 * DX)          # wave_dx(FC) = DX
-SRC, RCV = np.array([0.5, 0.4, 0.4]), np.array([1.7, 0.4, 0.4])
-
-
-def _rooms(gap, thick=0.2, alpha=0.05, x0=1.0):
-    """Two rooms 0.8 m wide and high behind a partition (x x0 to x0 + thick; x0 = 1: two of
-    1 m) with a full-height slot of width `gap` (0: none) at y = 0.4."""
-    mat = {"absorption": np.full(7, alpha), "scattering": np.full(7, 0.1),
-           "transmission": np.zeros(7)}
-    sc = make_shoebox((2.0 + thick, 0.8, 0.8), wall_material=mat, floor_material=mat,
-                      ceiling_material=mat)
-    y0 = 0.4 - 0.5 * gap
-    sc = add_box(sc, (thick, y0, 0.8), (x0, 0.0, 0.0), mat)
-    return add_box(sc, (thick, 0.8 - y0 - gap, 0.8), (x0, y0 + gap, 0.0), mat)
+from auralis.engine import fdtd as F
+from auralis.engine import subcell
+from auralis.engine.geometry import add_box, make_shoebox
+from benchmarks.validation.solvers.slotted_rooms import DX, FC, RCV, SRC, rooms
 
 
 def test_a_slot_narrower_than_the_cell_joins_the_rooms_with_its_conductance():
-    sc = _rooms(0.04)
+    sc = rooms(0.04)
     vox = F.voxelize(sc, DX, SRC)
     assert not vox.air[vox.index_of(RCV)]                     # the voxel rule closes the slot
     nv, links, st = subcell.open_pockets(sc, vox)
@@ -50,7 +31,7 @@ def test_a_slot_narrower_than_the_cell_joins_the_rooms_with_its_conductance():
 
 
 def test_a_wall_without_gap_stays_closed():
-    sc = _rooms(0.0)
+    sc = rooms(0.0)
     vox = F.voxelize(sc, DX, SRC)
     nv, links, st = subcell.open_pockets(sc, vox)
     assert links is None and nv is vox and st["n_pockets"] >= 1 and not st["opened"]
@@ -62,7 +43,7 @@ def test_the_rooms_resonate_through_the_slot_at_the_helmholtz_frequency():
     (g / pi)(1 - ln(pi g / (2 W))). A 3 cm slit through 0.5 m of wall, 4 cm cells: the
     links carry the slit's inertance, the grid its radiation at both mouths."""
     g, L, W, H, V = 0.03, 0.5, 0.8, 0.8, 0.64
-    sc = _rooms(g, thick=L, alpha=0.02)
+    sc = rooms(g, thick=L, alpha=0.02)
     rcv = np.array([1.0 + L + 0.5, 0.4, 0.4])
     kw = dict(fs=2000, duration=4.0, f_cross=FC, speed_of_sound=343.0, engine="auto")
     os.environ["AURALIS_FDTD_SUBCELL"] = "0"
@@ -91,7 +72,7 @@ def test_the_rooms_resonate_through_the_slot_at_the_helmholtz_frequency():
 def test_a_source_on_the_other_side_gets_the_same_links(x0):
     """The joined air seen from either room: the same links, computed once. Also for rooms of
     unequal volume, where the pocket threshold (1 % of the source's air) differs by side."""
-    sc = _rooms(0.04, x0=x0)
+    sc = rooms(0.04, x0=x0)
     subcell._CACHE.clear()
     subcell._CACHE_JOINED.clear()
     va = F.voxelize(sc, DX, SRC)
@@ -103,7 +84,7 @@ def test_a_source_on_the_other_side_gets_the_same_links(x0):
 
 
 def _rooms_two_slots(wide, narrow, thick=0.2):
-    """_rooms with a second, narrower full-height slot at y = 0.1."""
+    """Add a second, narrower slot at y = 0.1 m."""
     mat = {"absorption": np.full(7, 0.05), "scattering": np.full(7, 0.1),
            "transmission": np.zeros(7)}
     sc = make_shoebox((2.0 + thick, 0.8, 0.8), wall_material=mat, floor_material=mat,
@@ -130,7 +111,7 @@ def test_both_rooms_get_the_same_conductance_in_the_same_iterations():
     """Seen from either room, the channel is the same problem in -v: the same conductance to the
     last bit, in the same few multigrid iterations (a Jacobi CG needs 13 times more on one
     side of a door)."""
-    sc = _rooms(0.04, x0=0.7)
+    sc = rooms(0.04, x0=0.7)
     stats = []
     for p in (SRC, RCV):
         subcell._CACHE.clear()
@@ -146,7 +127,7 @@ def test_both_rooms_get_the_same_conductance_in_the_same_iterations():
 def test_the_solve_on_the_cells_that_carry_flux_matches_the_whole_box():
     """At h, only the coarse cells where the flux at 2 h is above 1e-6 of the total are
     solved: the same conductance as the whole box to 1e-5, with fewer unknowns."""
-    sc = _rooms(0.04)
+    sc = rooms(0.04)
     vox = F.voxelize(sc, DX, SRC)
     pk, lo, hi = _channel_box(vox)
     half = subcell.channel_flux(sc, vox, pk, lo, hi, 6, activity=True)
@@ -169,7 +150,7 @@ def test_a_gap_that_only_opens_at_h_is_not_left_out():
     active[:, y < 0.25, :] = False
     part = subcell.channel_flux(sc, vox, pk, lo, hi, 16, active=active)
     whole = subcell.channel_flux(sc, vox, pk, lo, hi, 16)
-    single = _rooms(0.04)
+    single = rooms(0.04)
     vs = F.voxelize(single, DX, SRC)
     pks, los, his = _channel_box(vs)
     alone = subcell.channel_flux(single, vs, pks, los, his, 16)
@@ -212,7 +193,7 @@ def test_the_pairing_of_the_mouths_follows_the_log_domain_iterates(eps):
 def test_the_widened_slot_is_as_wide_as_the_real_one_on_any_fine_grid(gap):
     """Across the slot the fine rule leaves an open width that jumps with the fine grid's
     alignment; with the dropped air given back, the open width is the slot's."""
-    sc = _rooms(gap)
+    sc = rooms(gap)
     vox = F.voxelize(sc, DX, SRC)
     pk, lo, hi = _channel_box(vox)
     for Fi in (8, 11, 18):
@@ -233,7 +214,7 @@ def test_the_widened_conductance_converges_smoothly():
     """On a grid-aligned 4 cm slot the conductance at h jumps with the alignment, and the
     extrapolations from (h, 2 h) at two resolutions disagree by more than 20 %. Widened, it
     grows steadily with the resolution and the two agree to 3 %."""
-    sc = _rooms(0.04)
+    sc = rooms(0.04)
     vox = F.voxelize(sc, DX, SRC)
     pk, lo, hi = _channel_box(vox)
     for widen in (False, True):
@@ -248,7 +229,7 @@ def test_the_widened_conductance_converges_smoothly():
 
 
 def test_local_refinement_preserves_outer_grid_and_reciprocity():
-    sc = _rooms(.04)
+    sc = rooms(.04)
     vox = F.voxelize(sc, DX, SRC)
     base, _, old = subcell.open_pockets(sc, vox)
     a, la, stats = subcell.open_pockets(sc, vox, refine=True)
@@ -257,12 +238,12 @@ def test_local_refinement_preserves_outer_grid_and_reciprocity():
     assert stats["opened"][0]["F"] == 2 * old["opened"][0]["F"]
     assert stats["opened"][0]["flux_balance"] < 1e-4
     assert np.all(la[2] > 0) and all(np.array_equal(x, y) for x, y in zip(la, lb))
-    closed = _rooms(0)
+    closed = rooms(0)
     assert subcell.open_pockets(closed, F.voxelize(closed, DX, SRC), refine=True)[1] is None
 
 
 def test_refinement_budget_keeps_original_links(capsys):
-    sc = _rooms(.04)
+    sc = rooms(.04)
     vox = F.voxelize(sc, DX, SRC)
     _, reference, _ = subcell.open_pockets(sc, vox)
     _, limited, _ = subcell.open_pockets(sc, vox, refine=True, refine_max_cells=1)

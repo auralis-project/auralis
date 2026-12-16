@@ -143,13 +143,13 @@ for mode in rounded exact coarse original reference wide directional chamber pit
 do
     for source in 1 2
     do
-        python tools/rs7_curves.py "$OUT" "$source" "$mode"
+        python -m benchmarks.bras.objects.rs7_curves "$OUT" "$source" "$mode"
     done
 done
-python tools/rs7_scores.py "$OUT" "$PLOTS" "$SCENE" "$OUT/scores.csv"
+python -m benchmarks.bras.objects.rs7_scores "$OUT" "$PLOTS" "$SCENE" "$OUT/scores.csv"
 ```
 
-See `tools/data/rs7_scores.csv`. The first table uses LS1, `mode=pitch`,
+See `benchmarks/treble/data/rs7_scores.csv`. The first table uses LS1, `mode=pitch`,
 `window=80`, `band=article` and `reference=plot`. The second table uses
 the same window and band with `reference=full` and all configurations.
 The CSV also includes the shorter band and the matched windows.

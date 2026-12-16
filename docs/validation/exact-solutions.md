@@ -13,8 +13,8 @@ geometrical solver and the joint between them.
 All numbers and figures on this page come from one script:
 
 ```bash
-OMP_NUM_THREADS=1 python tools/verification_suite.py edge_bem --jobs 14 --out verification_out
-python tools/verification_suite.py --out verification_out
+OMP_NUM_THREADS=1 python -m benchmarks.validation.solvers.verification_suite edge_bem --jobs 14 --out verification_out
+python -m benchmarks.validation.solvers.verification_suite --out verification_out
 ```
 
 It runs each case, saves its numbers as JSON and draws its figure into
@@ -155,7 +155,7 @@ admittance β (β = ρc / Z). The wall runs through the absorbing layer, so it
 acts as an infinite plane. A point source is 1 m above it, a receiver 1.5 m
 above it and 4 m away. The angle of incidence is 58° from the normal. The
 grid step is that of a 500 Hz transition (dx = 5.08 cm). The bench is
-`tools/wall_order4_check.py`. It runs the grid with the fourth-order stencil up
+`benchmarks/validation/solvers/wall_order4_check.py`. It runs the grid with the fourth-order stencil up
 to the wall (the engine default with the anisotropic correction and the
 staircase) and with second-order cells near it.
 
@@ -210,7 +210,7 @@ Level re free field over the plane, grid against the exact solution.
 
 **Setup.** A point source 1 m and a receiver 1.5 m above a porous ground of
 the Nord2000 classes (Delany-Bazley model, semi-infinite). Class D at 10 m and
-class C at 50 m. The bench is `tools/ground_effect_check.py`.
+class C at 50 m. The bench is `benchmarks/validation/solvers/ground_effect_check.py`.
 
 - The geometrical solver uses image sources with the plane-wave or the
   spherical-wave reflection coefficient.
@@ -249,7 +249,7 @@ behind the wave solver's time gate.
 
 **Setup.** A long rigid screen, 3 m high, on a rigid ground, 5 m from a point
 source 0.5 m high. The receiver is 1.5 m high at 10 m. Two screens: a thin one
-(2 cm) and one 1 m thick. The bench is `tools/edge_bem_reference.py`.
+(2 cm) and one 1 m thick. The bench is `benchmarks/validation/solvers/edge_bem_reference.py`.
 
 - The geometrical solver sums its edge paths coherently. These are the paths
   over one edge, with their ground reflections before and after the edge, and,
@@ -332,7 +332,7 @@ frequency. The errors measured here are smaller.
 Two absorption cases: 0.15 everywhere, or an absorbing floor (0.80) with
 0.05 elsewhere, like an audience. The geometrical solver runs with 300 000 rays,
 on surfaces of infinite size (its estimator alone, without the scattering due to
-the finite size of surfaces). The bench is `tools/ga_reference_box.py`.
+the finite size of surfaces). The bench is `benchmarks/validation/solvers/ga_reference_box.py`.
 
 **Exact solutions.**
 
@@ -415,7 +415,7 @@ the walls. In the bare 90 and 320 m³ boxes, eight more receivers per group at
 from three (a corner). The wave band runs at fc = 800 Hz with the anisotropic
 correction, so that it holds the 500 Hz octave. At fc = 400 Hz, its level at
 125 and 250 Hz moves by 0.1 dB at most. The bench is
-`tools/waterhouse_check.py`.
+`benchmarks/validation/solvers/waterhouse_check.py`.
 
 **The exact solution.** Near a rigid wall, the incident and reflected waves
 of a diffuse field interfere. Waterhouse (1955) gave the mean square pressure

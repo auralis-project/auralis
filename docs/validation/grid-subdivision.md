@@ -72,21 +72,21 @@ for axes in 000 111
 do
     for unit in low mid high
     do
-        AURALIS_SUBGRID_MAX=1300 python tools/room_offsets.py CR4 cr4.svg "$CR4_SOFA" \
+        AURALIS_SUBGRID_MAX=1300 python -m benchmarks.bras.grids.room_offsets CR4 cr4.svg "$CR4_SOFA" \
             "$ROWS" "$CROSS" "$FINE/second" "$unit" "$axes" \
             > "$FINE/second/CR4-$axes-$unit.log" 2>&1
-        AURALIS_SUBGRID_MAX=1300 python tools/wall_grids.py CR4 cr4.svg "$CR4_SOFA" \
+        AURALIS_SUBGRID_MAX=1300 python -m benchmarks.bras.grids.wall_grids CR4 cr4.svg "$CR4_SOFA" \
             "$ROWS" "$CROSS" "$FINE/fourth" "$unit" "$axes" \
             > "$FINE/fourth/CR4-$axes-$unit.log" 2>&1
     done
 done
-python tools/grid_subdivision.py "$ROWS" "$CROSS" "$SHIFT" "$WALLS" "$FINE" \
+python -m benchmarks.bras.grids.grid_subdivision "$ROWS" "$CROSS" "$SHIFT" "$WALLS" "$FINE" \
     cr4.svg "$CR4_SOFA" "$FINE" --workers 4
-python tools/offset_summary.py "$FINE" --study grid_subdivision
+python -m benchmarks.bras.grids.offset_summary "$FINE" --study grid_subdivision
 ```
 
 Compare `grid_subdivision.csv` and `grid_subdivision_bands.csv`
-with the copies in `tools/data/`. The `x2` rows reproduce the
+with the copies in `benchmarks/treble/data/`. The `x2` rows reproduce the
 previous CR4 scores. The `x3` rows use finer geometry. To audit
 the archived tables without the pressure files, run the summary
 without the folder. Use `--study wall_grids` for the CR2 controls.

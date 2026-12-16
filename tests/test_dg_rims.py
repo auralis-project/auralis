@@ -5,7 +5,7 @@ import pytest
 from auralis.engine.dg import AcousticDG, CellLimitError, DGOptions
 from auralis.engine.dg_cut import cut_mesh
 from auralis.engine.geometry import add_box, make_shoebox
-from tools.tip_check import open_area
+from benchmarks.validation.mesh.tip_check import open_area
 
 
 def test_rim_limits_and_wide_walls():

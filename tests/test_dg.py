@@ -251,7 +251,7 @@ def test_continuous_modes_match_restricted_dg():
 
 
 def test_sparse_taps_match_dense_traces():
-    from tools.dg_ports import dense
+    from benchmarks.validation.mesh.dg_ports import dense
 
     mesh = two_cells()
     points = np.vstack((mesh.points, [.2, .3, 0], [.2, .3, 0], [.2, 0, 0],
@@ -280,7 +280,7 @@ def test_sparse_taps_match_dense_traces():
 
 @pytest.mark.parametrize("continuous", [True, False])
 def test_sparse_modal_pressure_is_exact(continuous):
-    from tools.dg_ports import Reference
+    from benchmarks.validation.mesh.dg_ports import Reference
 
     points = np.array([[.2, .3, .1], [.2, .3, -.1], [.2, .3, 0.]])
     results = []

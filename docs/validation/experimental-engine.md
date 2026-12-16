@@ -72,7 +72,7 @@ The same reduced propagator handles all sources and probes in a group.
 
 ### Geometry and convergence
 
-Run `python tools/dg_check.py` for the first four nonzero Neumann frequencies
+Run `python -m benchmarks.validation.mesh.dg_check` for the first four nonzero Neumann frequencies
 of a rigid 3 by 2 by 1.5 m box. Both 0 and 31 degree orientations give the
 following mean absolute relative errors with MeshPy 2026.1.1.
 
@@ -85,7 +85,7 @@ following mean absolute relative errors with MeshPy 2026.1.1.
 Uniform refinement gives a smaller error at a higher cost. This comparison
 does not determine which method is better at equal error.
 
-Run `python tools/wedge_check.py` for the six lowest nonzero modes of a
+Run `python -m benchmarks.validation.mesh.wedge_check` for the six lowest nonzero modes of a
 right triangular prism. The exact reference follows from reflection across
 the diagonal of a square. The FDTD calculation uses the eigenvalues of the
 rigid time step, including the time discretization. The frame variant also
@@ -109,7 +109,7 @@ cost differ between the methods. This test covers a single rigid shape.
 
 ### CR2 low frequency check
 
-Run `python tools/dg_room_check.py` with MeshPy and the CR2 reference run.
+Run `python -m benchmarks.validation.mesh.dg_room_check` with MeshPy and the CR2 reference run.
 All ten pairs use a 100 Hz crossover and monopoles in the wave band.
 The 125 Hz octave straddles the crossover, so it tests the hybrid result.
 The DG mesh uses a 0.25 cubic metre target with fixed surface triangles
@@ -117,7 +117,7 @@ and 121 modes. The subdivided cases first limit wall edges to 0.8575 m,
 a quarter wavelength at 100 Hz for 343 m/s, and request the corresponding
 regular tetrahedron volume. The table gives absolute errors averaged
 over positions. FDTD rows specify grid points per wavelength at 150 Hz.
-The results to seven decimal places are in `tools/data/dg_cr2.csv`.
+The results to seven decimal places are in `benchmarks/validation/mesh/data/dg_cr2.csv`.
 
 With `--sofa` and the CR2 dodecahedron SOFA file the script also compares
 the wave response before crossover to the measured microphone spectrum.
@@ -181,7 +181,7 @@ lie within 2.5 fine steps of an interior air cell and within 1.5 lattice
 steps of a cut face. This changes boundary damping only. Thin partitions
 can still disappear and overlapping input triangles can count twice.
 
-Run `python tools/dg_cut_check.py --modes 8` to check the geometry,
+Run `python -m benchmarks.validation.mesh.dg_cut_check --modes 8` to check the geometry,
 probe positions and first eight nonzero rigid modes at two resolutions.
 The areas below are in square metres. The input includes hidden surfaces.
 
@@ -191,7 +191,7 @@ The areas below are in square metres. The input includes hidden surfaces.
 | CR3 | 1.5 | 15,625 | 3193.03 | 2763.03 | 1673.24 | 2601.25 |
 | CR4 | 2 | 15,987 | 7995.19 | 5851.33 | 3559.27 | 5383.25 |
 
-On the rigid triangular prism, `python tools/wedge_check.py --cut` gives
+On the rigid triangular prism, `python -m benchmarks.validation.mesh.wedge_check --cut` gives
 the following mean absolute relative errors for the first six modes.
 Halving the step improves both orientations. Rotating the prism changes
 the lattice cuts, especially at the sharp corners.
@@ -205,7 +205,7 @@ the lattice cuts, especially at the sharp corners.
 For the acoustic comparison, supply the dodecahedron RIR file.
 
 ```bash
-python tools/dg_room_check.py --cut --room CR3 --sofa PATH
+python -m benchmarks.validation.mesh.dg_room_check --cut --room CR3 --sofa PATH
 ```
 
 Repeat with `--project` for projected walls and with `--fdtd-only --ppw 27`
@@ -227,7 +227,7 @@ still gives smaller errors in the two larger rooms. On CR4, computing
 the wave band took about 320 s for projected DG on CPU and 8 s for fine
 FDTD on a GB200. These single runs shared the node with other jobs.
 The crossover is below the 125 Hz octave. The hybrid T30, EDT, C50 and
-centre time change very little there. See `tools/data/dg_cut.csv` for
+centre time change very little there. See `benchmarks/validation/mesh/data/dg_cut.csv` for
 the mean absolute errors.
 
 ## Continuous elements and CUDA modes
@@ -260,12 +260,12 @@ uses the blended mass and the volume residual on the 75% grid.
 
 Blending increases the error on CR3. Adaptation increases the error on
 both larger rooms. It reduces a numerical residual on a fixed boundary
-approximation, which can still miss partitions. See `tools/data/modal_rooms.csv`
+approximation, which can still miss partitions. See `benchmarks/validation/mesh/data/modal_rooms.csv`
 for cell counts and hybrid errors. The mode counts cover at least 90 Hz
 with both mass matrices. Use the count from the table for each room.
 
 ```bash
-python tools/dg_room_check.py --cut --room CR4 --sofa PATH --project --continuous \
+python -m benchmarks.validation.mesh.dg_room_check --cut --room CR4 --sofa PATH --project --continuous \
     --scale .75 --modes 1100 --blend-mass --cuda-modes
 ```
 
@@ -283,7 +283,7 @@ precision matrices, or 80 times the squared number of unknowns in bytes.
 For DG there are four unknowns per cell, so large DG runs may require the
 CPU. An unavailable device or insufficient memory raises an error.
 
-Run `python tools/modal_check.py CR4` to compare all 30 pressure traces
+Run `python -m benchmarks.performance.modal_check CR4` to compare all 30 pressure traces
 before the crossover. Each timing includes meshing, modal analysis and
 wave rendering. The CPU uses one BLAS thread. The CUDA run follows it
 in the same process on a GB200. Results agree to numerical precision.
@@ -306,7 +306,7 @@ builds the larger discontinuous mass and penalty matrices only on first
 access. The DG solve still uses both. Wall integration and local mass
 blocks remain available to both solvers.
 
-Run `python tools/modal_setup.py` on Linux. Use a fresh process for
+Run `python -m benchmarks.performance.modal_setup` on Linux. Use a fresh process for
 each repeat, one BLAS thread and one OpenMP thread. Add `--eager` to
 force construction of the two matrices before the continuous solve.
 This control uses the current code and can release face temporaries
@@ -350,10 +350,10 @@ check the sparse indices, row offsets and weights byte for byte.
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 AURALIS_GPU=0
 for room in CR2 CR3 CR4
 do
-    python tools/dg_ports.py "$room" "$room.csv"
+    python -m benchmarks.validation.mesh.dg_ports "$room" "$room.csv"
 done
-python tools/dg_port_wave.py short.csv
-python tools/dg_port_wave.py full.csv --full-rate
+python -m benchmarks.validation.mesh.dg_port_wave short.csv
+python -m benchmarks.validation.mesh.dg_port_wave full.csv --full-rate
 ```
 
 The first seven points are the room sources and microphones. Larger
@@ -395,7 +395,7 @@ The longer run covers one second at 48 kHz. Times are in seconds.
 Pressure samples match bit for bit in all eight runs. The large gains
 in interpolation matter most when there are many probes. With just
 two sources and five receivers, small timing differences can be noise.
-See `tools/data/dg_ports.csv` and `tools/data/dg_port_wave.csv`.
+See `benchmarks/validation/mesh/data/dg_ports.csv` and `benchmarks/validation/mesh/data/dg_port_wave.csv`.
 
 A separate CUDA comparison uses the baseline of the partition tip
 room check, including projected wall areas and plane matching.
@@ -439,14 +439,14 @@ runs three times after warm-up. CUDA runs use one B200 each.
 All 18 pressure comparisons match byte for byte within each backend.
 On the shared node small differences can be noise. With two sources
 and 254 receivers at 48 kHz, CUDA time changes from 0.912 to 0.905 s.
-See `tools/data/dg_slabs.csv` and `tools/data/dg_slab_wave.csv` for all
+See `benchmarks/validation/mesh/data/dg_slabs.csv` and `benchmarks/validation/mesh/data/dg_slab_wave.csv` for all
 sizes. To repeat the checks, use separate output paths for CPU and CUDA.
 
 ```bash
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 for room in CR2 CR3 CR4
 do
-    AURALIS_GPU=0 python tools/dg_slabs.py "$room" "$room.csv"
+    AURALIS_GPU=0 python -m benchmarks.validation.mesh.dg_slabs "$room" "$room.csv"
 done
 for device in cpu gpu
 do
@@ -458,9 +458,9 @@ do
     else
         export AURALIS_GPU=0
     fi
-    python tools/dg_port_wave.py "$device.csv" --scan "${opts[@]}"
-    python tools/dg_port_wave.py "${device}48.csv" --scan --full-rate "${opts[@]}"
-    python tools/dg_port_wave.py "${device}array.csv" --scan --array "${opts[@]}"
+    python -m benchmarks.validation.mesh.dg_port_wave "$device.csv" --scan "${opts[@]}"
+    python -m benchmarks.validation.mesh.dg_port_wave "${device}48.csv" --scan --full-rate "${opts[@]}"
+    python -m benchmarks.validation.mesh.dg_port_wave "${device}array.csv" --scan --array "${opts[@]}"
 done
 ```
 
@@ -488,7 +488,7 @@ Each entry compares the default with covariance rendering.
 
 Late interaural correlation improves in all three rooms. Early correlation
 gets worse in all three. No listening test has established a preference.
-Run `python tools/spatial_check.py CR2 out_cr2_cov --covariance` and repeat
+Run `python -m benchmarks.validation.rendering.spatial_check CR2 out_cr2_cov --covariance` and repeat
 without the flag in a fresh directory. For CR3 and CR4 also supply
 `--scenes` with the BRAS scene descriptions folder.
 
@@ -537,7 +537,7 @@ relative to the spherical quadrature weights, with a quadratic penalty
 on the dual coefficients. The penalty weight is 1 / (4 π N) for N sectors
 to keep the solution finite between grid directions.
 
-Run `python tools/diffuse_check.py PATH` on the measured FABIAN head file
+Run `python -m benchmarks.validation.rendering.diffuse_check PATH` on the measured FABIAN head file
 in NPZ format. The test withholds 2,390 directions from the head used
 for synthesis. For a single arrival it tests each withheld direction.
 For multiple incoherent arrivals it draws 256 mixtures per size with
@@ -580,13 +580,13 @@ in every room. The improvement in the isolated arrival test does not
 carry over to these room averages.
 
 ```bash
-python tools/spatial_check.py CR2 paired --seeds 1234 1235 1236
-python tools/spatial_check.py CR2 angular --seeds 1234 1235 1236 --entropy
+python -m benchmarks.validation.rendering.spatial_check CR2 paired --seeds 1234 1235 1236
+python -m benchmarks.validation.rendering.spatial_check CR2 angular --seeds 1234 1235 1236 --entropy
 ```
 
 Use a fresh directory per command. For CR3 and CR4 pass `--scenes` as
 above. The second command compares entropy with and without perceptual
-mixing. See `tools/data/spatial_rooms.csv` for these 45 runs, including
+mixing. See `benchmarks/validation/rendering/data/spatial_rooms.csv` for these 45 runs, including
 the errors in the 80–200, 200–500 and 500–1000 ms windows after onset.
 The labels `mixed` and `mixed_entropy` in that file use perceptual mixing.
 
@@ -603,7 +603,7 @@ one trace. The renderer normalizes each band by its own energy. This
 preserves the distinction between simultaneous arrivals from opposite
 directions when their spectra differ.
 
-Run `python tools/octave_check.py HEAD.sofa` with the FABIAN head.
+Run `python -m benchmarks.validation.rendering.octave_check HEAD.sofa` with the FABIAN head.
 The test reserves one fifth of the directions before reconstruction.
 For each of 1,195 pairs it compares both assignments of the louder
 arrival in each octave from 500 Hz to 8 kHz. The reference sums the
@@ -618,12 +618,12 @@ model from the stochastic trace and the synthesis of a waveform.
 | 12 | 3.847 | 0.774 |
 | 24 | 4.949 | 0.650 |
 
-Run `python tools/spatial_check.py CR2 bands --octaves --seeds 1234 1235 1236`.
+Run `python -m benchmarks.validation.rendering.spatial_check CR2 bands --octaves --seeds 1234 1235 1236`.
 Repeat with fresh folders and the scene path for CR3 and CR4.
 Both variants use entropy reconstruction and perceptual mixing.
 The table averages absolute errors over the three paired seeds.
 The broadband controls reproduce the nine `mixed_entropy` rows above
-to the precision stored in `tools/data/spatial_rooms.csv`. The nine
+to the precision stored in `benchmarks/validation/rendering/data/spatial_rooms.csv`. The nine
 additional rows use `mixed_entropy_octaves`.
 
 | Room | Full ILD (dB) | By octave | Late IACC | By octave | Late coherence | By octave |
@@ -659,8 +659,8 @@ requires the largest absolute gradient component to fall below 1e-7.
 For each scale run both commands on the measured FABIAN head.
 
 ```bash
-python tools/diffuse_check.py HEAD.npz --sector-scale 4
-python tools/octave_check.py HEAD.npz --sector-scale 4
+python -m benchmarks.validation.rendering.diffuse_check HEAD.npz --sector-scale 4
+python -m benchmarks.validation.rendering.octave_check HEAD.npz --sector-scale 4
 ```
 
 The first test holds out 2,390 directions as above. Each entry gives
@@ -677,8 +677,8 @@ coherence error. All columns use entropy reconstruction.
 For the second test, the ILD error with octave moments at 24 dB
 contrast falls from .650 to .351 to .229 dB. At equal power the
 intermediate grid gives the smallest error, .298 dB against .517
-and .382 dB. See `tools/data/sector_head.csv` and
-`tools/data/sector_contrast.csv`.
+and .382 dB. See `benchmarks/validation/rendering/data/sector_head.csv` and
+`benchmarks/validation/rendering/data/sector_contrast.csv`.
 
 The room comparison uses the full second-order plane set, entropy,
 octave moments and frame energy weighting. Repeat for all three scales
@@ -686,7 +686,7 @@ and rooms in separate output folders. For CR3 and CR4 add the path to
 the scene descriptions with `--scenes`.
 
 ```bash
-python tools/spatial_check.py CR2 fine --second-order --sector-scale 4 --seeds 1234 1235 1236
+python -m benchmarks.validation.rendering.spatial_check CR2 fine --second-order --sector-scale 4 --seeds 1234 1235 1236
 ```
 
 Each entry gives mean absolute error in late IACC followed by full
@@ -703,7 +703,7 @@ for byte. The omnidirectional channels match across the three scales.
 Finer sectors change the average late IACC error by less than .0003
 in each room. In CR4 the early IACC error drops from .06486 to .06425
 at the finest scale. The large gains on isolated arrivals do not
-carry over to these room averages. See `tools/data/sector_rooms.csv`
+carry over to these room averages. See `benchmarks/validation/rendering/data/sector_rooms.csv`
 for all seeds and listening windows.
 
 ### Direction over a synthesis frame
@@ -724,7 +724,7 @@ moments. A frame with zero energy uses an isotropic distribution. With
 Otherwise it uses the sum of octave energies. The sample envelope and
 the random sequence stay the same.
 
-Run `python tools/frame_check.py HEAD.npz bursts.csv` with the measured
+Run `python -m benchmarks.validation.rendering.frame_check HEAD.npz bursts.csv` with the measured
 FABIAN head. The check removes the most lateral direction on each side
 from the head used for synthesis. For each held-out direction and octave,
 one arrival moves from bin 46 to bin 69 in 1 ms steps. The test averages
@@ -743,9 +743,9 @@ Both methods use entropy reconstruction.
 Across 240 cases the mean absolute ILD error falls from 4.69 to 1.30 dB.
 The louder ear differs from the reference in ten cases with centre
 sampling and none with weighting. These are isolated stochastic arrivals.
-See `tools/data/frame_bursts.csv`.
+See `benchmarks/validation/rendering/data/frame_bursts.csv`.
 
-Run `python tools/spatial_check.py CR2 frames --frames --seeds 1234 1235 1236`.
+Run `python -m benchmarks.validation.rendering.spatial_check CR2 frames --frames --seeds 1234 1235 1236`.
 Use a fresh output folder per room and supply `--scenes` for CR3 and CR4.
 All runs use the measured head, entropy reconstruction and octave moments.
 Each row compares centre sampling with energy weighting over five sources
@@ -764,7 +764,7 @@ For each mixing choice, late IACC error falls in seven of nine paired
 runs. Changes in each room mean stay below .001 for late IACC and
 .002 dB for full ILD. Early IACC error increases in CR2 and CR4 without
 mixing. These results do not establish an audible improvement in rooms.
-See `tools/data/frame_rooms.csv` for all 36 runs.
+See `benchmarks/validation/rendering/data/frame_rooms.csv` for all 36 runs.
 
 ### First reflections after 80 ms
 
@@ -807,15 +807,15 @@ folder with `--scenes` to each command if it is outside the default
 location. Use a fresh simulation folder for each room and variant.
 
 ```bash
-python tools/spatial_check.py CR4 control --frames --seeds 1234 1235 1236
-python tools/spatial_check.py CR4 expanded --first-order --seeds 1234 1235 1236
-python tools/late_reflections.py CR4 control expanded cr4.csv
+python -m benchmarks.validation.rendering.spatial_check CR4 control --frames --seeds 1234 1235 1236
+python -m benchmarks.validation.rendering.spatial_check CR4 expanded --first-order --seeds 1234 1235 1236
+python -m benchmarks.validation.rendering.late_reflections CR4 control expanded cr4.csv
 ```
 
 The last command reads cached responses and checks both late and
 80 to 200 ms mean IACC errors against the original reports to within
-$10^{-10}$. See `tools/data/late_reflections.csv` for the individual
-octaves and `tools/data/late_reflection_rooms.csv` for the room scores.
+$10^{-10}$. See `benchmarks/validation/rendering/data/late_reflections.csv` for the individual
+octaves and `benchmarks/validation/rendering/data/late_reflection_rooms.csv` for the room scores.
 Empty share fields indicate no extra late first reflection.
 Plane indices start at zero. The benchmark interpolates the correlation
 by padding the real spectrum, which doubles the original Nyquist term.
@@ -852,14 +852,14 @@ Run the following on each room using the preceding first-order output
 as `expanded`. Use the same scene descriptions folder for all commands.
 
 ```bash
-python tools/spatial_check.py CR4 both --second-order --seeds 1234 1235 1236
-python tools/late_reflections.py CR4 expanded both order2.csv --order 2
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python tools/second_order_check.py CR4 times.csv
+python -m benchmarks.validation.rendering.spatial_check CR4 both --second-order --seeds 1234 1235 1236
+python -m benchmarks.validation.rendering.late_reflections CR4 expanded both order2.csv --order 2
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m benchmarks.validation.rendering.second_order_check CR4 times.csv
 ```
 
-In `tools/data/second_reflections.csv`, the plane column lists both
+In `benchmarks/validation/rendering/data/second_reflections.csv`, the plane column lists both
 zero-based indices in source-to-receiver order for the earliest extra
-late path. See `tools/data/second_rooms.csv` for the room scores.
+late path. See `benchmarks/validation/rendering/data/second_rooms.csv` for the room scores.
 The order column indicates the highest order using all reflectors.
 
 ### When does the late correlation gap appear?
@@ -905,12 +905,12 @@ scene descriptions folder. The replay checks the sum of the contributions
 within $10^{-12}$ and the recorded mean late IACC error within $10^{-10}$.
 
 ```bash
-python tools/spatial_check.py CR4 separate --second-order --octave-scattering --seeds 1234 1235 1236
-python tools/late_structure.py CR4 both separate cr4.csv
+python -m benchmarks.validation.rendering.spatial_check CR4 separate --second-order --octave-scattering --seeds 1234 1235 1236
+python -m benchmarks.validation.rendering.late_structure CR4 both separate cr4.csv
 ```
 
-See `tools/data/late_structure_rooms.csv` for the scores and
-`tools/data/late_structure4.csv` for the CR4 contributions. The final digit
+See `benchmarks/validation/rendering/data/late_structure_rooms.csv` for the scores and
+`benchmarks/validation/rendering/data/late_structure4.csv` for the CR4 contributions. The final digit
 selects the room. Positive lag means the left ear lags the right ear.
 
 ### Third reflections through finite mirrors
@@ -971,17 +971,17 @@ to the timing comparison.
 
 ```bash
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python tools/second_order_check.py CR4 times.csv --order 3 --max-planes 361
-python tools/second_order_check.py CR4 paths.csv --third-paths
+python -m benchmarks.validation.rendering.second_order_check CR4 times.csv --order 3 --max-planes 361
+python -m benchmarks.validation.rendering.second_order_check CR4 paths.csv --third-paths
 export OMP_NUM_THREADS=4
-python tools/spatial_check.py CR4 third --third-order --seeds 1234 1235 1236
-python tools/late_structure.py CR4 both third contributions.csv --third-order
+python -m benchmarks.validation.rendering.spatial_check CR4 third --third-order --seeds 1234 1235 1236
+python -m benchmarks.validation.rendering.late_structure CR4 both third contributions.csv --third-order
 ```
 
 The first two commands save the timings and path counts for CR4.
-See `tools/data/third_structure4.csv` for the contributions in CR4.
+See `benchmarks/validation/rendering/data/third_structure4.csv` for the contributions in CR4.
 The last digit gives the room number. Use 2 for CR2 and 3 for CR3.
-See `tools/data/third_structure_rooms.csv` for the paired errors.
+See `benchmarks/validation/rendering/data/third_structure_rooms.csv` for the paired errors.
 
 ### Searching from both ends of a path
 
@@ -1031,8 +1031,8 @@ event count for each source and receiver pair.
 
 ```bash
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 AURALIS_GPU=0
-python tools/mirror_check.py CR4 2 mirror42.csv
-python tools/mirror_check.py CR4 3 mirror43.csv
+python -m benchmarks.performance.mirror_check CR4 2 mirror42.csv
+python -m benchmarks.performance.mirror_check CR4 3 mirror43.csv
 ```
 
 ### Cost of the previous full image search
@@ -1070,7 +1070,7 @@ Use an older build with the same library filename in a separate folder.
 For example, run the following command on an Arm host with CUDA.
 
 ```bash
-python tools/octave_trace_check.py previous auralis/lib/linux-aarch64/libauralis_cuda.so
+python -m benchmarks.performance.octave_trace_check previous auralis/lib/linux-aarch64/libauralis_cuda.so
 ```
 
 The check rotates the order of three variants after a warm-up. It uses
@@ -1104,7 +1104,7 @@ directory before rebuilding. Both libraries must support octave moments.
 Run the command below for CR2, CR3 and CR4.
 
 ```bash
-python tools/octave_trace_check.py previous auralis/lib/linux-aarch64/libauralis_cuda.so \
+python -m benchmarks.performance.octave_trace_check previous auralis/lib/linux-aarch64/libauralis_cuda.so \
     --room CR2 --paired --rays 300000 --repeats 4
 ```
 
@@ -1126,7 +1126,7 @@ on a GB200. Each room ran on its own GPU.
 
 The gain depends on geometry and ray paths. The figures exclude
 scene construction, the wave solver and waveform synthesis. As a
-separate check, run `python tools/ensemble_check.py 4 --room CR2 --mode survey --repeats 1`
+separate check, run `python -m benchmarks.performance.ensemble_check 4 --room CR2 --mode survey --repeats 1`
 with `AURALIS_SYNTH_BACKEND=cuda`. Set `AURALIS_CUDA_LIB` to each
 library in turn. Repeat for CR3 and CR4. For each room the two builds
 gave the same digest of the ten directional renders, histograms,
@@ -1145,7 +1145,7 @@ preserve the order of the reference stencil, including rounding of
 products before addition. The final receiver dot products and Wiener
 filter use the same host operations. Cache entries are backend specific.
 
-Run `python tools/calibration_check.py 9 13.5 22.5` with one GPU. Each row
+Run `python -m benchmarks.performance.calibration_check 9 13.5 22.5` with one GPU. Each row
 uses a different grid, a 100 Hz crossover, a 3.5 s target duration and
 fourth order in the interior. All complex filters and effective bands
 were array equal. The first CUDA call includes initialization.
@@ -1178,7 +1178,7 @@ mixing up to order two. Its products and sums round separately in the
 same order as CPU mixing. The default is `cpu`. This setting is independent
 of the solver used for ray tracing. The CUDA filters require GPU access.
 
-Run `python tools/ensemble_accuracy.py` to compare both filters with identical
+Run `python -m benchmarks.performance.ensemble_accuracy` to compare both filters with identical
 CUDA tracing. On CR2, CR3 and CR4, all 30 pairs had identical echograms,
 direction moments and reported acoustic parameter dictionaries. The maximum
 absolute sample difference divided by the peak of each reference signal
@@ -1187,7 +1187,7 @@ samples can differ in their last bits.
 
 ### Ten pairs on one GPU
 
-Run `python tools/ensemble_check.py 1` and repeat with five workers, then
+Run `python -m benchmarks.performance.ensemble_check 1` and repeat with five workers, then
 with five workers and CUDA filters. Add `--mode survey` for the second row.
 Each invocation runs three times with the same two CR2 sources and five
 receivers. The table shows wall time in seconds averaged over the last two
@@ -1234,7 +1234,7 @@ For a throughput check, `--sources 8` adds six evenly spaced sources between
 the two CR2 positions. These extra positions have no measurement scores.
 All runs below used 32 CPU cores, GPU tracing and GPU wave solves, with one
 cold run per configuration. Other jobs shared the node. Use
-`python tools/ensemble_check.py 1 --sources 8 --repeats 1` for the first row.
+`python -m benchmarks.performance.ensemble_check 1 --sources 8 --repeats 1` for the first row.
 For the next two rows set both CUDA backends, change the worker count to
 five and add `--source-gpus 0 1` for the final row.
 
@@ -1250,7 +1250,7 @@ above is for the original measured positions only.
 
 ## Dense hybrid comparison
 
-The `--dense` option of `tools/room_curves.py` repeats the
+The `--dense` option of `benchmarks/bras/rooms/room_curves.py` repeats the
 {doc}`solver-options` comparison with 13.5 grid points per wavelength,
 all candidate planes, a 0.15 m receiver and 1.2 million rays.
 The mean curve errors on CR2 are 0.186 s for EDT, 11.28 ms for Ts and
@@ -1283,7 +1283,7 @@ Selecting the lowest error per metric would give an unrealizable result.
 
 ## Decay before and after rendering
 
-Run `python tools/decay_check.py decay.csv --workers 5` for the two rooms.
+Run `python -m benchmarks.validation.rendering.decay_check decay.csv --workers 5` for the two rooms.
 The reference run of this check uses `AURALIS_SYNTH_BACKEND=cuda`.
 The script checks octave absorption and scattering when building the scene.
 It runs ten pairs per room with 1.2 million rays, a 0.15 m receiver and
@@ -1292,7 +1292,7 @@ path. The manifest case uses the BRAS fitted estimates. The chart case
 replaces only the listed absorption curves with the published table.
 In CR4, linoleum, white panels and wood panels keep their BRAS values.
 
-The columns in `tools/data/decay_rooms.csv` give mean times in seconds.
+The columns in `benchmarks/validation/rendering/data/decay_rooms.csv` give mean times in seconds.
 Both fits use the same regression on the integrated energy decay.
 T30 uses -5 to -35 dB and EDT uses -0.5 to -10 dB. The echogram includes
 direct sound, deterministic reflections and stochastic energy. The rendered
@@ -1342,7 +1342,7 @@ GB200 GPUs, 32 CPU cores, one OpenBLAS thread, two OpenMP threads and six
 synthesis threads per process.
 
 ```bash
-python tools/ensemble_check.py 4 --sources 8 --repeats 2 --source-gpus 0 1
+python -m benchmarks.performance.ensemble_check 4 --sources 8 --repeats 2 --source-gpus 0 1
 ```
 
 Add `--pair-gpus 0 1 2 3` for the second row. For the third, also set
@@ -1370,7 +1370,7 @@ delay phase ramp across the channels of each Ambisonic arrival.
 Use the same CUDA and thread settings as above. Repeat for CR3 and CR4.
 
 ```bash
-python tools/ensemble_check.py 4 --mode survey --repeats 1 --room CR2 --pair-gpus 0 1 2 3
+python -m benchmarks.performance.ensemble_check 4 --mode survey --repeats 1 --room CR2 --pair-gpus 0 1 2 3
 ```
 
 These single runs include worker startup and ten pairs per room. The
@@ -1401,7 +1401,7 @@ instead of 0.241 m³ with the same 2,358 cells.
 Run the following check with and without `--edge-layers`.
 
 ```bash
-python tools/wedge_check.py --cut --angles 0 17 33 45 73 --edge-layers
+python -m benchmarks.validation.mesh.wedge_check --cut --angles 0 17 33 45 73 --edge-layers
 ```
 
 The mean absolute frequency error covers the first six nonzero modes
@@ -1418,7 +1418,7 @@ For the room check, add `--edge-layers` to the CUDA modal command above.
 Use the same mode counts, projected wall areas and 0.75 spacing scale.
 The table reports mean absolute relative level errors in dB over 40 to
 60 Hz. The last column also uses `--refine`. Full results are in
-`tools/data/edge_layers.csv` and `tools/data/modal_rooms.csv`.
+`benchmarks/validation/mesh/data/edge_layers.csv` and `benchmarks/validation/mesh/data/modal_rooms.csv`.
 
 | Room | Standard lattice | Closer outer layers | Closer layers and one refinement |
 | --- | ---: | ---: | ---: |
@@ -1444,7 +1444,7 @@ be missed. Use a smaller spacing to resolve narrow openings.
 
 ### Partial partition in a rigid box
 
-Run `python tools/partition_check.py`. A 2 cm partition extends 2.4 m
+Run `python -m benchmarks.validation.mesh.partition_check`. A 2 cm partition extends 2.4 m
 across a 4 m by 3 m room, from floor to ceiling. An independent finite
 volume calculation uses half the floor plan with zero pressure at the
 symmetry plane in the opening. The lowest odd mode is 21.55 Hz at 1 cm
@@ -1479,9 +1479,9 @@ in dB across ten positions from 40 to 60 Hz.
 Wall splits increase the CR3 mesh from 29,300 to 43,992 cells.
 Adding one `--refine` pass to wall splits alone gives 2.39, 6.15 and
 5.77 dB in room order. The extra volume refinement increases errors in
-both larger rooms. See `tools/data/partition_rooms.csv` for the split
-runs and CR3 controls. The other controls are in `tools/data/modal_rooms.csv`
-and `tools/data/edge_layers.csv`.
+both larger rooms. See `benchmarks/validation/mesh/data/partition_rooms.csv` for the split
+runs and CR3 controls. The other controls are in `benchmarks/validation/mesh/data/modal_rooms.csv`
+and `benchmarks/validation/mesh/data/edge_layers.csv`.
 
 ## Selecting edges for volume refinement
 
@@ -1506,7 +1506,7 @@ coarse frequency is already too low.
 
 ### Rigid modes
 
-Run `python tools/edge_check.py` for the first six nonzero modes of a
+Run `python -m benchmarks.validation.mesh.edge_check` for the first six nonzero modes of a
 box and five rotations of a triangular prism. Each case uses three step
 limits and the closer outer layers. The volume rule marks half the summed
 residual. Its resulting cell count sets the limit for the edge rule with
@@ -1527,7 +1527,7 @@ mass and loses on all three box meshes with blended mass.
 Run the partition comparison with one refinement. For example, on CR3 use
 
 ```bash
-python tools/dg_room_check.py --cut --room CR3 --sofa PATH --project --continuous \
+python -m benchmarks.validation.mesh.dg_room_check --cut --room CR3 --sofa PATH --project --continuous \
     --scale .75 --modes 440 --blend-mass --cuda-modes --split-walls --refine \
     --edge-layers --edge-residual --cell-limit 52962
 ```
@@ -1549,7 +1549,7 @@ table. Both rules start from the same mesh in each row.
 On CR4 without closer layers, edge marking uses 46,395 cells and nearly
 matches the unrefined 5.149 dB result. The advantage over volume marking
 does not establish an advantage over the original lattice. See
-`tools/data/refined_rooms.csv` for the cell counts and hybrid errors.
+`benchmarks/validation/mesh/data/refined_rooms.csv` for the cell counts and hybrid errors.
 
 ## Balancing volume refinement across frequency bands
 
@@ -1570,7 +1570,7 @@ eigenvalues of the refined mesh.
 
 ### Rigid controls
 
-Run `python tools/edge_check.py --residual-band-hz 4`. For each of the
+Run `python -m benchmarks.validation.mesh.edge_check --residual-band-hz 4`. For each of the
 36 meshes the standard volume pass sets the cell limit for the other
 rules. The table shows mean absolute relative frequency errors in
 percent for the first six nonconstant modes. The box uses three grids
@@ -1603,7 +1603,7 @@ cells. Band marking improves on the standard volume pass in CR4 only.
 All three initial meshes have smaller errors than the band pass.
 
 ```bash
-python tools/dg_room_check.py --cut --room CR3 --sofa "$CR3_SOFA" --project \
+python -m benchmarks.validation.mesh.dg_room_check --cut --room CR3 --sofa "$CR3_SOFA" --project \
     --continuous --scale .75 --modes 440 --blend-mass --cuda-modes --split-walls \
     --refine --edge-layers --match-wall-planes --snap-creases --cell-limit 52189 \
     --residual-band-hz 4
@@ -1611,8 +1611,8 @@ python tools/dg_room_check.py --cut --room CR3 --sofa "$CR3_SOFA" --project \
 
 Omit `--residual-band-hz 4` for standard volume marking. Also omit
 `--refine` for the initial mesh. Use the corresponding SOFA file, mode
-count and cell limit for each room. See `tools/data/band_rigid.csv` and
-`tools/data/band_rooms.csv` for individual runs. The latter also gives
+count and cell limit for each room. See `benchmarks/validation/mesh/data/band_rigid.csv` and
+`benchmarks/validation/mesh/data/band_rooms.csv` for individual runs. The latter also gives
 125 Hz hybrid errors for T30 and EDT in seconds, C50 in dB and Ts in ms.
 
 ## Refining the lattice near wall intersections
@@ -1640,8 +1640,8 @@ would still use the same classification grid. The final mesh must fit
 Run both commands from the repository root.
 
 ```bash
-python tools/crease_check.py continuous.csv
-python tools/crease_check.py discontinuous.csv --dg
+python -m benchmarks.validation.mesh.crease_check continuous.csv
+python -m benchmarks.validation.mesh.crease_check discontinuous.csv --dg
 ```
 
 The check uses the six lowest nonzero modes of the right triangular
@@ -1668,12 +1668,12 @@ Against the uniform comparison with similar unknown counts, the error
 decreases in 9 cases for DG and 14 for continuous P1 with mass blending.
 Discrete layer counts prevent exact budget matches. The timing of the
 eigensolve also depends on the shape and connectivity of the elements.
-See `tools/data/crease_prism.csv` for the individual comparisons.
+See `benchmarks/validation/mesh/data/crease_prism.csv` for the individual comparisons.
 
 ### Measured rooms
 
 ```bash
-python tools/dg_room_check.py --cut --room CR3 --sofa PATH --project --continuous \
+python -m benchmarks.validation.mesh.dg_room_check --cut --room CR3 --sofa PATH --project --continuous \
     --scale .75 --modes 440 --blend-mass --cuda-modes --split-walls --edge-layers \
     --crease-passes 3
 ```
@@ -1692,7 +1692,7 @@ fixed. It does not impose equal cell counts.
 CR3 improves after two and three passes. CR2 gets worse. CR4 more than
 doubles its cell count after three passes with a small increase in error.
 Resolving geometric corners alone gives no consistent improvement in
-measured rooms. See `tools/data/crease_rooms.csv` for the hybrid errors.
+measured rooms. See `benchmarks/validation/mesh/data/crease_rooms.csv` for the hybrid errors.
 
 ## Projecting treatment onto the correct side of a partition
 
@@ -1717,7 +1717,7 @@ sheets of the same material cannot be distinguished by this rule.
 
 ### Two-sided loss check
 
-Run `python tools/wall_projection_check.py wall.csv`. The partial
+Run `python -m benchmarks.validation.mesh.wall_projection_check wall.csv`. The partial
 partition extends 2.4 m across a 4 m by 3 m room and is 2 m high.
 Each side has a unique material ID. Apply unit admittance to one side
 at a time. The test pressure on that side falls linearly from one at
@@ -1740,7 +1740,7 @@ The treated side error decreases in 109 of 120 comparisons. For the
 2 cm wall the mean integral from the opposite field drops from 0.544
 to 0.000032 m². Both methods preserve the total 4.8 m² on each side.
 This is a test of the wall matrix with prescribed pressures. It does
-not measure airborne sound transmission. See `tools/data/projected_wall.csv`.
+not measure airborne sound transmission. See `benchmarks/validation/mesh/data/projected_wall.csv`.
 
 ### Room check
 
@@ -1761,7 +1761,7 @@ matching plane.
 
 Matching the plane reduces the error slightly in CR4 and increases
 it slightly in CR3. In all six runs the difference is below 0.05 dB.
-See `tools/data/projected_rooms.csv` for hybrid errors and areas.
+See `benchmarks/validation/mesh/data/projected_rooms.csv` for hybrid errors and areas.
 
 ## Aligning cut vertices with model edges
 
@@ -1778,7 +1778,7 @@ six times the volume divided by the cube of the RMS edge length. The
 volume limit still applies. These local checks cannot guarantee that
 distant parts of the surface never overlap.
 
-Run `python tools/ridge_check.py prism.csv` for the same prism, steps
+Run `python -m benchmarks.validation.mesh.ridge_check prism.csv` for the same prism, steps
 and rotations as the crease refinement check. The exact surface area
 is 29.485 m². Each row averages 15 meshes. Errors are mean absolute
 relative errors of the six lowest nonzero rigid modes.
@@ -1792,11 +1792,11 @@ relative errors of the six lowest nonzero rigid modes.
 
 Alignment reduces frequency error in all 30 comparisons for each solver.
 Connectivity and material labels are identical within each pair.
-See `tools/data/ridge_prism.csv` for individual results.
+See `benchmarks/validation/mesh/data/ridge_prism.csv` for individual results.
 
 ### Quadratic checks on fixed prism meshes
 
-Run `python tools/prism_enrichment.py prism.csv` for the six lowest
+Run `python -m benchmarks.validation.mesh.prism_enrichment prism.csv` for the six lowest
 nonzero rigid frequencies of the same prism. The tool holds the mesh
 fixed while changing the pressure space. Continuous quadratic elements
 add a shared function $4 L_i L_j$ for each edge between barycentric
@@ -1836,7 +1836,7 @@ Quadratic frequencies still contain discretization error. Subtracting
 rows cannot isolate a pure geometric error. Only the three partial
 enrichments have equal numbers of unknowns on each mesh. The quadratic
 calculation is a rigid reference experiment outside the rendering API.
-See `tools/data/prism_enrichment.csv` for the frequencies and sizes.
+See `benchmarks/validation/mesh/data/prism_enrichment.csv` for the frequencies and sizes.
 
 ### Partial projection under shape constraints
 
@@ -1849,7 +1849,7 @@ fraction that preserves the volume and shape bounds of every incident
 cell. A move smaller than 1/256 of the proposed step is skipped.
 The original mesh defines the bounds for both passes.
 
-Run `python tools/partial_snap.py prism.csv` for the same three steps
+Run `python -m benchmarks.validation.mesh.partial_snap prism.csv` for the same three steps
 and five orientations as the quadratic study. Each row averages 15
 meshes. The frequency errors cover the first six nonzero modes. The
 exact prism volume is 9 m³. Projection changes neither cell count nor
@@ -1865,12 +1865,12 @@ connectivity.
 Across the 30 paired comparisons, partial projection reduces error in
 all 30 for DG and quadratic elements and in 28 for blended P1. At 45°
 and 0.5 m without crease refinement, blended P1 error increases from
-0.627% to 0.654%. See `tools/data/partial_prism.csv`.
+0.627% to 0.654%. See `benchmarks/validation/mesh/data/partial_prism.csv`.
 
 The thin partition below shows a limitation. Run
-`python tools/tip_check.py partition.csv --partial-snap` and compare
-`tools/data/partial_partition.csv` with the aligned rows of
-`tools/data/tip_partition.csv`. After three tip passes the mean first
+`python -m benchmarks.validation.mesh.tip_check partition.csv --partial-snap` and compare
+`benchmarks/validation/mesh/data/partial_partition.csv` with the aligned rows of
+`benchmarks/validation/mesh/data/tip_partition.csv`. After three tip passes the mean first
 mode error falls from 1.038 to 1.013 Hz, while the mean open area
 increases from 0.04046 to 0.04083 m². This option cannot seal a wall
 that the initial grid missed.
@@ -1897,7 +1897,7 @@ do
         do
             flag=""
             if [ "$variant" = partial ]; then flag="--partial-snap"; fi
-            python tools/dg_room_check.py --cut --room "$room" --sofa "$sofa" \
+            python -m benchmarks.validation.mesh.dg_room_check --cut --room "$room" --sofa "$sofa" \
                 --project --continuous --scale .75 --modes "$modes" --blend-mass \
                 --cuda-modes --split-walls --edge-layers --match-wall-planes \
                 --snap-creases --crease-passes "$passes" $flag \
@@ -1905,7 +1905,7 @@ do
         done
     done
 done
-python tools/partial_rooms.py partial_rooms.csv "$LOGS"/*.log
+python -m benchmarks.validation.mesh.partial_rooms partial_rooms.csv "$LOGS"/*.log
 ```
 
 The report pairs runs by room and crease passes. It requires equal cell
@@ -1935,11 +1935,11 @@ refinement. In that case 1370 m² of the 5596 m² transferred to the
 mesh use proximity because plane matching fails. Both runs have the
 same reported fallback area. The measured rooms give no consistent
 advantage for partial moves despite the lower rigid prism errors.
-See `tools/data/partial_rooms.csv` for all five error measures.
+See `benchmarks/validation/mesh/data/partial_rooms.csv` for all five error measures.
 
 #### Where the plane match fails
 
-Run `python tools/wall_coverage.py coverage.csv` to account for each
+Run `python -m benchmarks.validation.mesh.wall_coverage coverage.csv` to account for each
 material on the full projection control meshes. The tool checks the
 sum against the original triangle area and the assigned area against
 the actual wall patches. All areas are in square metres.
@@ -1963,7 +1963,7 @@ This criterion can miss a wall even when triangles lie nearby.
 In CR4 the white panels alone account for 688.28 m² without a matching
 plane before refinement and 486.45 m² afterwards. Increasing the search
 radius cannot recover those missing planes. See
-`tools/data/wall_coverage.csv` for the breakdown by material.
+`benchmarks/validation/mesh/data/wall_coverage.csv` for the breakdown by material.
 
 ### Refining around poorly sampled panels
 
@@ -2030,10 +2030,10 @@ To reproduce the prism and area measurements, use the commands below.
 Each area file gives one row per material. The last five columns use m².
 
 ```bash
-python tools/partial_snap.py panel_prism.csv --panel-passes 3
+python -m benchmarks.validation.mesh.partial_snap panel_prism.csv --panel-passes 3
 for n in 1 2 3
 do
-    python tools/wall_coverage.py "coverage_$n.csv" --panel-passes "$n" --creases 0
+    python -m benchmarks.validation.mesh.wall_coverage "coverage_$n.csv" --panel-passes "$n" --creases 0
 done
 ```
 
@@ -2041,8 +2041,8 @@ For the nine room runs use the paired BRAS command above with a new
 empty log directory. Replace the two inner loops with a single loop
 over `n` from 1 through 3. Replace `--crease-passes "$passes" $flag`
 with `--panel-passes "$n"` and log to `"$LOGS/${room}_$n.log"`.
-Run `python tools/partial_rooms.py --panels panel_rooms.csv "$LOGS"/*.log`.
-The files in `tools/data/` are `panel_prism.csv`, `panel_coverage.csv`
+Run `python -m benchmarks.validation.mesh.partial_rooms --panels panel_rooms.csv "$LOGS"/*.log`.
+The files in `benchmarks/validation/mesh/data/` are `panel_prism.csv`, `panel_coverage.csv`
 and `panel_rooms.csv`. The coverage file groups the three runs by room.
 
 ### Separating mesh changes from the placement of wall losses
@@ -2107,17 +2107,17 @@ do
         CR3) sofa="$CR3_SOFA" ;;
         CR4) sofa="$CR4_SOFA" ;;
     esac
-    python tools/panel_response.py "$room" "$sofa" "$OUT/$room-response.csv"
-    python tools/panel_modes.py "$room" "$OUT/$room-modes.csv"
+    python -m benchmarks.validation.mesh.panel_response "$room" "$sofa" "$OUT/$room-response.csv"
+    python -m benchmarks.validation.mesh.panel_modes "$room" "$OUT/$room-modes.csv"
 done
-python tools/panel_summary.py "$OUT/summary.csv" "$OUT"/CR?-response.csv
+python -m benchmarks.validation.mesh.panel_summary "$OUT/summary.csv" "$OUT"/CR?-response.csv
 ```
 
-In `tools/data/panel_response.csv` and `tools/data/panel_summary.csv`,
+In `benchmarks/validation/mesh/data/panel_response.csv` and `benchmarks/validation/mesh/data/panel_summary.csv`,
 `mae_db` uses the recording, `shift_db` uses the initial mesh with the
 same loss model and `wall_db` uses the plane model on the same mesh.
 Wins count strict improvements over the initial mesh for that loss model.
-`tools/data/panel_modes.csv` lists nonconstant rigid frequencies below
+`benchmarks/validation/mesh/data/panel_modes.csv` lists nonconstant rigid frequencies below
 70 Hz, effective volumes and the largest fraction of modal mass in one
 cell. The combined files concatenate the three rooms in numerical order.
 
@@ -2149,11 +2149,11 @@ a finite number of modes. This check cannot isolate the contribution
 of interpolation at MP5 in CR4.
 
 ```bash
-python tools/panel_probes.py "$OUT/probes.csv" --responses tools/data/panel_response.csv
+python -m benchmarks.validation.mesh.panel_probes "$OUT/probes.csv" --responses benchmarks/validation/mesh/data/panel_response.csv
 ```
 
 The command prints the room, pass count, number of pairs and both shifts.
-In `tools/data/panel_probes.csv`, receiver suffixes 0, 1 and 2 denote the
+In `benchmarks/validation/mesh/data/panel_probes.csv`, receiver suffixes 0, 1 and 2 denote the
 left ear, right ear and centre. The column `weight_l1` sums absolute
 weight differences over the union of vertex positions. The column
 `moment_m2` gives the spectral norm of the change in the second spatial
@@ -2216,11 +2216,11 @@ Run on a CUDA node with an existing output directory.
 ```bash
 for room in CR2 CR3 CR4
 do
-    python tools/panel_overlap.py "$room" "$OUT/$room"
+    python -m benchmarks.validation.mesh.panel_overlap "$room" "$OUT/$room"
 done
 ```
 
-The three `tools/data/panel_overlap_*.csv` files concatenate the room
+The three `benchmarks/validation/mesh/data/panel_overlap_*.csv` files concatenate the room
 outputs in numerical order with one header. The modes file lists the
 best candidate for each initial mode and flags accepted exchanges.
 The span file gives each projection and its mode count. The pairs file
@@ -2236,7 +2236,7 @@ around a partition tip. Each pass marks the longest unobstructed side
 of such triangles. The mesh bisects compatible edges, samples the new
 vertices on the voxel grid and repeats the wall intersection test.
 
-Run `python tools/tip_check.py partition.csv`. The 2 cm partition above
+Run `python -m benchmarks.validation.mesh.tip_check partition.csv`. The 2 cm partition above
 is tested at 0°, 17°, 33°, 45° and 73° with maximum steps of 48, 35,
 27 and 21 cm. The table averages the 20 cases with closer outer layers.
 The first mode error uses continuous P1 with mass blending and the
@@ -2256,11 +2256,11 @@ The refinement still leaves gaps. At 0° and 21 cm, two passes reduce
 the number of cells crossing the midplane entirely below the tip from
 72 to zero. At 33° and 48 cm the count rises from zero to 30. The
 count excludes cells spanning the tip and depends on cell size.
-See `tools/data/tip_partition.csv` for both measures.
+See `benchmarks/validation/mesh/data/tip_partition.csv` for both measures.
 
 ### Comparison at similar node counts
 
-Run `python tools/tip_budget.py budget.csv`. For each of the 20 cases
+Run `python -m benchmarks.validation.mesh.tip_budget budget.csv`. For each of the 20 cases
 without alignment, compare three tip passes with a uniform grid. Try
 100% down to 90% of the initial step in increments of one percentage
 point. Choose the grid closest in node count before solving either
@@ -2274,7 +2274,7 @@ eigenproblem. Keep the larger step on ties. The initial step wins
 
 The adaptive mesh uses 1.5% more pressure unknowns on average.
 For each metric it improves 10 cases, ties four and worsens six at
-the reported precision. See `tools/data/tip_budget.csv`.
+the reported precision. See `benchmarks/validation/mesh/data/tip_budget.csv`.
 
 ### Effect of alignment and tip refinement on measured rooms
 
@@ -2282,7 +2282,7 @@ Run the following command with the dodecahedron SOFA file for each room.
 Use 42 modes for CR2, 440 for CR3 and 1100 for CR4.
 
 ```bash
-python tools/dg_room_check.py --cut --room CR3 --sofa PATH --project --continuous \
+python -m benchmarks.validation.mesh.dg_room_check --cut --room CR3 --sofa PATH --project --continuous \
     --scale .75 --modes 440 --blend-mass --cuda-modes --split-walls --edge-layers \
     --match-wall-planes
 ```
@@ -2301,7 +2301,7 @@ and after alignment over 40 to 60 Hz and ten source and receiver pairs.
 Alignment helps CR4 and worsens CR2. In CR3 the direction depends on
 the refinement. Boundary cuts remain approximate. For example, the
 aligned CR3 baseline uses nearest faces for 176 m² without matching
-planes. See `tools/data/ridge_rooms.csv` and `tools/data/tip_rooms.csv`
+planes. See `benchmarks/validation/mesh/data/ridge_rooms.csv` and `benchmarks/validation/mesh/data/tip_rooms.csv`
 for cell counts and hybrid errors.
 
 ## Refining the rims of narrow wall faces
@@ -2328,7 +2328,7 @@ pass. The finer mesh can exceed the cell limit in cluttered rooms.
 
 ### Thin wall at similar node counts
 
-Run `python tools/tip_budget.py budget.csv --rim-passes 3` for the
+Run `python -m benchmarks.validation.mesh.tip_budget budget.csv --rim-passes 3` for the
 same 20 partition cases as above. Keep the closer outer layers and
 partition splitting. Leave tip passes and alignment off. Compare
 uniform steps from 100% down to 70% in two percentage point increments.
@@ -2343,7 +2343,7 @@ node count difference from the chosen uniform grid is 10.1%.
 Rim refinement reduces air area through the partition in 13 cases,
 ties three and increases it in four. It reduces absolute error against
 the 21.56 Hz reference in 15 cases and increases it in five. The
-individual results are in `tools/data/rim_budget.csv`.
+individual results are in `benchmarks/validation/mesh/data/rim_budget.csv`.
 
 ### Measured rooms
 
@@ -2363,7 +2363,7 @@ at three passes.
 Only CR4 improves over the initial mesh and it uses 3.5 times as many
 cells. In CR3 the area needing nearest-face assignment drops from
 176 to 56.57 m² even though the spectral error increases. See
-`tools/data/rim_rooms.csv` for this area, cell counts and 125 Hz
+`benchmarks/validation/mesh/data/rim_rooms.csv` for this area, cell counts and 125 Hz
 hybrid errors. The three rooms give no basis for enabling the option
 by default.
 
@@ -2378,7 +2378,7 @@ vertices. It keeps the same rim samples and longest edge splits.
 This distance is a size estimate. A rim can cross a tetrahedron near
 a vertex without triggering refinement.
 
-Run `python tools/tip_budget.py budget.csv --rim-passes 3 --local-rim-radius`
+Run `python -m benchmarks.validation.mesh.tip_budget budget.csv --rim-passes 3 --local-rim-radius`
 for the 20 partition cases. The uniform grid is selected again for
 each case. Its node count differs by at most 7.4% from the local mesh.
 
@@ -2407,13 +2407,13 @@ to 60 Hz with the common and local radii.
 
 The local rule saves 9 to 12% of the cells. CR3 still has higher error
 than the initial mesh. CR4 retains little of the improvement obtained
-with a common radius. See `tools/data/local_rim_budget.csv` and
-`tools/data/local_rim_rooms.csv` for the individual partition runs,
+with a common radius. See `benchmarks/validation/mesh/data/local_rim_budget.csv` and
+`benchmarks/validation/mesh/data/local_rim_rooms.csv` for the individual partition runs,
 nearest-face areas and hybrid errors.
 
 ### Discontinuous pressure on the same partition meshes
 
-Run `python tools/dg_rim_modes.py modes.csv` for the five angles and
+Run `python -m benchmarks.validation.mesh.dg_rim_modes modes.csv` for the five angles and
 the two coarsest steps, 48 and 35 cm. Each mesh is built once. Both
 linear formulations use a consistent mass matrix here. The continuous
 formulation shares a pressure value at each vertex. The discontinuous
@@ -2439,7 +2439,7 @@ of unknowns is 3,365 for continuous pressure and 43,696 for DG.
 The timing difference limits the benefit for large modal bases.
 The BRAS results above use continuous pressure. This rigid partition
 test cannot establish a similar gain for damped rooms. Individual
-frequencies and timings are in `tools/data/local_rim_modes.csv`.
+frequencies and timings are in `benchmarks/validation/mesh/data/local_rim_modes.csv`.
 
 ### Ordering the discontinuous pressure unknowns
 
@@ -2465,7 +2465,7 @@ columns. Each solve restores the original order, including for the
 extra static loads at sources and receivers. Floating point roundoff
 can change the returned modes. The option leaves the mesh unchanged.
 
-Run `python tools/dg_rim_modes.py order.csv --compare-orders` on the
+Run `python -m benchmarks.validation.mesh.dg_rim_modes order.csv --compare-orders` on the
 same 30 partition meshes. Each timing covers a fresh three-mode basis
 including sparse assembly. The two orderings alternate which runs first
 between step sizes. Speed ratios are paired before taking the median.
@@ -2479,13 +2479,13 @@ Across all cases the largest absolute frequency difference for either
 nonzero mode was below 4e-12 Hz. The pressure check uses normalized
 wall admittance .02, two sources and three receivers over half a second
 at 2 kHz. The relative norm of the difference over all six responses
-was below 2e-12 in every case. See `tools/data/dg_order_partition.csv`.
+was below 2e-12 in every case. See `benchmarks/validation/mesh/data/dg_order_partition.csv`.
 
 #### Many sources and receivers
 
-Run `python tools/dg_order_check.py CR2 ports.csv` and repeat for CR3
+Run `python -m benchmarks.validation.mesh.dg_order_check CR2 ports.csv` and repeat for CR3
 and CR4. The test uses the same cut meshes and deterministic interior
-points as `tools/dg_ports.py`. The first eight points serve as sources
+points as `benchmarks/validation/mesh/dg_ports.py`. The first eight points serve as sources
 and the next 64 as receivers. All 72 static loads supplement 12 rigid
 modes. These are numerical checks with synthetic positions. The small
 bases do not cover the full comparison band in the larger rooms.
@@ -2505,7 +2505,7 @@ pressure synthesis.
 Over 250 ms at 8 kHz the largest relative pressure difference for
 any of the 512 pairs per room was below 1e-11. The number of stored
 factor entries dropped from 132 to 74 million in CR2. See
-`tools/data/dg_order_ports.csv` for the individual runs.
+`benchmarks/validation/mesh/data/dg_order_ports.csv` for the individual runs.
 
 #### Measured rooms with matched meshes
 
@@ -2514,7 +2514,7 @@ modes for CR2, CR3 and CR4 respectively. Use consistent mass throughout.
 
 ```bash
 export AURALIS_SYNTH_BACKEND=cuda AURALIS_CALIBRATION_BACKEND=cuda
-python tools/dg_room_check.py --cut --room CR2 --sofa PATH --project --modes 42 \
+python -m benchmarks.validation.mesh.dg_room_check --cut --room CR2 --sofa PATH --project --modes 42 \
     --split-walls --edge-layers --match-wall-planes --snap-creases
 ```
 
@@ -2537,7 +2537,7 @@ cost. Continuous modes on a GB200 took 3.2 to 4.6 seconds. Finer
 continuous meshes with blended mass can give smaller errors still.
 These runs use the existing fitted BRAS manifests. They isolate solver
 differences and cannot establish a blind advantage over another engine.
-See `tools/data/dg_order_rooms.csv` for wave times and hybrid errors.
+See `benchmarks/validation/mesh/data/dg_order_rooms.csv` for wave times and hybrid errors.
 
 ## Separate scattering paths per octave
 
@@ -2554,7 +2554,7 @@ The time estimate charges the full broadband cost for each path, so it can be hi
 
 ### Reflection from one floor
 
-Run `python tools/scattering_check.py floor.csv --cuda` from an installed checkout.
+Run `python -m benchmarks.validation.rendering.scattering_check floor.csv --cuda` from an installed checkout.
 Omit `--cuda` for the native CPU tracer. Only the floor reflects in an 8 by 8 by 4 m
 box. The source and receiver are 2 m apart and both 1 m above the floor.
 Scattering rises in equal steps from zero at 125 Hz to one at 8 kHz.
@@ -2563,7 +2563,7 @@ The reference combines the solid angle of the reflected receiver sphere with
 a numerical integral of Lambertian reflection over the floor.
 
 The table gives mean absolute relative energy error over seven octaves and three
-seeds on CUDA. The raw energies are in `tools/data/scattering_floor.csv`.
+seeds on CUDA. The raw energies are in `benchmarks/validation/rendering/data/scattering_floor.csv`.
 
 | Path selection | Total paths per seed | Error |
 |---|---:|---:|
@@ -2574,18 +2574,18 @@ seeds on CUDA. The raw energies are in `tools/data/scattering_floor.csv`.
 ### Room decay and clarity
 
 The room runs keep the original materials and reflection-based scattering.
-Run `tools/room_protocol.py` for CR1 and CR3 with and without
+Run `benchmarks/bras/rooms/room_protocol.py` for CR1 and CR3 with and without
 `--engine '{"octave_scattering":true}'`. For CR2 and CR4 use the chart and SOFA
-inputs of {doc}`solver-options` with `tools/room_curves.py` and repeat with
+inputs of {doc}`solver-options` with `benchmarks/bras/rooms/room_curves.py` and repeat with
 `--octave-scattering`. All runs used `--workers 5` on one GB200 per run.
 Both CR4 runs reached the subgrid memory limit and used subdivision factor two.
 
 Each entry gives the shared result followed by the separate result.
 Errors are mean absolute differences from the recordings by position and octave
 from 500 Hz through 4 kHz. CR1 has four pairs and the others have ten each.
-See `tools/data/scattering_rooms.csv` for signed biases and further metrics.
+See `benchmarks/validation/rendering/data/scattering_rooms.csv` for signed biases and further metrics.
 To rebuild this table, pass all eight result files to
-`python tools/scattering_check.py rooms.csv --rooms run_*.json`.
+`python -m benchmarks.validation.rendering.scattering_check rooms.csv --rooms run_*.json`.
 The elapsed times include the wave solver on a shared node.
 
 | Room | T30 (ms) | EDT (ms) | C50 (dB) | Time (s) |
@@ -2615,7 +2615,7 @@ overall advantage for either engine across rooms.
 
 ## Wall losses along late paths
 
-`tools/loss_check.py` measures which walls the energy reaching the receiver has
+`benchmarks/validation/rendering/loss_check.py` measures which walls the energy reaching the receiver has
 encountered. It replays the native tracer with the same seeds and slightly lower
 energy reflection factors. A path with $n$ contacts with a material loses a factor
 $\exp(-nh)$ when its reflection factor is multiplied by $\exp(-h)$.
@@ -2639,10 +2639,10 @@ every reflection. The distance case moves the area-averaged Eyring wall loss
 into a constant loss per metre. No measured decay enters the calculation.
 
 ```bash
-python tools/loss_check.py losses.csv --room CR4 --materials manifest --cuda
+python -m benchmarks.validation.rendering.loss_check losses.csv --room CR4 --materials manifest --cuda
 ```
 
-At 1 kHz the results in `tools/data/loss_rooms.csv` give the following means.
+At 1 kHz the results in `benchmarks/validation/rendering/data/loss_rooms.csv` give the following means.
 
 | Quantity | CR3 | CR4 |
 |---|---:|---:|
@@ -2745,20 +2745,20 @@ rooms and C50 in CR2. The ordering changes across seeds for CR4 EDT and D50.
 These are comparisons with plotted room means. They give no paired Treble
 errors or evidence about perceived binaural quality.
 
-For CR1 and CR3 use `tools/room_protocol.py` with and without
+For CR1 and CR3 use `benchmarks/bras/rooms/room_protocol.py` with and without
 `--engine '{"eyring_tail":true}'`. Repeat CR3 and CR4 with `--initial` for
 the blind check. Save the initial runs separately. The following command
 checks the matched references and writes the scores in
-`tools/data/eyring_rooms.csv`. The time units are seconds for T30 and EDT
+`benchmarks/validation/rendering/data/eyring_rooms.csv`. The time units are seconds for T30 and EDT
 and milliseconds for Ts. C50 and C80 are in dB. D50 is a fraction.
 
 ```bash
-python tools/eyring_check.py scores.csv standard/*.json --initial initial/*.json
+python -m benchmarks.validation.rendering.eyring_check scores.csv standard/*.json --initial initial/*.json
 ```
 
 ### Ten-pair trace cost
 
-Run `python tools/eyring_trace_check.py CR4 --cuda` and repeat for CR2 and CR3.
+Run `python -m benchmarks.performance.eyring_trace_check CR4 --cuda` and repeat for CR2 and CR3.
 One warm-up precedes five timed runs in alternating order on a GB200. The
 table gives median seconds for ten omnidirectional pairs at 300,000 rays per
 pair with reflection-based scattering and fourth moments. It includes the
@@ -2845,11 +2845,11 @@ uses isotropic moments for that bin.
 Run the following command for doors 1 and 3, for `fitted` and `initial`,
 and for seeds 1234, 1235 and 1236. The output directory holds one JSON
 file per variant and one score table per command. The joined results are
-in `tools/data/coupled_rooms.csv`. The reference runs used CUDA synthesis
+in `benchmarks/treble/data/coupled_rooms.csv`. The reference runs used CUDA synthesis
 and calibration on a GB200, with four pair workers.
 
 ```bash
-python tools/coupled_check.py results --door 3 --materials fitted --seed 1234 --workers 4
+python -m benchmarks.bras.rooms.coupled_check results --door 3 --materials fitted --seed 1234 --workers 4
 ```
 
 The opening is approximated by a rectangle between the free edge of the
@@ -2883,7 +2883,7 @@ all four group means at both angles. Keep full tracing for blind predictions.
 
 ### Cost of the coupled tail
 
-Run `python tools/eyring_trace_check.py CR1 --cuda --repeats 4` for the
+Run `python -m benchmarks.performance.eyring_trace_check CR1 --cuda --repeats 4` for the
 wider opening. This uses four omnidirectional pairs with 300,000 rays
 each and fourth moments. After a warm-up, the order rotates across four
 timed runs. Median times on a GB200 were 1.042 s for full tracing,
@@ -2897,11 +2897,11 @@ exclude the wave solver, image sources and audio synthesis.
 
 Run both commands with the BRAS scene descriptions and the measured FABIAN
 head available locally. Only the aggregate errors go into
-`tools/data/coupled_ears.csv`.
+`benchmarks/treble/data/coupled_ears.csv`.
 
 ```bash
-python tools/coupled_ears.py ears.csv
-python tools/coupled_ears.py directional.csv --directional
+python -m benchmarks.bras.rooms.coupled_ears ears.csv
+python -m benchmarks.bras.rooms.coupled_ears directional.csv --directional
 ```
 
 The BRIR measurements use the wider opening and a Genelec 8020c at two

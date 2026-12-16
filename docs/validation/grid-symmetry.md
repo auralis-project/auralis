@@ -85,28 +85,28 @@ do
     fi
     for unit in low mid high
     do
-        python tools/room_offsets.py "$room" "$chart" "$sofa" "$folder" "$CROSS" \
+        python -m benchmarks.bras.grids.room_offsets "$room" "$chart" "$sofa" "$folder" "$CROSS" \
             "$MIRROR/second" "$unit" upper > "$MIRROR/second/$room-upper-$unit.log" 2>&1
         for axes in centred upper
         do
-            python tools/wall_grids.py "$room" "$chart" "$sofa" "$folder" "$CROSS" \
+            python -m benchmarks.bras.grids.wall_grids "$room" "$chart" "$sofa" "$folder" "$CROSS" \
                 "$MIRROR/fourth" "$unit" "$axes" > "$MIRROR/fourth/$room-$axes-$unit.log" 2>&1
         done
     done
 done
-python tools/grid_symmetry.py CR2 "$MESH" "$CROSS" "$SHIFT" "$WALLS" "$MIRROR" \
+python -m benchmarks.bras.grids.grid_symmetry CR2 "$MESH" "$CROSS" "$SHIFT" "$WALLS" "$MIRROR" \
     cr2.svg "$CR2_SOFA" "$MIRROR" --plots mp4.svg mp5.svg --workers 4
-python tools/grid_symmetry.py CR4 "$ROWS" "$CROSS" "$SHIFT" "$WALLS" "$MIRROR" \
+python -m benchmarks.bras.grids.grid_symmetry CR4 "$ROWS" "$CROSS" "$SHIFT" "$WALLS" "$MIRROR" \
     cr4.svg "$CR4_SOFA" "$MIRROR" --workers 4
 for suffix in "" "_bands"
 do
     cat "$MIRROR/grid_symmetry_CR2$suffix.csv" > "$MIRROR/grid_symmetry$suffix.csv"
     tail -n +2 "$MIRROR/grid_symmetry_CR4$suffix.csv" >> "$MIRROR/grid_symmetry$suffix.csv"
 done
-python tools/offset_summary.py "$MIRROR" --study grid_symmetry
+python -m benchmarks.bras.grids.offset_summary "$MIRROR" --study grid_symmetry
 ```
 
-Omit the folder to read the archived tables in `tools/data/`.
+Omit the folder to read the archived tables in `benchmarks/treble/data/`.
 Use `--ddof 1` for the alternate sample convention.
 The band table gives population statistics, mean absolute errors
 and the RMS error across paired positions averaged over seeds.

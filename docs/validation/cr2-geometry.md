@@ -190,7 +190,7 @@ mapbox-earcut 2.1.0, Shapely 2.2.0 and trimesh 5.2.5.
 ```bash
 mkdir -p "$MESH"
 python BRAS/skp_to_obj.py "$SKP" "$MESH/source.obj" --keep mat_CR2_
-python tools/cr2_geometry.py "$MESH/source.obj" "$MESH/vertices.obj"
+python -m benchmarks.bras.rooms.cr2_geometry "$MESH/source.obj" "$MESH/vertices.obj"
 seeds="1234 2234 3234 4234 5234 6234 7234 8234 9234 10234 11234 12234 13234 14234"
 for layout in vertices source sofa
 do
@@ -203,18 +203,18 @@ do
     fi
     for unit in low mid high
     do
-        python tools/driver_pressure.py CR2 cr2.svg "$MESH/$layout" "$CR2_SOFA" $seeds \
+        python -m benchmarks.bras.sources.driver_pressure CR2 cr2.svg "$MESH/$layout" "$CR2_SOFA" $seeds \
             --eyring-match --grid rot9 --unit "$unit" --cache-waves --resonance \
             --cr2-mesh "$mesh" "${extra[@]}"
     done
 done
 for unit in low mid high
 do
-    python tools/driver_pressure.py CR2 cr2.svg "$MESH/fine" "$CR2_SOFA" \
+    python -m benchmarks.bras.sources.driver_pressure CR2 cr2.svg "$MESH/fine" "$CR2_SOFA" \
         1234 2234 3234 4234 5234 6234 7234 --eyring-match --grid rot18 \
         --unit "$unit" --cache-waves --resonance --cr2-mesh "$MESH/source.obj"
 done
-python tools/cr2_mesh_scores.py "$OUT/2rot9" "$OUT/2rot18" "$OUT/xy" "$MESH" \
+python -m benchmarks.bras.rooms.cr2_mesh_scores "$OUT/2rot9" "$OUT/2rot18" "$OUT/xy" "$MESH" \
     cr2.svg "$CR2_SOFA" mp4.svg mp5.svg --workers 4
 ```
 
@@ -225,7 +225,7 @@ The scorer checks the OBJ digest for every changed run. It also
 rebuilds the vertex control and checks the faces and labels.
 
 Compare `cr2_mesh.csv` and `cr2_mesh_transfer.csv` under `MESH` with
-the tables in `tools/data/`. The five layouts in column order are
+the tables in `benchmarks/treble/data/`. The five layouts in column order are
 `original`, `vertices`, `source`, `positions` and `sofa`. Only `original` and
 `source` have seven extra runs each with `rot18`. The room table includes
 separate scores below and above 710 Hz. The rows

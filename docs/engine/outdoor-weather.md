@@ -138,7 +138,7 @@ p = curved_rays.pressure(rays, [500.0, 1000.0], ground="D")
 
 ## Validation
 
-`tools/outdoor_refraction_check.py` reproduces every number below. Run it with
+`benchmarks/validation/outdoor/outdoor_refraction_check.py` reproduces every number below. Run it with
 `--part homogeneous`, `modes`, `benchmark` or `rays`.
 
 ### Uniform air, against the exact ground reflection
@@ -316,7 +316,7 @@ renders. Each of the last three says so when a weather is set.
 
 ### Validation in the bake
 
-`tools/outdoor_weather_bake_check.py` reproduces every number here.
+`benchmarks/validation/outdoor/outdoor_weather_bake_check.py` reproduces every number here.
 
 - **Weather off.** Binaural, stereo and ambisonic bakes of a room, of an open
   ground with a facade and of a screen on a ground are bit-identical to bakes

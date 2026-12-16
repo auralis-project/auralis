@@ -227,17 +227,17 @@ do
     if [ "$grid" = rot9 ]; then seeds="$seeds 8234 9234 10234 11234 12234 13234 14234"; fi
     for unit in low mid high
     do
-        python tools/driver_pressure.py "CR$room" "cr$room.svg" "$OUT/$run" "$sofa" \
+        python -m benchmarks.bras.sources.driver_pressure "CR$room" "cr$room.svg" "$OUT/$run" "$sofa" \
             $seeds --eyring-match --grid "$grid" --unit "$unit" --cache-waves --resonance
     done
 done
-python tools/driver_resonance.py "$OUT" cr2.svg cr4.svg "$CR2_SOFA" "$CR4_SOFA" \
+python -m benchmarks.bras.sources.driver_resonance "$OUT" cr2.svg cr4.svg "$CR2_SOFA" "$CR4_SOFA" \
     mp4.svg mp5.svg --workers 4
 ```
 
 The scorer checks every driver against its stored pressure, checks
 the engine settings, and compares the reference arrays with the
-original recordings. The tables in `tools/data/` use these files.
+original recordings. The tables in `benchmarks/treble/data/` use these files.
 
 - `driver_resonance.csv` includes the mean and spatial spread errors,
   the paired SOFA error and the errors below and above the crossover.
@@ -255,5 +255,5 @@ Use a different output file for each run.
 ```bash
 engine='{"eyring_tail":true,"eyring_match":true,"fdtd_signed_wall_fit":true,
          "fdtd_resonant_wall_fit":true}'
-python tools/room_protocol.py CR3 "$OUT/initial3.json" --workers 5 --initial --engine "$engine"
+python -m benchmarks.bras.rooms.room_protocol CR3 "$OUT/initial3.json" --workers 5 --initial --engine "$engine"
 ```

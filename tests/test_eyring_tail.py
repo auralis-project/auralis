@@ -1,5 +1,4 @@
 """Check the diffuse energy scale, angular moments and transition to the late tail."""
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -65,9 +64,8 @@ def test_tail_moments_and_source_power(octaves, match):
     np.testing.assert_allclose(hist[0, late], .5 * omni[0, late], rtol=2e-6)
 
 
-def test_loss_probe_counts_reflections(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "tools"))
-    from loss_check import STEP, encounters
+def test_loss_probe_counts_reflections():
+    from benchmarks.validation.rendering.loss_check import STEP, encounters
     counts = np.array([1, 5, 23])
     weights = np.array([2., 4., 6.])
     samples = [weights @ np.exp(-counts * STEP * i) for i in range(3)]

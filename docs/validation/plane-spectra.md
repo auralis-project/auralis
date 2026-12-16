@@ -162,10 +162,10 @@ python BRAS/bras_simple.py "$SCENE" --conditions Rigid Diffuse \
     --pairs LS1-MP1 LS1-MP2 LS1-MP3 LS2-MP4 --diffuse-full \
     --two-tier --lf-fc 1600 --fc 4000 --fmax 2000 --margin 1.3 --src-dz -0.044 \
     --engine gpu --max-cells 2000000000 --no-plots --out "$FULL"
-python tools/rs1_panels.py "$OUT" "$PLOTS" "$SCENE" "$SOURCE" "$REPORT" --full "$FULL"
+python -m benchmarks.bras.objects.rs1_panels "$OUT" "$PLOTS" "$SCENE" "$SOURCE" "$REPORT" --full "$FULL"
 ```
 
-Compare the three tables with those in `tools/data/`.
+Compare the three tables with those in `benchmarks/treble/data/`.
 
 - `rs1_panels.csv` contains both metrics. For the first table use `origin`,
   `plot`, `all` and `magnitude`. Exclude Figure 8a from all means.
