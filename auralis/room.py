@@ -330,8 +330,7 @@ class Room:
 
     @classmethod
     def from_manifest(cls, manifest, base_dir=None):
-        """A room from an engine manifest (a JSON path or a dict): its geometry ("obj" or
-        "triangles" with "tri_mat") and its materials, passed to the engine unchanged."""
+        """Load room geometry and apply material overrides from a JSON file or dictionary."""
         man, base = _load_manifest(manifest, base_dir)
         names = list(man["materials"])
         index = {n: i for i, n in enumerate(names)}
@@ -352,6 +351,9 @@ class Room:
             v = tv.reshape(-1, 3)
             f = np.arange(len(v)).reshape(-1, 3)
             fl = np.asarray(geo.get("tri_mat", [0] * len(tv)), dtype=np.int32)
+        if geo.get("surface_materials"):
+            from .engine.project import apply_surface_materials
+            fl = apply_surface_materials(fl, geo["surface_materials"], index)
         mats = {n: Material.from_manifest_entry(man["materials"][n], name=n) for n in names}
         return cls(v, f, fl, names, mats, name=man.get("name", "room"))
 
