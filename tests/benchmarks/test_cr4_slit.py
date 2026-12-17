@@ -36,7 +36,9 @@ def direct(n, depth, conductance):
         matrix[i] = 0.
         matrix[i, i] = 1.
     pressure = np.linalg.solve(matrix, rhs).reshape(index.shape)
-    return 1/(pressure[0]-pressure[1]).sum()
+    # Flux is conserved. At the slit we avoid subtracting nearly equal inlet pressures.
+    drop = pressure[depth-1] - pressure[depth]
+    return 1 / np.sum(conductance * drop)
 
 
 @pytest.mark.parametrize("n,depth", [(5, 2), (6, 5), (9, 7)])
@@ -48,6 +50,8 @@ def test_cosine_elimination_and_blank_duct(n, depth):
                                                               abs=1e-12)
     assert np.isinf(resistance(n, depth, np.zeros(n)))
     for length in (1, 2, 3):
+        expected = (2*(depth-1) + length) / n
+        assert direct(n, depth, np.full(n, 1/length)) == pytest.approx(expected, abs=1e-12)
         assert excess(n, length, 1., depth=depth) == pytest.approx(0., abs=1e-12)
 
 
