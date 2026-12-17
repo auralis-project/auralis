@@ -3,12 +3,14 @@
 These variables change how Auralis runs. Most users never need them. Set them
 in the shell before you start a script.
 
+See [parallel runs](../scripting/python-api.md#parallel-runs) for GPU selection by source or pair.
+
 ## Everyday use
 
 | Variable | Default | Effect |
 |---|---|---|
 | `AURALIS_GPU` | (unset) | `0` turns the GPU off. The engine then uses the CPU library. |
-| `AURALIS_FDTD_GPUS` | (unset) | GPUs for the wave solver, for example `0,1,2,3`. The grid is split between them. |
+| `AURALIS_FDTD_GPUS` | (unset) | `0,1` splits one wave grid over two visible GPUs. Incompatible with `source_gpus`. |
 | `AURALIS_FDTD_MAX_CELLS` | (unset) | A fixed limit on the wave grid, in cells, for example `4e9`. Unset, the limit comes from the free memory of the GPU or the host. |
 | `AURALIS_SUBGRID_MAX` | 450 | Memory for the conformal correction, in millions of sub-cells (about 4 bytes each). Raise it on machines with a lot of memory. |
 

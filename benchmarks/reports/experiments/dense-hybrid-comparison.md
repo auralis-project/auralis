@@ -7,7 +7,7 @@ in the seminar room and 1.096 dB in the auditorium.
 <summary>Settings, tests and results</summary>
 
 The `--dense` option of `benchmarks/bras/rooms/room_curves.py` repeats the
-{doc}`../validation/solver-options` comparison with 13.5 grid points per wavelength,
+[Wave and rendering options](../validation/solver-options.md) comparison with 13.5 grid points per wavelength,
 all candidate planes, a 0.15 m receiver and 1.2 million rays.
 The mean curve errors on CR2 are 0.186 s for EDT, 11.28 ms for Ts and
 0.860 dB for C50. On CR4 they are 0.275 s, 20.56 ms, 1.096 dB and

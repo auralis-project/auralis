@@ -41,7 +41,7 @@ seeds on CUDA. The raw energies are in `benchmarks/validation/rendering/data/sca
 The room runs keep the original materials and reflection-based scattering.
 Run `benchmarks/bras/rooms/room_protocol.py` for CR1 and CR3 with and without
 `--engine '{"octave_scattering":true}'`. For CR2 and CR4 use the chart and SOFA
-inputs of {doc}`../validation/solver-options` with `benchmarks/bras/rooms/room_curves.py` and repeat with
+inputs of [Wave and rendering options](../validation/solver-options.md) with `benchmarks/bras/rooms/room_curves.py` and repeat with
 `--octave-scattering`. All runs used `--workers 5` on one GB200 per run.
 Both CR4 runs reached the subgrid memory limit and used subdivision factor two.
 

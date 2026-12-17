@@ -534,7 +534,7 @@ The following table compares spatial standard deviations. Each entry is
 the mean absolute difference from the plotted BRAS deviation across
 17 third octaves. Smaller is better. The table treats plotted deviations
 as population values. Auralis results average three seeds. The analytical
-tail is the optional Eyring model described in {doc}`experimental-engine`.
+tail is the optional Eyring model described in [Experimental wave and rendering options](experimental-engine.md).
 
 | Room and quantity | Treble | Auralis default | Auralis Eyring |
 | --- | ---: | ---: | ---: |
@@ -695,7 +695,7 @@ for every seed. All four still exceed the published Treble errors.
 With Eyring, order three improves C50 and D50 but increases the errors
 in EDT and Ts. The paired Ts RMSE against the ten measured responses
 also rises slightly, from 27.21 to 27.23 ms. The improvement in the
-binaural comparison in {doc}`experimental-engine` therefore has limited
+binaural comparison in [Experimental wave and rendering options](experimental-engine.md) therefore has limited
 predictive value for the room metrics.
 
 To check dependence on frequency, omit three adjacent third octaves

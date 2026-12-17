@@ -18,40 +18,26 @@ Open `meeting_room/parameters.csv` to compare positions. Use the
 
 ## Parameters
 
-The octave results use the omnidirectional response, from 125 Hz to 8 kHz.
+Use the keys below with `pair[key]`. Octave values run from 125 Hz to 8 kHz.
+A missing value is `None`. Wave runs also report `pair["band63"]`.
 
-<details>
-<summary>All parameters, units and frequency bands</summary>
+| Key | Unit | Meaning |
+| --- | --- | --- |
+| `T20`, `T30` | s | Reverberation time estimated from a 20 or 30 dB decay. |
+| `EDT` | s | Early decay time from the first 10 dB. |
+| `C50`, `C80` | dB | Ratio of early to late energy at 50 or 80 ms. |
+| `D50` | 0 to 1 | Fraction of energy in the first 50 ms. |
+| `Ts_ms` | ms | Centre time of the energy. |
+| `decay_range_db` | dB | Decay reached at the end of the response. |
+| `G_db` | dB | Strength relative to the source at 10 m in free field. |
+| `SPL_db` | dB | Sound pressure level per octave. |
+| `SPL_dba`, `SPL_dbc`, `SPL_dbz` | dB | Overall level with A, C or Z weighting. |
+| `JLF` | 0 to 1 | Early lateral energy fraction. |
+| `LJ_db` | dB | Late lateral sound level. |
+| `STI` | 0 to 1 | Speech transmission index for the full response. |
 
-| Parameter | Unit | Meaning |
-|---|---|---|
-| T20, T30 | s | Reverberation time from the decay between -5 and -25 dB (T20) or -5 and -35 dB (T30) |
-| EDT | s | Early decay time, from the first 10 dB of the decay |
-| C50, C80 | dB | Clarity: early energy (first 50 or 80 ms) against late energy |
-| D50 | 0 to 1 | Definition: share of the energy in the first 50 ms |
-| Ts | ms | Centre time of the energy |
-| G | dB | Strength: level against the same source at 10 m in free field |
-| SPL | dB | Sound pressure level for the source's power and gains |
-| J_LF | 0 to 1 | Early lateral energy fraction |
-| L_J | dB | Late lateral sound level |
-| STI | 0 to 1 | Speech transmission index (IEC 60268-16) |
-
-Some details:
-
-- A value can be empty when it is not defined, for example a T30 when the
-  response does not decay by 35 dB.
-- **STI** uses the full response, the speech level at the listener and the
-  background noise of the settings. The ratings follow the standard: below
-  0.30 bad, 0.30 to 0.45 poor, 0.45 to 0.60 fair, 0.60 to 0.75 good, above
-  0.75 excellent.
-- **J_LF and L_J** come from the directions of the geometrical solver's
-  energy.
-- **G and SPL** in the low bands come from the wave band when it ran. Above,
-  they come from the geometrical solver.
-- With the wave solver, the **63 Hz band** is also given, from the wave band
-  alone.
-
-</details>
+{py:func}`auralis.parameters` measures decay times, clarity, definition, centre time and
+decay range on a WAV file or an array.
 
 ## Speech intelligibility
 

@@ -65,7 +65,7 @@ the published table does not generalise to the initial estimates.
 
 ## Published mean curves
 
-Repeat the {doc}`../validation/solver-options` chart protocol on CR2 and CR4 with
+Repeat the [Wave and rendering options](../validation/solver-options.md) chart protocol on CR2 and CR4 with
 `--workers 5`, with and without `--eyring-tail`, passing `--seed 1234`,
 `--seed 2234` and `--seed 3234` in turn. Use the standard grid and ray count.
 The runs used CUDA synthesis and calibration on one GB200 per run. Both

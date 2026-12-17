@@ -12,7 +12,6 @@ extensions = [
     "myst_nb",
     "sphinx_immaterial",
     "sphinx.ext.autodoc",
-    "sphinx.ext.napoleon",
     "sphinx.ext.mathjax",
     "sphinx.ext.viewcode",
 ]
@@ -38,7 +37,7 @@ html_theme_options = {
     "font": False,
     "toc_title": "On this page",
     "features": ["navigation.tabs", "navigation.footer"],
-    "globaltoc_collapse": False,
+    "globaltoc_collapse": True,
     "palette": [
         {
             "media": "(prefers-color-scheme: light)",
@@ -57,9 +56,10 @@ html_theme_options = {
     ],
 }
 
-# List API groups in the sidebar. Individual methods stay searchable.
+# Keep method names in the page outline and omit individual arguments.
 object_description_options = [
     ("py:.*", {"include_in_toc": False, "include_fields_in_toc": False}),
+    ("py:(method|classmethod|function)", {"include_in_toc": True}),
 ]
 
 autodoc_member_order = "bysource"
@@ -67,3 +67,21 @@ autodoc_typehints = "none"
 autodoc_default_options = {"members": True, "undoc-members": False}
 # the native C++ and CUDA libraries are not built on Read the Docs
 os.environ.setdefault("AURALIS_GPU", "0")
+
+
+def function_links(app, doctree):
+    """Use short function names in the outline and keep source links working."""
+    from sphinx.addnodes import desc_signature
+
+    for signature in doctree.findall(desc_signature):
+        if signature.parent.get("objtype") == "function" and signature.get("fullname"):
+            name = signature["fullname"].split(".")[-1]
+            signature["toc_title"] = name
+            # Viewcode uses one import path for all objects in a source file.
+            module = signature.get("module")
+            if module in ("auralis.study", "auralis.io.roomgen"):
+                signature["ids"].append(module.rsplit(".", 1)[0] + "." + name)
+
+
+def setup(app):
+    app.connect("doctree-read", function_links, priority=400)

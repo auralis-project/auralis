@@ -12,13 +12,3 @@ results and limits for its own comparison. Start with the
   Changes in resolution, wall position, frequency bands and statistical conventions.
 - [Reflection and diffraction](research-objects.md)
   Measurements on panels, screens, finite bodies and rows of seats.
-
-
-```{toctree}
-:hidden:
-
-research-rooms
-research-sources
-research-grids
-research-objects
-```

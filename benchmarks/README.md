@@ -15,7 +15,7 @@ cmp comparison.csv benchmarks/treble/data/bras_comparison.csv
 
 The first command reports the results against the published curves and the recordings.
 The next two commands rebuild the original table and compare it with the saved copy.
-See [the repeated comparison](../docs/validation/bras-repeat.md) for the seed groups
+See [the repeated comparison](reports/validation/bras-repeat.md) for the seed groups
 and the inputs needed to rerun the simulations.
 
 ## Find a study
@@ -28,12 +28,12 @@ and the inputs needed to rerun the simulations.
 | [bras/seating](bras/seating) | CR4 rows, seats and absorption |
 | [bras/objects](bras/objects) | RS1, RS5, RS6 and RS7 |
 | [treble](treble) | Comparisons and shared score tables |
+| [reports](reports/validation/index.md) | Measurement protocols, experiments and raw comparisons |
 | [performance](performance) | CPU and GPU timings and memory use |
 | [validation](validation) | Solver, mesh, rendering and outdoor checks |
 
 [BRAS](../BRAS/README.md) holds the scenes, manifests and reference runs.
-The [validation guide](../docs/validation/index.md) lists the inputs and commands for
-each study. Keep new runs in a separate output folder. Some studies need local BRAS
-recordings or a measured head.
+Keep new runs in a separate output folder. Some studies need local BRAS recordings
+or a measured head.
 
 Run the benchmark tests with `AURALIS_GPU=0 python -m pytest tests/benchmarks -q`.

@@ -1,34 +1,51 @@
 # API reference
 
-Choose how to run Auralis. All three interfaces use the same engine.
-
-- [Python](python-api.md) for scripts, notebooks and repeated runs.
-- [Command line](cli.md) for models, saved responses and batch jobs.
-- [MCP tools](mcp-tools.md) for a connected client. [Set up the server](mcp.md) first.
-
 ```{toctree}
 :hidden:
+:maxdepth: 1
 
-Python <python-api>
-Command line <cli>
-MCP tools <mcp-tools>
-Python signatures <api-reference>
+Room and Material <rooms>
+Source and Receiver <positions>
+Simulation <python-api>
+Results and audio <results>
+Vary and Study <studies>
 Model readers <models>
 Material library <materials-library>
-Manifests <manifests>
-Engine API <engine-api>
+Engine functions <api-reference>
 Engine settings <../reference/settings>
 Environment <../reference/environment>
+Command line <cli>
+MCP tools <mcp-tools>
+JSON manifests <manifests>
 ```
 
-## Look up a method or setting
+## Python
 
-| I need | Reference |
+| Function or class | Use |
 | --- | --- |
-| Classes, arguments and return values | [Python signatures](api-reference.md) |
-| Geometry and units | [Model readers](models.md) |
-| Absorption data and presets | [Material library](materials-library.md) |
-| A scene in a JSON file | [Manifests](manifests.md) |
-| Raw responses and solver access | [Engine API](engine-api.md) |
-| All solver options | [BakeConfig](../reference/settings.md) |
-| Runtime controls | [Environment variables](../reference/environment.md) |
+| {py:meth}`Room.shoebox <auralis.Room.shoebox>` | Build a rectangular room. |
+| {py:meth}`Room.from_file <auralis.Room.from_file>` | Import a mesh. |
+| {py:meth}`Room.set_material <auralis.Room.set_material>` | Assign a finish to a layer. |
+| {py:meth}`Material.porous <auralis.Material.porous>` | Model an absorber and an air gap. |
+| {py:class}`~auralis.Source`, {py:class}`~auralis.Receiver` | Place a source and a listener. |
+| {py:class}`~auralis.Simulation` | Choose a mode and the pairs to render. |
+| {py:meth}`Simulation.estimate <auralis.Simulation.estimate>` | Estimate time and memory. |
+| {py:meth}`Simulation.run <auralis.Simulation.run>` | Compute impulse responses. |
+| {py:meth}`Simulation.sweep <auralis.Simulation.sweep>` | Compare designs. |
+| {py:class}`~auralis.Results`, {py:class}`~auralis.PairResult` | Read parameters and audio. |
+| {py:meth}`PairResult.auralize <auralis.PairResult.auralize>` | Listen in the room. |
+| {py:meth}`Results.save <auralis.Results.save>` | Export WAV, CSV and JSON files. |
+| {py:meth}`Results.load <auralis.Results.load>` | Open a saved run. |
+| {py:class}`~auralis.Vary`, {py:class}`~auralis.Study` | Set up a parameter sweep. |
+| {py:class}`~auralis.StudyResults` | Read each variant or compare all variants. |
+| {py:func}`auralis.parameters` | Measure a recorded or simulated response. |
+| {py:func}`auralis.auralize` | Apply an impulse response to a recording. |
+| {py:func}`auralis.info` | Check libraries and GPU availability. |
+
+[Model readers](models.md) · [Material library](materials-library.md) ·
+[Engine functions](api-reference.md) · [Engine settings](../reference/settings.md)
+
+## Other interfaces
+
+[Command line](cli.md) · [MCP tools](mcp-tools.md) · [JSON manifests](manifests.md) ·
+[Environment variables](../reference/environment.md)

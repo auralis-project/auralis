@@ -94,9 +94,6 @@ body[data-md-color-scheme="slate"][data-md-color-primary] {
   .md-typeset details.lookup summary span { display: block; }
 }
 
-/* Keep section links in the page for older bookmarks. */
-#experimental-wave-and-rendering-options ~ .toctree-wrapper .toctree-l1 > ul { display: none; }
-
 /* Scroll long equations and notebook cells within the text column. */
 .md-typeset div.math,
 .md-typeset span.math,
@@ -108,7 +105,7 @@ body[data-md-color-scheme="slate"][data-md-color-primary] {
 .md-typeset span.math { display: inline-block; vertical-align: middle; }
 .md-typeset .cell img { height: auto; }
 
-/* Only show nested headings while the full study is open. */
+/* Only show nested headings when the equations are open. */
 body:has(article details.report):not(:has(article details.report[open]))
   .md-sidebar--secondary .md-nav__list .md-nav__list { display: none; }
 .md-typeset details.report > summary { font-weight: 600; }

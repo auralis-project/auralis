@@ -2,20 +2,20 @@
 
 Does a higher crossover improve accuracy? It depends on the room.
 
-![Error at different transition frequencies](../figures/transition/sweep_cr1_cr2.png)
+![Error at different transition frequencies](../../../docs/figures/transition/sweep_cr1_cr2.png)
 
 Moving from the automatic setting to 710 Hz reduced the error by **0.35 JND**
 in the coupled rooms (CR1). It increased the error by **0.21 JND** in the
 seminar room (CR2). Going to 1 kHz changed little in either room.
 
-[How the filters work](../engine/hybrid.md)
+[How the filters work](../../../docs/engine/hybrid.md)
 
 <details class="report">
 <summary>Room setups, frequency sweeps and cost</summary>
 
 Auralis computes the low frequencies with the wave solver and the high
 frequencies with the geometrical solver. The two bands meet at the transition
-frequency fc (see {doc}`../engine/hybrid`). The wave solver handles modes,
+frequency fc (see [hybrid](../../../docs/engine/hybrid.md)). The wave solver handles modes,
 diffraction and the coupling of rooms through an opening. The rays do not. So
 a higher transition sounds like a safe choice. It is also expensive: the grid
 step falls as 1/fc, so the number of cells grows as fc³ and the run time as
@@ -30,7 +30,7 @@ This page checks two things in two BRAS rooms:
 
 - **Rooms.** CR1 with the door open at 30.4° (a reverberation chamber coupled
   to a laboratory) and CR2 (a seminar room). Each room uses the manifest,
-  materials and air of {doc}`index`. The wave band is lossless and the late
+  materials and air of [BRAS validation](index.md). The wave band is lossless and the late
   tail uses `tail_seed = "fixed"` and `tail_match = "window"`
   (`wave_air = False`). The parameters come from the omnidirectional
   response.
@@ -45,7 +45,7 @@ This page checks two things in two BRAS rooms:
 
 Two metrics are given:
 
-- **Mean error in JND.** The metric of {doc}`index`: the mean of |error| / JND
+- **Mean error in JND.** The metric of [BRAS validation](index.md): the mean of |error| / JND
   over all pairs and octaves, for T30, C50, Ts and the level per band, and the
   share of values within 1 JND.
 - **Error of the microphone mean.** For each source and each octave from
@@ -158,7 +158,7 @@ the octaves from 250 to 500 Hz. Mean T30 of the 10 pairs:
   transition of 710 Hz or more, the walls absorb 9 to 12 % more than the
   target at 500 Hz. The rest is not explained yet. The decay of the wave
   solver in a closed room still depends on the wall correction (see
-  {doc}`convergence`).
+  [Convergence and dispersion](convergence.md)).
 
 So in CR2 a higher transition moves T30 toward the Eyring value of the data,
 and away from the measurement.
@@ -237,7 +237,7 @@ budget.
 
 The wave solver propagates in air without losses. The option `wave_air`, on
 by default, adds the air absorption of ISO 9613-1 to the wave band, over the
-distance c·t travelled by each arrival (see {doc}`../reference/settings`). The
+distance c·t travelled by each arrival (see [settings](../../../docs/reference/settings.md)). The
 runs above have no air in the wave band. The option matters in the
 reverberation chamber of CR1. With the automatic transition, CR1 goes
 from 3.00 to 2.94 JND, and from 2.69 to 2.47 JND with the transition at

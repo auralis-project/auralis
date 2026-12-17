@@ -3,7 +3,7 @@
 We compared the left and right ear signals with recordings made
 using the same FABIAN head in three rooms.
 
-![Frequency error for the two ears in CR2, CR3 and CR4](../figures/binaural/spectra.png)
+![Frequency error for the two ears in CR2, CR3 and CR4](../../../docs/figures/binaural/spectra.png)
 
 From 250 Hz to 8 kHz the average error stays mostly within **±3 dB**.
 At 12.5 and 16 kHz the full response is **4 to 10 dB** too loud.
@@ -30,7 +30,7 @@ That is 15 binaural pairs. CR1 also has two BRIRs. It is not part of this page.
 
 The simulation uses the published configuration of each room: the same
 manifest, materials, air and engine settings as the omni benchmark (see
-{doc}`index`). On top of that:
+[BRAS validation](index.md)). On top of that:
 
 - **Head.** The measured FABIAN HRTF set, at the neutral head orientation. It
   filters every reflection, and it gives the late field its diffuse-field
@@ -96,13 +96,13 @@ spectra are within 3 dB for 70 % of the bands in the early part and for 79 %
 of the bands in the full response.
 
 The room parameters per ear carry the same errors as the omni benchmark of
-each room. In CR3 and CR4, the T30 is too long (see {doc}`index`). In CR2, the
+each room. In CR3 and CR4, the T30 is too long (see [BRAS validation](index.md)). In CR2, the
 binaural session itself decays faster than the session the materials come
 from (see below).
 
 ### Spectra
 
-![Simulated minus measured spectrum per ear, per room](../figures/binaural/spectra.png)
+![Simulated minus measured spectrum per ear, per room](../../../docs/figures/binaural/spectra.png)
 
 Mean over the five speakers. From 250 Hz to 8 kHz, the error stays mostly
 within ±3 dB at both ears. Above 8 kHz, the simulation is too bright: +4 to
@@ -110,7 +110,7 @@ within ±3 dB at both ears. Above 8 kHz, the simulation is too bright: +4 to
 
 ### ITD and ILD
 
-![ITD and direct-sound ILD, simulated against measured](../figures/binaural/itd_ild.png)
+![ITD and direct-sound ILD, simulated against measured](../../../docs/figures/binaural/itd_ild.png)
 
 ITD of the direct sound (cross-correlation below 1.5 kHz), measured and
 simulated, in µs:
@@ -131,7 +131,7 @@ orientation.
 
 ### IACC
 
-![IACC per octave, early and late, measured against simulated](../figures/binaural/iacc.png)
+![IACC per octave, early and late, measured against simulated](../../../docs/figures/binaural/iacc.png)
 
 Mean over the five speakers, measured / simulated:
 
@@ -150,7 +150,7 @@ coherent than a diffuse field from 500 Hz up. The simulation is not. See
 
 ### Coherence of the late field
 
-![Late interaural coherence per third octave](../figures/binaural/coherence.png)
+![Late interaural coherence per third octave](../../../docs/figures/binaural/coherence.png)
 
 The green curve is the diffuse-field coherence of the FABIAN set. Auralis gives
 the late field of the geometrical solver this coherence, one value per octave
@@ -162,7 +162,7 @@ field is more coherent than diffuse from 200 Hz to 400 Hz, and in CR4 up to
 
 ### Parameters per ear
 
-![Per-ear parameter errors per octave](../figures/binaural/parameters.png)
+![Per-ear parameter errors per octave](../../../docs/figures/binaural/parameters.png)
 
 The errors are the same at both ears. To check that the binaural chain does not
 bias the parameters, each simulated ear is compared with the omnidirectional
@@ -290,7 +290,7 @@ responses do not depend on either detail, so the omni results are the same.
 ## Reproduce
 
 The measured BRIRs are in the BRAS data (`data_bras/`). The FABIAN set goes in
-`data_hrtf/` (see {doc}`../reference/data-licences`). One script runs the
+`data_hrtf/` (see [data licences](../../../docs/reference/data-licences.md)). One script runs the
 simulations, the analysis and the figures of this page:
 
 ```bash

@@ -1,430 +1,125 @@
-# Using Auralis from Python
+# Simulation
 
-Create a `Room`, add sources and receivers, then call `Simulation.run()`.
-For all arguments and return types, see [Python signatures](api-reference.md).
+```{eval-rst}
+.. autoclass:: auralis.Simulation
+   :no-members:
+```
 
-## A first simulation
+[Room](rooms.md) · [Source and Receiver](positions.md) · [Results](results.md) ·
+[All functions](index.md)
 
 ```python
 import auralis
 
-room = auralis.Room.shoebox((7.0, 5.0, 3.0), materials={
-    "floor": "parquet", "ceiling": "acoustic_tile", "walls": "plaster"})
-talker = auralis.Source((1.5, 2.5, 1.6), name="talker", directivity="voice")
-listener = auralis.Receiver((5.0, 2.0, 1.2), name="listener", azimuth_deg=180)
-
-sim = auralis.Simulation(room, [talker], [listener], mode="survey")
+room = auralis.Room.shoebox((7, 5, 3), materials="plaster")
+source = auralis.Source((1, 2, 1.6), name="talker", directivity="voice")
+receiver = auralis.Receiver((5, 2, 1.2), name="seat")
+sim = auralis.Simulation(room, [source], [receiver], mode="survey")
 results = sim.run()
-pair = results["talker", "listener"]
-print(pair["T30"])
+print(results["talker", "seat"]["T30"])
 ```
 
-The following examples build on this room. Use the
-[engine API](engine-api.md) for lower-level control.
+| Parameter | Meaning |
+| --- | --- |
+| `room` | A {py:class}`~auralis.Room` with a material on every layer. |
+| `sources`, `receivers` | Lists of [sources and receivers](positions.md) or XYZ positions in m. |
+| `pairs` | List of `(source_name, receiver_name)` tuples. `None` selects all combinations. |
+| `mode` | `"survey"` for rays, `"default"` for waves and rays, `"advanced"` for manual settings. |
+| `transition_hz`, `ir_length` | Crossover in Hz and response length in seconds. Advanced mode only. |
+| `temperature_c`, `humidity_percent` | Air temperature in °C and relative humidity in percent. |
+| `open_scene` | `True` for outdoor propagation. `None` detects open meshes. |
+| `ambisonic_order` | Order 1 to 5. Order 2 saves nine channels. |
+| `head` | Default head for receivers. Use `"model"`, `"fabian"` or a head file. |
+| `**settings` | [Mode settings](../user-guide/simulation-settings.md) or individual engine fields. |
+| `engine` | A dict of [overrides](../reference/settings.md) applied last, e.g. `{"seed": 7}`. |
 
-## Rooms
+## Estimate and run
 
-<details>
-<summary>Build a box, import a file or inspect the geometry</summary>
+```{eval-rst}
+.. automethod:: auralis.Simulation.estimate
+```
 
-A `Room` is a triangle mesh. Each triangle belongs to a named **layer**, and
-each layer has one material. Coordinates are in metres, with Z up.
+`gpu=None` detects the GPU. Use `False` to estimate CPU time.
+`gpus` takes a device count or `"auto"`. It only changes the estimate.
 
-**A rectangular room:**
+Returns a dict with `n_pairs`, `total_s`, `pairs_s`, `wave_s` and `ir_length_s`.
+For wave runs, `memory` gives the grid size and memory in GB, `wave_runs` gives
+the solve counts and `transition_hz` gives the crossover. Otherwise these three are `None`.
 
 ```python
-room = auralis.Room.shoebox((7.0, 5.0, 3.0), materials={
-    "floor": "parquet", "ceiling": "acoustic_tile", "walls": "plaster"})
-print(room.layers)                 # ['floor', 'ceiling', 'walls']
+cost = sim.estimate()
+print(cost["n_pairs"], cost["total_s"])
 ```
 
-With `split_walls=True`, each wall has its own layer: `wall_x0`, `wall_x1`,
-`wall_y0` and `wall_y1`. One material name instead of a dict sets every layer.
+```{eval-rst}
+.. automethod:: auralis.Simulation.run
+```
 
-**A model file:**
+Returns {py:class}`~auralis.Results`. Each selected pair has one
+{py:class}`~auralis.PairResult`. Check `results.meta["wave_failed"]` for pairs
+that fell back to rays.
+
+| Parameter | Meaning |
+| --- | --- |
+| `progress` | `True` prints stages, `False` hides them. A callback takes `(fraction, stage)`. |
+| `keep_bake_results` | Keep events and energy curves in `pair.bake_result`. Uses more memory. |
+| `pair_workers` | Maximum processes rendering pairs at once. Capped at the pair count. |
+| `pair_gpus` | Visible GPU IDs for tracing pairs. Workers cycle through this list. |
+| `source_gpus` | Visible GPU IDs for independent wave solves. One process per GPU. |
+| `dg` | Use `auralis.engine.wave.dg.DGOptions` for a tetrahedral wave mesh. Requires a wave band. |
+
+### Parallel runs
+
+In a script, put the run inside a main guard. These four pairs use two workers
+per GPU. The example uses `room` and `source` from above.
 
 ```python
-room = auralis.Room.from_file("BRAS/CR2/CR2_RIR.obj")
-print(room.layers)
-print(room.missing_materials)      # every layer, until you set them
+if __name__ == "__main__":
+    seats = [auralis.Receiver((x, 2, 1.2)) for x in (2, 3, 4, 5)]
+    batch = auralis.Simulation(room, [source], seats, mode="survey")
+    results = batch.run(pair_workers=4, pair_gpus=[0, 1])
 ```
 
-The layers come from the file: `usemtl` names in an OBJ file, CAD layers in a
-DXF or Rhino file, element classes in an IFC file. Other options, like the unit
-or the up axis, go to `auralis.io.load_model`. See {doc}`models`.
+- **Many pairs**. Set `pair_workers` to a positive integer. With `pair_gpus`,
+  each listed GPU needs at least one pair and one worker. GPU tracing is required.
+- **Many sources**. Use `sim.run(source_gpus=[0, 1])` with GPU FDTD and
+  `wave_reciprocal=False` on `Simulation`. Each source uses one GPU for all
+  its receivers. This excludes `"survey"` and `dg`.
+- **One large grid**. Run `AURALIS_FDTD_GPUS=0,1 python scene.py` to divide
+  one FDTD grid between two GPUs. Leave `source_gpus` unset. Using both raises
+  `ValueError`.
 
-**A generated room:**
+GPU IDs start at zero within the devices visible to the process.
+Use distinct IDs in each list. The source and pair lists are independent.
 
-```python
-from auralis.io import generate_room
+## Parameter sweeps
 
-model = generate_room("l", lx=10.0, ly=8.0, lz=3.0, cut_x=4.0, cut_y=3.0)
-room = auralis.Room.from_model(model, materials="plaster")
-print(room.layers)                 # ['floor', 'ceiling', 'walls']
+```{eval-rst}
+.. automethod:: auralis.Simulation.sweep
 ```
 
-The generator makes a box, a box with inclined walls, an L, T or U plan, or
-any extruded polygon. The room is closed and its normals point into the room.
-`Room.from_model` takes any `Model`, from a file or from the generator. See
-{doc}`models` for the shapes and their parameters.
+`name` labels the study. Use `batch_positions=False` to run position changes separately.
+[Study results and examples](studies.md)
 
-**An engine manifest:**
+## Manifests and settings
 
-```python
-room = auralis.Room.from_manifest("BRAS/CR2/cr2_dodecahedron_fitted31_dir_omni.json")
+```{eval-rst}
+.. automethod:: auralis.Simulation.from_manifest
+
+.. automethod:: auralis.Simulation.manifest
+
+.. autoproperty:: auralis.Simulation.mode
+
+.. autoproperty:: auralis.Simulation.config
 ```
 
-The room keeps the materials of the manifest exactly as they are written. See
-{doc}`manifests`.
+## Installation
 
-**Your own mesh:** `auralis.Room(vertices, faces, face_layer, layer_names)`.
-`vertices` is an (n, 3) array, `faces` an (m, 3) array of vertex indices and
-`face_layer` the layer index of each face.
-
-<h3 id="geometry">Geometry</h3>
-
-```python
-room = auralis.Room.shoebox((7.0, 5.0, 3.0), materials="plaster")
-print(room.volume, room.area)      # 105.0 m3, 142.0 m2
-print(room.layer_areas)            # {'floor': 35.0, 'ceiling': 35.0, 'walls': 72.0}
-print(room.is_closed, room.bbox)
+```{eval-rst}
+.. autofunction:: auralis.info
 ```
-
-`volume` is `None` when the mesh is not closed. The sound then leaves the
-model, which is right for a street or an object in free field.
-
-<h3 id="reverberation-estimate">Reverberation estimate</h3>
-
-```python
-rt = room.reverberation_estimate()
-print(rt["bands_hz"])
-print(rt["sabine"])
-print(rt["eyring"])
-```
-
-Sabine and Eyring use only the volume, the areas and the absorption. They assume a
-diffuse field. A real room, or a simulation, can differ a lot from them.
-
-</details>
-
-## Materials
-
-<details>
-<summary>Use a preset or build a porous absorber</summary>
-
-A layer takes a material in three ways:
-
-```python
-room.set_material("floor", "carpet_heavy")                          # a library name
-room.set_material("ceiling", auralis.Material.from_library("acoustic_tile"))
-room.set_material("walls", auralis.Material(
-    absorption=[0.10, 0.08, 0.06, 0.05, 0.05, 0.05, 0.05],
-    scattering=0.2, name="painted brick"))
-```
-
-`Material(absorption, scattering=0.1, transmission=0.0)` takes seven values,
-one per octave band from 125 Hz to 8 kHz, or one value for all bands.
-`absorption_63` adds a value at 63 Hz for the wave solver.
-
-A porous absorber can be given by its physical data:
-
-```python
-wool = auralis.Material.porous(sigma=10000, thickness_mm=50, air_gap_mm=100)
-print(wool.absorption)
-```
-
-`sigma` is the flow resistivity in Pa s/m², and the thicknesses are in mm. The
-model is Miki by default, or JCA with `model="jca"`. The wave solver uses the
-complex impedance of the model, the rays use its absorption.
-
-Library names, licences and the local Odeon library are on
-{doc}`materials-library`.
-
-</details>
-
-## Sources and receivers
-
-<details>
-<summary>Set positions, levels and directions</summary>
-
-```python
-talker = auralis.Source((1.5, 2.5, 1.6), name="talker", directivity="voice",
-                        azimuth_deg=0)
-speaker = auralis.Source((0.5, 0.5, 2.5), name="speaker", directivity="speaker_2way",
-                         forward=(1.0, 1.0, -0.5), gain_db=-3.0)
-listener = auralis.Receiver((5.0, 2.0, 1.2), name="listener", azimuth_deg=180)
-```
-
-| Argument | Meaning |
-|---|---|
-| `position` | (x, y, z) in metres |
-| `position_low` | Optional source position in metres for the wave solver |
-| `name` | Name in the results. The default is S1, S2 ... and R1, R2 ... |
-| `directivity` | `None` or `"omni"`, a preset name or an `auralis.engine.Directivity` |
-| `forward` | Front axis of a source, look direction of a receiver |
-| `azimuth_deg`, `elevation_deg` | Or the same as angles. Azimuth 0 is +X, 90 is +Y. |
-| `gain_db` | Level offset of a source, in dB |
-| `spl_1m` | Level of a source at 1 m on its axis, in dB SPL (94 by default). It sets SPL, not G. |
-| `head` | Head of a receiver: `"model"`, `"fabian"` (when installed) or the path of a head file |
-
-The directivity presets are `auralis.engine.DIRECTIVITY_NAMES`: omni,
-subcardioid, cardioid, supercardioid, hypercardioid, figure8, speaker_2way,
-horn and voice.
-
-The default front axis is +X.
-
-</details>
-
-## Simulations
-
-<details>
-<summary>Choose a mode, estimate cost and run a manifest</summary>
-
-```python
-sim = auralis.Simulation(room, [talker, speaker], [listener], mode="survey",
-                         temperature_c=22.0, humidity_percent=45.0)
-```
-
-Choose a mode for the simulation.
-
-| Mode | What it runs |
-|---|---|
-| `survey` | The geometrical solver only (image sources and rays). Fast on a CPU. |
-| `default` | The wave solver below an automatic transition frequency, the geometrical solver above. The wave solver is much faster on a GPU. |
-| `advanced` | Every setting as you give it: `transition_hz`, `ir_length` (s) and the settings below |
-
-Other keywords:
-
-- `pairs=[("talker", "listener")]` runs only these pairs. By default every
-  source runs with every receiver.
-- `ambisonic_order` (1 to 5, 2 by default) sets the order of the saved
-  Ambisonics responses.
-- `head` is the default head of the receivers.
-- `open_scene` declares an open scene. `None`, the default, decides from the
-  mesh: a mesh that is not closed is open.
-- Simulation settings include `ism_order`, `n_rays`,
-  `solvers`, `conformal`, `diffraction`, `rbs_scattering`, `waterhouse`,
-  `weather`, `spherical_reflection`, `speech_effort`, `background_noise`,
-  `sti_mode` and `stop_decay_db`. See {doc}`../user-guide/simulation-settings`.
-  Some of these settings apply in the advanced mode only. Auralis prints a warning when
-  it ignores one.
-- Any field of `auralis.engine.BakeConfig`, for example `seed=7`. It overrides
-  what the mode chose. `engine={"n_rays": 5000}` always wins, even over a
-  setting of the mode.
-
-```python
-fast = auralis.Simulation(room, [talker], [listener], mode="survey",
-                          engine={"n_rays": 20000}, seed=7)
-```
-
-<h3 id="estimate-then-run">Estimate, then run</h3>
-
-```python
-print(sim.estimate())
-results = sim.run()
-```
-
-Use `sim.run(pair_workers=4)` for independent pair rendering in spawned processes.
-Put the call under `if __name__ == "__main__":` in a Python script.
-The default is one process. With two visible GPUs, `source_gpus=[0, 1]`
-distributes direct wave solves by source. Use `pair_workers=4, pair_gpus=[0, 1]`
-to assign two rendering processes to each GPU. The two device lists are independent.
-For GPU calibration, CUDA filters, the experimental
-`sim.run(dg=...)` wave solver and directional binaural covariance, see
-{doc}`../validation/experimental-engine`. The cost estimate assumes the standard solver.
-
-`estimate()` reports the number of pairs (`n_pairs`) and estimated times in
-seconds (`total_s`, `pairs_s`, `wave_s`). It also gives the transition frequency
-in Hz (`transition_hz`), the response length in seconds (`ir_length_s`) and
-the wave runs (`wave_runs`). For wave runs, `memory` gives the grid size and
-host and GPU memory in GB. The estimate uses the mesh. CPU wave times can be too high by a factor of ten.
-
-Use `estimate(gpu=False)` for a CPU estimate. By default Auralis checks for a GPU.
-`estimate(gpus=2)` gives the memory and time on 2 GPUs, and the default
-`gpus="auto"` the automatic choice, in `memory["gpu_plan"]`. To split a run
-over several GPUs, set `AURALIS_FDTD_GPUS` (for example `0,1`) before the run,
-or use `auralis run --gpus` (see {doc}`cli`).
-
-`run(progress=True)` prints the stages. `progress=False` is quiet, and a
-function receives `(fraction, stage)`. Without a usable GPU, Auralis says so
-and runs on the CPU. Pass `keep_bake_results=True` to retain each pair's
-echograms and events in `PairResult.bake_result`.
-
-The estimate uses the requested grid resolution (`fdtd_ppw`) and stencil
-order. After a run, `results.meta["wave_precompute_s"]` gives the elapsed
-seconds spent computing the shared wave bands, including failed attempts.
-The pair timer `fdtd_s` only covers the final processing of a precomputed
-band. Check `results.meta["wave_failed"]` for missing bands before comparing
-hybrid results.
-
-<h3 id="from-a-manifest">From a manifest</h3>
-
-```python
-sim = auralis.Simulation.from_manifest(
-    "BRAS/CR2/cr2_dodecahedron_fitted31_dir_omni.json", mode="survey")
-print(sim.sources, sim.receivers)
-```
-
-Without `mode`, the engine settings of the manifest run as they are. This is
-the rule of the BRAS benchmark. With a mode, the settings of that mode run,
-with the air of the manifest. Pair labels like `LS1-MP1` give the names of the
-sources and receivers. This manifest has 10 pairs: 2 sources and 5 receivers.
-
-</details>
-
-## Results
-
-<details>
-<summary>Read parameters, plot responses and export files</summary>
-
-```python
-pair = results["talker", "listener"]     # by names, or results[0]
-for p in results:
-    print(p.source, p.receiver, p["T30"])
-```
-
-A `PairResult` holds:
-
-| Attribute | Content |
-|---|---|
-| `ir` | Binaural impulse response, shape (n, 2), left and right ear |
-| `omni` | Omnidirectional response (n,), the Ambisonics W channel. The parameters are measured on it. |
-| `ambisonic` | Ambisonics response (n, channels), ACN and SN3D |
-| `fs` | Sample rate in Hz |
-| `parameters` | The parameters as a dict, also available as `pair["T30"]` |
-| `solver_omni` | `{"geo": ..., "wave": ...}`, the omni response of each solver before the crossover (hybrid runs only) |
-| `transition_hz` | The transition frequency of a hybrid run |
-
-<h3 id="parameters">Parameters</h3>
-
-Per-octave parameters have seven values, 125 Hz to 8 kHz. A value is `None`
-where it is not defined.
-
-| Key | Meaning | Unit |
-|---|---|---|
-| `T20`, `T30`, `EDT` | Reverberation times | s |
-| `C50`, `C80` | Clarity | dB |
-| `D50` | Definition | 0 to 1 |
-| `Ts_ms` | Centre time | ms |
-| `G_db` | Strength | dB |
-| `SPL_db` | Sound pressure level, from `spl_1m` | dB |
-| `JLF`, `LJ_db` | Lateral energy fraction, late lateral level | 0 to 1, dB |
-| `decay_range_db` | Decay reached at the end of the response | dB |
-| `STI` | Speech transmission index, one value | 0 to 1 |
-| `STI_band` | Qualification band of the STI (IEC 60268-16), `"A+"` to `"U"` | text |
-| `SPL_dbz`, `SPL_dba`, `SPL_dbc` | Overall levels, one value each | dB |
-
-Auralis measures them on the omni response in true octave
-bands (ISO 3382). In a hybrid run, the 63 Hz band comes from the wave solver.
-
-<h3 id="tables-plots-and-files">Tables, plots and files</h3>
-
-```python
-print(pair.table(["T30", "EDT", "C80"]))   # pandas DataFrame, or a list of dicts
-print(results.table(["T30"]))              # every pair
-pair.plot("T30")                           # needs matplotlib
-pair.plot("decay")                         # Schroeder curves per octave
-pair.plot("ir")                            # the omni response in dB
-results.plot("C80")
-```
-
-`table` returns a pandas DataFrame when pandas is installed, else a list of
-dicts. `plot` returns the matplotlib axes.
-
-```python
-results.save("my_results")                    # results.json, parameters.csv, WAV files
-again = auralis.Results.load("my_results")
-pair.save_wav("listener.wav")                 # binaural, 32-bit float
-pair.save_wav("listener_omni.wav", which="omni")
-```
-
-The WAV files keep the level of the engine, so the levels of two pairs can be
-compared.
-
-<h3 id="listen">Listen</h3>
-
-```python
-from auralis.engine import make_test_signal
-
-dry = make_test_signal(pair.fs, "speechish", duration=4.0)
-wet = pair.auralize(dry, path="talker_at_listener.wav")
-```
-
-`auralize` takes a dry mono signal, as an array or a WAV path. A recording at
-another sample rate is resampled. The result is normalized to a peak of 0.9.
-With `which="omni"` or `which="ambisonic"` it uses the other responses.
-
-</details>
-
-## Parametric studies
-
-<details>
-<summary>Compare materials and positions</summary>
-
-`Simulation.sweep` runs a simulation once per value of one parameter, or of
-two (a grid), and returns a `StudyResults`:
-
-```python
-from auralis import Vary
-
-study = sim.sweep(Vary.receiver_position("listener", x=[3.0, 4.0, 5.0, 6.0]))
-print(study.values("C80"))                 # one row per variant, one column per octave
-study.plot("C80")
-```
-
-Variants that only move sources or receivers run as one simulation. The
-others reuse the cached edges and wave-solver grids. See
-{doc}`../user-guide/parametric-studies`.
-
-</details>
-
-## Any impulse response
-
-<details>
-<summary>Measure a WAV file or a NumPy array</summary>
-
-`auralis.parameters` measures any impulse response, simulated or measured, with
-the same code:
-
-```python
-p = auralis.parameters("BRAS/CR2/reference_run/LS1-MP1_sim.wav")
-print(p["T30"], p["C50"])
-```
-
-It takes a WAV path, or an array with its sample rate:
-`auralis.parameters(ir, fs)`. For a file with four or more channels, it measures
-channel 0 (the W channel of Ambisonics). For a stereo file, it measures the mean
-of the two channels and says so. Use `channel=` to choose one.
-
-`auralis.auralize(ir, dry, fs=None)` convolves any impulse response with a dry
-recording.
-
-</details>
-
-## Check the installation
-
-<details>
-<summary>Print library and GPU information</summary>
 
 ```python
 info = auralis.info()
 print(info["version"], info["native"]["available"], info["cuda"]["gpu_available"])
 ```
-
-`auralis.info()` lists the native libraries, the GPUs and the optional parts.
-Set the environment variable `AURALIS_GPU=0` to force the CPU.
-
-</details>
-
-## Tutorials
-
-<details>
-<summary>Open the notebooks</summary>
-
-The notebooks in `examples/notebooks/` show the API on complete cases. They are
-also in these pages: {doc}`../tutorials/01_first_room`,
-{doc}`../tutorials/02_bras_seminar_room`,
-{doc}`../tutorials/03_materials_and_wave_solver` and
-{doc}`../tutorials/04_impulse_response_parameters`.
-
-</details>

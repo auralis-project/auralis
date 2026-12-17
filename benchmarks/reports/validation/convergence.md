@@ -3,12 +3,12 @@
 A finer grid improves the wave calculation. More rays reduce random
 variation in the predicted decay.
 
-![Variation in room parameters as the ray count changes](../figures/convergence/rays.png)
+![Variation in room parameters as the ray count changes](../../../docs/figures/convergence/rays.png)
 
 At **200,000 rays**, random variation in T30 was below 1% in this test.
 Errors in room geometry or materials can still be much larger.
 
-[Choose a simulation mode](../user-guide/simulation-settings.md)
+[Choose a simulation mode](../../../docs/user-guide/simulation-settings.md)
 
 <details class="report">
 <summary>Grid spacing, ray counts and reproduction</summary>
@@ -116,7 +116,7 @@ engine at three grid steps: 16.9, 8.5 and 4.2 cm (transitions of 150, 300 and
 time, with the source on the nodal planes of the other low modes. The third
 axial mode is left out: on the coarse grids the default correction moves it
 out of the search window of the bench. The exact frequencies are those of
-{doc}`exact-solutions`.
+[Verification against exact solutions](exact-solutions.md).
 
 ```{figure} ../figures/convergence/modes.png
 :alt: Error of the first two axial modes against the grid step, for three wall corrections
@@ -180,7 +180,7 @@ What this shows:
   65 points per wavelength at 250 Hz. On the 4.2 cm grid it is 16 % short at
   250 Hz. Its slow wall layer absorbs too much. The default for closed rooms is
   still this correction, because it scores best against the BRAS rooms (see
-  {doc}`../engine/wave-solver` and {doc}`index`). Part of that score may come
+  [wave solver](../../../docs/engine/wave-solver.md) and [BRAS validation](index.md)). Part of that score may come
   from this bias: the BRAS "fitted" absorption data are tuned with the Eyring
   formula, which the low end of these rooms does not follow.
 - **In the aligned box, the anisotropic correction and the staircase converge**
@@ -227,7 +227,7 @@ percent shorter, not longer.
 
 ## Rays of the geometrical solver
 
-**Setup.** The box of 20 × 15 × 8 m of {doc}`exact-solutions` at 1 kHz, with two
+**Setup.** The box of 20 × 15 × 8 m of [Verification against exact solutions](exact-solutions.md) at 1 kHz, with two
 exact references:
 
 - Lambertian walls (scattering 1) and an absorbing floor (0.80, 0.05 elsewhere),
@@ -318,7 +318,7 @@ eight times the cells for twice the density, and twice the time steps.
   small part of a wavelength at fc. The walls matter more. A finer grid helps
   the default correction most (modes, T20).
 - Outdoors, a long grazing path over the ground needs more: the ground effect
-  case of {doc}`exact-solutions` is within 0.8 dB up to 400 Hz but 1.9 dB off at
+  case of [Verification against exact solutions](exact-solutions.md) is within 0.8 dB up to 400 Hz but 1.9 dB off at
   500 Hz with the default density at fc = 600 Hz.
 
 ## References

@@ -9,63 +9,37 @@ changes in reverberation between key frames.
 Moving both the source and listener can require many more wave runs than
 moving just one. [Estimate the cost first](large-scenes.md).
 
-<details class="report">
-<summary>Timing, reflections, key frames and mixing</summary>
+## Render motion
 
-## 1. The direct sound
+Use the scene, listener and config from the [engine example](../scripting/engine-api.md).
+`dry` is a mono signal at the sample rate of `config`.
 
-The direct sound gets the most care, because the ear follows it closely.
+```python
+import numpy as np
+from auralis.engine import MotionConfig, MovingSource, Trajectory, render_moving
 
-1. **Retarded time.** At each output sample, Auralis finds when the sound
-   left the source. It uses the source position at that earlier time.
-2. **Variable delay and 1/r.** The signal is read with that delay and
-   divided by the distance.
-3. **Interpolation.** The delay is not a whole number of samples. The signal
-   is read between samples. The Doppler shift comes from this changing delay.
-   No separate pitch shift is needed.
-4. **HRTF.** The output is cut into hops of 2048 samples (43 ms at 48 kHz),
-   with overlapping windows. Each hop gets the HRTF of the current direction,
-   with the source directivity and the air absorption. The overlap
-   cross-fades from one HRTF to the next.
+times = np.linspace(0, 6, 33)
+points = np.column_stack((1 + times, np.full(33, 2.0), np.full(33, 1.5)))
+moving = MovingSource("S1", Trajectory(times, points))
+motion = MotionConfig(base=config, doppler=True)
+audio, info = render_moving(scene, moving, listener, dry, motion)
+```
 
-## 2. Early reflections
+```{eval-rst}
+.. autofunction:: auralis.engine.rendering.motion.render_moving
 
-At every hop, Auralis computes the image sources and the diffraction paths
-for the current positions. It convolves the windowed signal with this early
-response. The windows overlap, so the result is smooth.
+.. autofunction:: auralis.engine.rendering.motion.render_scene_moving
+```
 
-## 3. Late reverberation
+## Trajectories and settings
 
-The late field changes slowly. Auralis traces rays at key frames, every
-0.75 s by default. It convolves the signal with the late response of each key
-frame and cross-fades between key frames.
+```{eval-rst}
+.. autoclass:: auralis.engine.rendering.motion.Trajectory
+   :no-members:
 
-## 4. The wave band
+.. autoclass:: auralis.engine.rendering.motion.MovingSource
+   :no-members:
 
-With the wave solver, the low band is computed at key frames too.
-
-- The key frames are close enough that the path moves by at most a quarter
-  or an eighth of a wavelength at fc between them.
-- If only the source moves, the listener's ears are fixed. Auralis uses
-  reciprocity: it puts the source at each ear and records at the source
-  positions. Two runs (one per ear) serve every key of the source.
-- If only the listener moves, one run per source records the ears along the
-  listener's path.
-- If both move, there are two runs per key frame of the listener. A large
-  scene may need hundreds of runs. A cap stops this on a laptop, with a
-  warning.
-
-The geometrical render is high-passed at fc, and the wave band is low-passed
-and cross-faded.
-
-## Mixing
-
-- All sources are summed with their gains.
-- When a background is set, each track is first set to the level of speech at
-  1 m (60 dB(A) for normal effort).
-- A diffuse background is added: octave levels or a recording. The two ears
-  get it with the coherence of a diffuse field.
-- The result is normalised and written as a WAV file. The credits of the
-  recordings and of the head go into a text file next to it.
-
-</details>
+.. autoclass:: auralis.engine.rendering.motion.MotionConfig
+   :no-members:
+```

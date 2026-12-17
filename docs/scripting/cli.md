@@ -39,7 +39,7 @@ responses. Then it prints a table of T30, EDT, C80, D50 and G.
 | `--mode survey/default/advanced` | Use the settings of this mode, with the air of the manifest. Without it, the engine settings of the manifest run as they are. |
 | `--no-wav` | Write the parameters only |
 | `-q, --quiet` | No progress and no table |
-| `--gpus auto` or `--gpus 0,1` | The GPUs of the wave solver. `auto` takes the fewest GPUs that hold the run, then more while they make it at least 10 % faster. A list names the GPUs, as `nvidia-smi` numbers them. The default is one GPU, or `AURALIS_FDTD_GPUS` when it is set. |
+| `--gpus auto` or `--gpus 0,1` | The GPUs of the wave solver. `auto` takes the fewest GPUs that hold the run, then more while they make it at least 10 % faster. A list uses CUDA device numbers within the visible GPUs. The default is one GPU, or `AURALIS_FDTD_GPUS` when it is set. |
 
 Before a manifest with the wave solver runs, the command prints one line with
 the memory of the wave solver: GPU memory on each GPU, host memory, the number

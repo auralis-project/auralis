@@ -23,7 +23,7 @@ The mean is **0.825** for the absorber and **0.826** for the diffuser.
 0.63 and 0.81 without naming the pairs in Figure 6. The diffuser measurement
 matches LS2-MP4 most closely (Auralis 0.840). The absorber plot does not
 match any single pair well. See the [comparison of the plotted curves
-with SOFA](../../docs/validation/plane-reflection.md).
+with SOFA](../../benchmarks/reports/validation/plane-reflection.md).
 
 | Difference | Pair | Low 160-700 Hz | High 700-2000 Hz | 160-2000 Hz | RMS dB | before the position fixes |
 |---|---|---|---|---|---|---|

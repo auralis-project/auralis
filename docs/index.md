@@ -4,7 +4,7 @@ Simulate sound in rooms and outdoors. Measure reverberation and clarity,
 then listen to the result on headphones.
 
 [Run your first simulation](getting-started/quickstart.md), explore the
-[Python API](scripting/python-api.md) or [set up MCP](scripting/mcp.md).
+[Python API](scripting/index.md) or [set up MCP](scripting/mcp.md).
 
 (what-you-can-do-with-it)=
 ## Choose a task
