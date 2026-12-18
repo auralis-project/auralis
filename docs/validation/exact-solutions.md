@@ -29,4 +29,6 @@ For measured rooms, see [BRAS](bras-results.md).
 At 200,000 rays, random variation in T30 was below 1% in this test.
 Geometry and materials can contribute larger errors.
 
-[Reference calculations](https://github.com/frenchmarcel/auralis/tree/main/benchmarks/reports/validation)
+[Reference calculations][reports]
+
+[reports]: https://github.com/auralis-project/auralis/tree/main/benchmarks/reports/validation

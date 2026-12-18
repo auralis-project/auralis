@@ -4,7 +4,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "auralis"
+name = "auralis-acoustics"
 dynamic = ["version"]
 description = "Hybrid wave and ray room acoustics engine with binaural auralization"
 readme = "README.md"
@@ -31,7 +31,7 @@ rhino = ["rhino3dm>=8"]
 ifc = ["ifcopenshell>=0.8"]
 # openskp needs numpy>=2.2.6, hence Python 3.10 or later
 skp = ["openskp>=1.5"]
-formats = ["auralis[dxf,rhino,ifc,skp]"]
+formats = ["ezdxf>=1.1", "rhino3dm>=8", "ifcopenshell>=0.8", "openskp>=1.5"]
 plot = ["matplotlib"]
 # the MCP server (auralis mcp): the official Model Context Protocol SDK needs Python 3.10
 mcp = ["mcp>=1.2; python_version >= '3.10'"]
@@ -50,9 +50,10 @@ docs = [
 auralis = "auralis.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/frenchmarcel/auralis"
+Homepage = "https://github.com/auralis-project/auralis"
 Documentation = "https://auralis.readthedocs.io"
-Source = "https://github.com/frenchmarcel/auralis"
+Source = "https://github.com/auralis-project/auralis"
+Changelog = "https://github.com/auralis-project/auralis/blob/main/CHANGELOG.md"
 
 [tool.setuptools.dynamic]
 version = { attr = "auralis.__version__" }

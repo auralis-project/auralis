@@ -1,5 +1,6 @@
 # Source distribution: the native sources and build scripts that setup.py compiles.
-include LICENSE README.md
+include LICENSE README.md CHANGELOG.md
 include native/CMakeLists.txt native/build.sh native/build_cuda.sh native/build.bat native/build_cuda.bat
 recursive-include native/src *.cpp *.h *.cu
 prune auralis/lib
+prune tests

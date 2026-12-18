@@ -39,4 +39,4 @@ Higher values indicate a closer match in spectral shape.
 With the measured FABIAN head, average errors mostly stay within ±3 dB from
 250 Hz to 8 kHz. At 12.5 and 16 kHz, the full response is 4 to 10 dB too loud.
 
-[BRAS scenes and commands](https://github.com/frenchmarcel/auralis/tree/main/BRAS)
+[BRAS scenes and commands](https://github.com/auralis-project/auralis/tree/main/BRAS)

@@ -30,4 +30,6 @@ Run this from the repository root to read the saved tables.
 python -m benchmarks.treble.bras_coverage
 ```
 
-[Methods and inputs](https://github.com/frenchmarcel/auralis/tree/main/benchmarks/reports/validation)
+[Methods and inputs][reports]
+
+[reports]: https://github.com/auralis-project/auralis/tree/main/benchmarks/reports/validation

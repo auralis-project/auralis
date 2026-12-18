@@ -55,7 +55,7 @@ def _expected(sim):
 
 
 def test_import_is_light():
-    code = ("import sys, auralis; assert auralis.__version__ == '0.1.0.dev0'; "
+    code = (f"import sys, auralis; assert auralis.__version__ == {auralis.__version__!r}; "
             "assert 'numpy' not in sys.modules and 'auralis.engine' not in sys.modules")
     subprocess.run([sys.executable, "-c", code], check=True, cwd=ROOT)
 

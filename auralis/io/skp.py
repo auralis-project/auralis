@@ -16,10 +16,8 @@ import numpy as np
 INCH = 0.0254
 TIMEOUT_S = 600
 DEFAULT_PY = os.path.expanduser("~/auralis-tools/skp-venv/bin/python")
-INSTALL_HINT = ("pip install openskp in this Python (pip install 'auralis[skp]'), or install it "
-                "in its own environment and point AURALIS_SKP_PYTHON at that interpreter: "
-                "python3 -m venv ~/auralis-tools/skp-venv && ~/auralis-tools/skp-venv/bin/pip "
-                "install openskp; or export the model to .obj from SketchUp")
+INSTALL_HINT = ("Run python -m pip install openskp or set AURALIS_SKP_PYTHON to a Python "
+                "interpreter with OpenSKP installed. You can also export an OBJ from SketchUp.")
 
 
 def resolve(mat_id, names):

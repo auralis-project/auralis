@@ -1,18 +1,25 @@
 # Installation
 
-Use Python 3.9 or later. You can run your first room on a CPU.
-Install from the repository with Git and pip.
+Use Python 3.9 or later in a fresh virtual environment. The package named
+`auralis` on PyPI belongs to a different project.
 
-## Install
+## CPU wheel
+
+Download the `auralis_acoustics` wheel for your system from
+[GitHub Releases](https://github.com/auralis-project/auralis/releases).
+Run `python -m pip install path/to/file.whl` with the downloaded file.
+The wheel includes the CPU library.
+
+## From source
+
+Use the source for CUDA or development. To install a specific release,
+add `--branch v0.1.0` to `git clone` before the URL, using the tag you want.
 
 ```bash
-git clone https://github.com/frenchmarcel/auralis.git
+git clone https://github.com/auralis-project/auralis.git
 cd auralis
 python -m pip install -e .
 ```
-
-Use a virtual environment if you want to keep the packages separate.
-Run `python -m venv .venv` and activate it before the last command.
 
 ## Check the installation
 
@@ -31,12 +38,13 @@ without them. A C++ compiler speeds up CPU runs. For a build log, run
 | Part | Needs |
 |---|---|
 | Engine | Python 3.9 or later |
-| CPU library | A C++17 compiler (g++, clang or MSVC) |
+| Building the CPU library | A C++17 compiler (g++, clang or MSVC) |
 | GPU library | An NVIDIA GPU and the CUDA Toolkit (nvcc 11.8 or later) |
 
 ## Optional parts
 
-Install them as pip extras, for example `pip install -e ".[notebooks]"`.
+From a clone, run `python -m pip install -e ".[notebooks]"` for the notebook extra.
+For a wheel, use `python -m pip install "path/to/file.whl[notebooks]"`.
 
 | Extra | Installs | Used for |
 |---|---|---|

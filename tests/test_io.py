@@ -166,7 +166,7 @@ def test_project_uses_the_obj_reader():
 def test_missing_optional_reader_names_the_package(tmp_path, monkeypatch):
     p = _write(tmp_path, "m.dxf", "0\nEOF\n")
     monkeypatch.setitem(sys.modules, "ezdxf", None)          # as if not installed
-    with pytest.raises(ImportError, match=r"pip install 'auralis\[dxf\]'"):
+    with pytest.raises(ImportError, match="pip install ezdxf"):
         aio.load_model(p)
     assert "ifcopenshell" in _deps.missing_message("ifcopenshell.geom")
 
@@ -219,7 +219,7 @@ def _check_load_model(path, **kw):
 
 
 def test_dxf(tmp_path):
-    ezdxf = pytest.importorskip("ezdxf", reason="ezdxf not installed (pip install 'auralis[dxf]')")
+    ezdxf = pytest.importorskip("ezdxf", reason="Install ezdxf to test DXF files")
     tri, names = box_triangles((5.0, 4.0, 3.0))
     doc = ezdxf.new()
     doc.header["$INSUNITS"] = 6
@@ -236,7 +236,7 @@ def test_dxf(tmp_path):
 
 
 def test_3dm(tmp_path):
-    r3 = pytest.importorskip("rhino3dm", reason="rhino3dm not installed (pip install 'auralis[rhino]')")
+    r3 = pytest.importorskip("rhino3dm", reason="Install rhino3dm to test 3DM files")
     tri, names = box_triangles((5.0, 4.0, 3.0))
     model = r3.File3dm()
     model.Settings.ModelUnitSystem = r3.UnitSystem.Meters
@@ -258,7 +258,7 @@ def test_3dm(tmp_path):
 
 
 def test_ifc(tmp_path):
-    pytest.importorskip("ifcopenshell", reason="ifcopenshell not installed (pip install 'auralis[ifc]')")
+    pytest.importorskip("ifcopenshell", reason="Install ifcopenshell to test IFC files")
     try:
         import ifcopenshell.geom  # noqa: F401
     except ImportError as exc:
@@ -292,7 +292,7 @@ SKP = next((p for p in SKP_FILES if os.path.exists(p)), None)
 def test_sketchup():
     from auralis.io import skp
     if not skp.available():
-        pytest.skip("no Python with OpenSKP (pip install 'auralis[skp]' or AURALIS_SKP_PYTHON)")
+        pytest.skip("Install openskp or set AURALIS_SKP_PYTHON")
     m = _check_load_model(SKP)
     assert m.format == "skp" and m.units == "m" and m.up_axis == "z"
     areas = m.area_by_layer()

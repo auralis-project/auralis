@@ -5,20 +5,18 @@ from __future__ import annotations
 import importlib
 import importlib.util
 
-# module -> (pip package, auralis extra, what it reads)
 OPTIONAL = {
-    "ezdxf": ("ezdxf", "dxf", "AutoCAD .dxf files"),
-    "rhino3dm": ("rhino3dm", "rhino", "Rhino .3dm files"),
-    "ifcopenshell": ("ifcopenshell", "ifc", "IFC files"),
-    "openskp": ("openskp", "skp", "SketchUp .skp files"),
+    "ezdxf": "AutoCAD .dxf files",
+    "rhino3dm": "Rhino .3dm files",
+    "ifcopenshell": "IFC files",
+    "openskp": "SketchUp .skp files",
 }
 
 
 def missing_message(module):
     """The install hint for an optional reader."""
-    pkg, extra, what = OPTIONAL[module.split(".")[0]]
-    return ("reading %s needs the optional package '%s', which is not installed: "
-            "pip install 'auralis[%s]' (or pip install %s)" % (what, pkg, extra, pkg))
+    pkg = module.split(".")[0]
+    return f"Reading {OPTIONAL[pkg]} requires {pkg}. Run python -m pip install {pkg}."
 
 
 def require(module):

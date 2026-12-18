@@ -1,8 +1,9 @@
 name: wheels
 
-# Manual only: builds wheels as downloadable run artifacts. Nothing is published.
 on:
   workflow_dispatch:
+  push:
+    tags: ["v*"]
 
 permissions:
   contents: read
@@ -17,25 +18,47 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Build the wheel (CPU library only; the runners have no nvcc)
+      - name: Build the source archive and CPU wheel
         env:
           AURALIS_BUILD_CUDA: "0"
+          AURALIS_BUILD_EMU: "0"
         run: |
-          python -m pip install --upgrade pip
-          pip wheel -v --no-deps -w dist .
-      - name: Install the wheel and check that the engine finds its library
+          python -m pip install --upgrade pip build
+          python -m build
+      - name: Check the installed wheel outside the source tree
         shell: bash
         run: |
-          pip install dist/*.whl
+          python -m pip install dist/*.whl
           cd "$RUNNER_TEMP"
+          python -m pip check
           auralis info
-          python -c "from auralis.engine import native_available; assert native_available(), 'no CPU library in the wheel'"
-      - uses: actions/upload-artifact@v4
+          python - <<'PY'
+          import os
+          from importlib.metadata import version
+
+          import auralis
+          from auralis.engine import native_available
+
+          assert native_available(), "Missing CPU library"
+          assert version("auralis-acoustics") == auralis.__version__
+          if os.environ["GITHUB_REF_TYPE"] == "tag":
+              expected = "v" + auralis.__version__
+              assert os.environ["GITHUB_REF_NAME"] == expected, f"Expected tag {expected}"
+          PY
+      - uses: actions/upload-artifact@v7
         with:
-          name: auralis-wheel-${{ matrix.os }}
           path: dist/*.whl
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Linux'
+        with:
+          path: dist/*.tar.gz
+          archive: false
+          if-no-files-found: error
           retention-days: 14

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Auralis: hybrid wave and ray acoustics of rooms and open scenes (engine: auralis.engine)."""
 
-__version__ = "0.1.0.dev0"
+__version__ = "0.1.0"
 
 _LAZY = {
     "Material": "room", "Room": "room",

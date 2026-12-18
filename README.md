@@ -46,12 +46,14 @@ Odeon A/S supplied the model and the Technical University of Denmark’s anechoi
 ## Install
 
 ```bash
-git clone https://github.com/frenchmarcel/auralis.git
+git clone https://github.com/auralis-project/auralis.git
 cd auralis
-pip install -e .
+python -m pip install -e .
 ```
 
-[Installation guide](https://auralis.readthedocs.io/en/latest/getting-started/installation.html)
+[CPU wheels](https://github.com/auralis-project/auralis/releases) ·
+[Installation guide](https://auralis.readthedocs.io/en/latest/getting-started/installation.html) ·
+[Changelog](CHANGELOG.md)
 
 <details>
 <summary>Licences and credits</summary>

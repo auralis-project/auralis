@@ -16,10 +16,11 @@ an `auralis` command, and an MCP server for AI assistants.
 
 ## Install
 
-Auralis installs from a clone. There is no release on PyPI.
+Install from a clone for development. The distribution is named `auralis-acoustics`.
+The Python import and command are both `auralis`.
 
 ```bash
-git clone https://github.com/frenchmarcel/auralis.git
+git clone https://github.com/auralis-project/auralis.git
 cd auralis
 pip install -e ".[dev,mcp]"
 auralis info
