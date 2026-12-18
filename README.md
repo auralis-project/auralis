@@ -51,7 +51,7 @@ cd auralis
 python -m pip install -e .
 ```
 
-[CPU wheels](https://github.com/auralis-project/auralis/releases) ·
+[Linux CPU wheel](https://github.com/auralis-project/auralis/releases) ·
 [Installation guide](https://auralis.readthedocs.io/en/latest/getting-started/installation.html) ·
 [Changelog](CHANGELOG.md)
 

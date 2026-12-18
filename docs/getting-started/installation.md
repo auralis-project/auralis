@@ -3,16 +3,16 @@
 Use Python 3.9 or later in a fresh virtual environment. The package named
 `auralis` on PyPI belongs to a different project.
 
-## CPU wheel
+## Linux x86_64 CPU wheel
 
-Download the `auralis_acoustics` wheel for your system from
+Download the `auralis_acoustics` file ending in `linux_x86_64.whl` from
 [GitHub Releases](https://github.com/auralis-project/auralis/releases).
 Run `python -m pip install path/to/file.whl` with the downloaded file.
 The wheel includes the CPU library.
 
 ## From source
 
-Use the source for CUDA or development. To install a specific release,
+Build from source for CUDA, development or other platforms. To install a specific release,
 add `--branch v0.1.0` to `git clone` before the URL, using the tag you want.
 
 ```bash
