@@ -34,6 +34,7 @@ skp = ["openskp>=1.5"]
 formats = ["ezdxf>=1.1", "rhino3dm>=8", "ifcopenshell>=0.8", "openskp>=1.5"]
 plot = ["matplotlib"]
 devices = ["trimesh>=4", "sofar>=1.2"]
+sensor = ["torch>=2.1"]
 # the MCP server (auralis mcp): the official Model Context Protocol SDK needs Python 3.10
 mcp = ["mcp>=1.2; python_version >= '3.10'"]
 notebooks = ["jupyter", "matplotlib", "pandas"]

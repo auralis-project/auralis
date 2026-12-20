@@ -10,6 +10,7 @@ Simulation <python-api>
 Results and audio <results>
 Devices <devices>
 Spatial fields <fields>
+Microphones and sensors <sensor>
 Wave probes <wave-probes>
 Vary and Study <studies>
 Model readers <models>
