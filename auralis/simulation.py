@@ -123,7 +123,7 @@ def _named(items, cls, prefix):
 
 def _bake_fields():
     from .engine.config import BakeConfig
-    return {f.name for f in dataclasses.fields(BakeConfig)}
+    return {f.name for f in dataclasses.fields(BakeConfig)} | {"wave_ambi_radius"}
 
 
 def _apply_overrides(cfg, overrides):
@@ -294,7 +294,7 @@ class Simulation:
         if cfg.fdtd_refine_openings and cfg.fdtd_refine_max_cells <= 0:
             raise ValueError("fdtd_refine_max_cells must be positive")
         if cfg.wave_ambi_order:
-            if (cfg.wave_ambi_order not in (1, 2) or not cfg.fdtd
+            if (cfg.wave_ambi_order not in range(1, 11) or not cfg.fdtd
                     or cfg.output_layout == "stereo"
                     or cfg.wave_ambi_order > min(cfg.ambisonic_order, self._saved_ambi_order(cfg))):
                 raise ValueError("wave_ambi_order needs FDTD, binaural probes and matching order")

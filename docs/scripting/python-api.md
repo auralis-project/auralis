@@ -28,7 +28,7 @@ print(results["talker", "seat"]["T30"])
 | `transition_hz`, `ir_length` | Crossover in Hz and response length in seconds. Advanced mode only. |
 | `temperature_c`, `humidity_percent` | Air temperature in °C and relative humidity in percent. |
 | `open_scene` | `True` for outdoor propagation. `None` detects open meshes. |
-| `ambisonic_order` | Order 1 to 5. Order 2 saves nine channels. |
+| `ambisonic_order` | Order 1 to 10. Order 2 saves nine channels. |
 | `head` | Default head for receivers. Use `"model"`, `"fabian"` or a head file. |
 | `**settings` | [Mode settings](../user-guide/simulation-settings.md) or individual engine fields. |
 | `engine` | A dict of [overrides](../reference/settings.md) applied last, e.g. `{"seed": 7}`. |

@@ -13,7 +13,7 @@ BAND63_HZ = 63.0        # nominal centre of the 63 Hz octave, as in the band63 m
 PERFORATED_KEYS = ("kind", "size_mm", "t_mm", "open_pct", "plenum_mm", "wool_mm", "wool_sigma",
                    "fleece_rayl")
 MODES = ("survey", "default", "advanced")
-AMBI_ORDERS = (1, 2, 3, 4, 5)
+AMBI_ORDERS = tuple(range(1, 11))
 WEATHER_LIMITS = {"temperature_gradient": (-0.2, 0.2), "wind_speed": (0.0, 30.0),
                   "wind_toward_deg": (-360.0, 360.0)}
 
@@ -63,7 +63,7 @@ def wave_only(settings):
 
 
 def ambisonic_order(settings):
-    """Ambisonic order of the saved responses, 1 to 5 (default 2)."""
+    """Ambisonic order of the saved responses, 1 to 10 (default 2)."""
     order = settings.get("ambisonic_order", 2)
     if isinstance(order, bool) or order not in AMBI_ORDERS:
         raise ValueError("ambisonic_order must be one of %s"

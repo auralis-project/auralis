@@ -1,7 +1,7 @@
 """Describe sources, receivers, simulation settings and results."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import InitVar, dataclass, field
 from typing import List, Optional
 
 import numpy as np
@@ -98,7 +98,7 @@ class BakeConfig:
     fdtd_budget_gcell: float = 40.0  # auto-mode budget (Gcells)
     fdtd_fcross_max: float = 1000.0  # auto crossover ceiling (Hz)
     fdtd_conformal: bool = True      # cut FV cells (true volumes/areas)
-    ambisonic_order: int = 0         # 0 = off; 1-5: BakeResult.ambi (ACN/SN3D)
+    ambisonic_order: int = 0         # 0 = off; 1-10: BakeResult.ambi (ACN/SN3D)
     # Conformal cells plus tangential face apertures, volume kept in the cut layer: exact box
     # modes and converged T20. Off by default: worse in the closed BRAS rooms.
     fdtd_conformal_aniso: bool = False
@@ -216,6 +216,12 @@ class BakeConfig:
     fdtd_signed_wall_fit: bool = False  # fit discrete passive poles to absorption tables
     eyring_match: bool = False  # match the octave energy of traced rays over the fade
     fdtd_resonant_wall_fit: bool = False  # allow one peak in a signed absorption fit
+    # Keep optional array geometry out of the default serialized solver settings.
+    wave_ambi_radius: InitVar[float] = 0.0
+
+    def __post_init__(self, wave_ambi_radius):
+        if wave_ambi_radius:
+            self.wave_ambi_radius = float(wave_ambi_radius)
 
 
 @dataclass

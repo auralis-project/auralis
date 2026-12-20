@@ -13,7 +13,7 @@ a mode with `Simulation`. See
 | `output_layout` | `"binaural"` | `"binaural"` for headphones, `"stereo"` for two loudspeakers |
 | `hrtf_path` | `""` | A measured head as a `.npz` file. Empty means the model head. |
 | `stereo_base_deg` | 30.0 | Half-angle of the loudspeaker pair in stereo mode |
-| `ambisonic_order` | 0 | 0 means no Ambisonics. 1 to 5 add an ACN/SN3D response. |
+| `ambisonic_order` | 0 | 0 means no Ambisonics. 1 to 10 add an ACN/SN3D response. |
 | `normalize` | True | Scale the binaural response to a peak of about 0 dB. The gain is logged. |
 
 ## Geometrical solver
