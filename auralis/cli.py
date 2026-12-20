@@ -262,6 +262,8 @@ def _parser():
     p.add_argument("--version", action="store_true", help="print the version and exit")
     sub = p.add_subparsers(dest="command", metavar="COMMAND")
     modes = ("survey", "default", "advanced")
+    from .validation import add_parser
+    add_parser(sub)
 
     s = sub.add_parser("info", help="version, native libraries and GPUs")
     s.add_argument("--json", action="store_true", help="print JSON")
@@ -358,9 +360,10 @@ def main(argv=None):
     if not args.command:
         p.print_help()
         return 1
+    from .validation import command
     cmd = {"info": _cmd_info, "run": _cmd_run, "study": _cmd_study, "estimate": _cmd_estimate,
            "params": _cmd_params, "auralize": _cmd_auralize,
-           "materials": _cmd_materials}[args.command]
+           "materials": _cmd_materials, "validate": command}[args.command]
     try:
         return cmd(args)
     except (ValueError, FileNotFoundError, ImportError, KeyError) as exc:

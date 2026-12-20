@@ -19,6 +19,7 @@ Engine functions <api-reference>
 Engine settings <../reference/settings>
 Environment <../reference/environment>
 Command line <cli>
+Physics checks <validation>
 MCP tools <mcp-tools>
 JSON manifests <manifests>
 ```
