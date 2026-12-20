@@ -10,6 +10,7 @@ _LAZY = {
     "auralize": "results",
     "info": "_info",
     "Device": "device", "DRTF": "drtf",
+    "AcousticField": "field", "DynamicScene": "dynamic",
     "wave_probe_plan": "wave_probes",
     "rigid_sphere_response": "sphere",
     "Study": "study", "StudyResults": "study", "Vary": "study",

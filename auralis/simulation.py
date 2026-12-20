@@ -575,6 +575,11 @@ class Simulation:
             meta["dg"] = dataclasses.asdict(dg)
         return Results(pairs, meta)
 
+    def bake_field(self, source_grid, receiver_grid, ambisonic_order=2, **options):
+        """Bake the room on two position grids in metres."""
+        from .field import bake_field
+        return bake_field(self, source_grid, receiver_grid, ambisonic_order, **options)
+
     # Parametric study
     def sweep(self, *vary, progress=True, batch_positions=True, name=None):
         """Run a parametric study of this simulation and return its StudyResults: one or two
