@@ -8,6 +8,7 @@ Room and Material <rooms>
 Source and Receiver <positions>
 Simulation <python-api>
 Results and audio <results>
+Devices <devices>
 Wave probes <wave-probes>
 Vary and Study <studies>
 Model readers <models>

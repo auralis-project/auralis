@@ -168,7 +168,11 @@ class PairResult:
         return _frame(_param_rows(self.parameters, parameters))
 
     def response(self, which="binaural"):
-        """One of the responses: "binaural" (n, 2), "omni" (n,) or "ambisonic" (n, ch)."""
+        """Return binaural, mono, Ambisonic or device samples, time first."""
+        if which == "device":
+            if getattr(self, "device_ir", None) is None:
+                raise ValueError("No device response for this pair")
+            return self.device_ir
         if which == "binaural":
             return self.ir
         if which == "omni":
@@ -177,7 +181,7 @@ class PairResult:
             if self.ambisonic is None:
                 raise ValueError("no ambisonic response for this pair")
             return self.ambisonic
-        raise ValueError("which: 'binaural', 'omni' or 'ambisonic'")
+        raise ValueError("which: 'binaural', 'omni', 'ambisonic' or 'device'")
 
     def save_wav(self, path, which="binaural", scale=1.0):
         """Write a response to a 32-bit float WAV file. scale multiplies it (1 keeps the
@@ -333,6 +337,9 @@ class Results:
                         continue
                     files[which] = stem + suffix + ".wav"
                     p.save_wav(os.path.join(folder, files[which]), which)
+                if getattr(p, "device_ir", None) is not None:
+                    files["device"] = stem + "_device.wav"
+                    p.save_wav(os.path.join(folder, files["device"]), "device")
             entries.append({"source": p.source, "receiver": p.receiver,
                             "source_id": p.source_id, "receiver_id": p.receiver_id,
                             "fs": p.fs, "transition_hz": p.transition_hz,
@@ -369,6 +376,8 @@ class Results:
                                     omni=arrays.get("omni"), transition_hz=e.get("transition_hz"),
                                     engine_used=e.get("engine_used"), source_id=e.get("source_id"),
                                     receiver_id=e.get("receiver_id")))
+            if "device" in arrays:
+                pairs[-1].device_ir = arrays["device"]
         return cls(pairs, doc.get("meta"))
 
 

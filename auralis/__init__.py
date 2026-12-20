@@ -9,6 +9,7 @@ _LAZY = {
     "PairResult": "results", "Results": "results", "parameters": "results",
     "auralize": "results",
     "info": "_info",
+    "Device": "device", "DRTF": "drtf",
     "wave_probe_plan": "wave_probes",
     "rigid_sphere_response": "sphere",
     "Study": "study", "StudyResults": "study", "Vary": "study",

@@ -70,7 +70,12 @@ class Receiver:
     """A listener with a position in metres and an optional head model."""
 
     def __init__(self, position, name=None, forward=None, head=None, azimuth_deg=None,
-                 elevation_deg=None):
+                 elevation_deg=None, device=None, orientation=None):
+        self.device = device
+        self.orientation = ((0., 0., 0.) if orientation is None
+                            else _vec3(orientation, "device orientation"))
+        if orientation is not None and device is None:
+            raise ValueError("Provide a device for a device orientation")
         self.position = _vec3(position, "receiver position")
         self.name = None if name is None else str(name)
         self.forward = _axis(forward, azimuth_deg, elevation_deg, "receiver")
@@ -476,6 +481,9 @@ class Simulation:
 
         def accept(pair):
             nonlocal n_done
+            receiver = rcv_of[pair.receiver_id]
+            if receiver.device is not None:
+                pair.device_ir = receiver.device.render(pair, receiver.orientation)
             results[(pair.source_id, pair.receiver_id)] = pair
             engines.append(pair.engine_used)
             n_done += 1
