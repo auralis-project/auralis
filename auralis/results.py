@@ -125,6 +125,42 @@ class PairResult:
     def __getitem__(self, key):
         return self.parameters[key]
 
+    def crossover(self, transition_hz=None):
+        """Inspect or remix a hybrid pair on its original wave grid.
+
+        Return filtered mono IRs, their sum and raw wave versus geometric
+        differences in the 10 to 90 percent crossover region. Undefined
+        ratios and phases are NaN.
+        """
+        from .engine.wave.crossover import design_crossover
+
+        if self.solver_omni is None or not self.transition_hz:
+            raise ValueError("A hybrid pair with both solver responses is required")
+        fc = self.transition_hz if transition_hz is None else float(transition_hz)
+        if not 0 < fc < self.fs / 2 or fc > self.transition_hz:
+            raise ValueError("Use a positive transition within the original wave band")
+        wave, geo = (np.asarray(self.solver_omni[k]) for k in ("wave", "geo"))
+        n = len(geo)
+        if fc < self.fs / n:
+            raise ValueError("Transition is below the first FFT bin")
+        lp, hp, delay = design_crossover(fc, self.fs)
+        low = np.convolve(wave, lp)[delay:delay + n]
+        high = np.convolve(geo, hp)[delay:delay + n]
+        # Include the entire filter even when its support exceeds the IR length.
+        size = max(n, len(lp))
+        gain = abs(np.fft.rfft(lp, size))
+        overlap = (gain >= .1) & (gain <= .9)
+        w, g = (np.fft.rfft(ir, size)[overlap] for ir in (wave, geo))
+        valid = (abs(w) > 0) & (abs(g) > 0)
+        level = np.full(w.shape, np.nan)
+        level[valid] = 20 * np.log10(abs(w[valid]) / abs(g[valid]))
+        ew, eg = (np.sum(abs(x)**2) for x in (w, g))
+        return dict(wave=low, geo=high, omni=low + high,
+                    frequency_hz=np.fft.rfftfreq(size, 1 / self.fs)[overlap],
+                    phase_deg=np.where(valid, np.angle(w * g.conj(), deg=True), np.nan),
+                    level_db=level,
+                    energy_db=10 * np.log10(ew / eg) if ew and eg else np.nan)
+
     def table(self, parameters=None):
         """Parameters as a table: one row per parameter, one column per octave ("63" from the
         wave band when available) or "value" for overall ones. A pandas DataFrame when pandas

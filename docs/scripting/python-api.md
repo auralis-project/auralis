@@ -123,3 +123,20 @@ Use distinct IDs in each list. The source and pair lists are independent.
 info = auralis.info()
 print(info["version"], info["native"]["available"], info["cuda"]["gpu_available"])
 ```
+
+## Rigid sphere in free field
+
+```python
+import numpy as np
+from auralis import rigid_sphere_response
+
+angles = np.linspace(0, np.pi, 48)
+pressure = rigid_sphere_response([250, 2300, 7750], angles, 0.0875, 0.30, 0.13)
+```
+
+Angles run from the source side to the shadow side.
+The result includes the direct sound and the scattered field.
+
+```{eval-rst}
+.. autofunction:: auralis.rigid_sphere_response
+```
