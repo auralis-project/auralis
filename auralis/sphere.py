@@ -1,7 +1,6 @@
 """Point-source pressure around an isolated rigid sphere."""
 
 import numpy as np
-from scipy.special import spherical_jn, spherical_yn
 
 
 def rigid_sphere_response(
@@ -14,6 +13,8 @@ def rigid_sphere_response(
     must be at least two radii away for the near-field series to converge quickly.
     Use DC or 0.01 <= ka <= 60, where ka is the wavenumber times the radius.
     """
+    from scipy.special import spherical_jn, spherical_yn
+
     a, s, r, c = map(float, (radius, source_distance, mic_distance, speed_of_sound))
     if not np.isfinite([a, s, r, c]).all() or min(a, c) <= 0 or min(s, r) < a:
         raise ValueError("Use positive radius and sound speed and points on or outside the sphere")
