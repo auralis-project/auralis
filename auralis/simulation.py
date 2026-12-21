@@ -70,7 +70,12 @@ class Receiver:
     """A listener with a position in metres and an optional head model."""
 
     def __init__(self, position, name=None, forward=None, head=None, azimuth_deg=None,
-                 elevation_deg=None):
+                 elevation_deg=None, device=None, orientation=None):
+        self.device = device
+        self.orientation = ((0., 0., 0.) if orientation is None
+                            else _vec3(orientation, "device orientation"))
+        if orientation is not None and device is None:
+            raise ValueError("Provide a device for a device orientation")
         self.position = _vec3(position, "receiver position")
         self.name = None if name is None else str(name)
         self.forward = _axis(forward, azimuth_deg, elevation_deg, "receiver")
@@ -123,7 +128,7 @@ def _named(items, cls, prefix):
 
 def _bake_fields():
     from .engine.config import BakeConfig
-    return {f.name for f in dataclasses.fields(BakeConfig)}
+    return {f.name for f in dataclasses.fields(BakeConfig)} | {"wave_ambi_radius"}
 
 
 def _apply_overrides(cfg, overrides):
@@ -294,7 +299,7 @@ class Simulation:
         if cfg.fdtd_refine_openings and cfg.fdtd_refine_max_cells <= 0:
             raise ValueError("fdtd_refine_max_cells must be positive")
         if cfg.wave_ambi_order:
-            if (cfg.wave_ambi_order not in (1, 2) or not cfg.fdtd
+            if (cfg.wave_ambi_order not in range(1, 11) or not cfg.fdtd
                     or cfg.output_layout == "stereo"
                     or cfg.wave_ambi_order > min(cfg.ambisonic_order, self._saved_ambi_order(cfg))):
                 raise ValueError("wave_ambi_order needs FDTD, binaural probes and matching order")
@@ -476,6 +481,9 @@ class Simulation:
 
         def accept(pair):
             nonlocal n_done
+            receiver = rcv_of[pair.receiver_id]
+            if receiver.device is not None:
+                pair.device_ir = receiver.device.render(pair, receiver.orientation)
             results[(pair.source_id, pair.receiver_id)] = pair
             engines.append(pair.engine_used)
             n_done += 1
@@ -566,6 +574,11 @@ class Simulation:
         if dg is not None:
             meta["dg"] = dataclasses.asdict(dg)
         return Results(pairs, meta)
+
+    def bake_field(self, source_grid, receiver_grid, ambisonic_order=2, **options):
+        """Bake the room on two position grids in metres."""
+        from .field import bake_field
+        return bake_field(self, source_grid, receiver_grid, ambisonic_order, **options)
 
     # Parametric study
     def sweep(self, *vary, progress=True, batch_positions=True, name=None):

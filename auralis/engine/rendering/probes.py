@@ -150,11 +150,14 @@ def _omni_low(ir_low, n):
     return np.pad(lo, (0, max(0, n - len(lo))))[:n]
 
 
+_PACKED_WIDTHS = frozenset(2 + (order + 1)**2 for order in range(1, 11))
+
+
 def _fuse_ambi_w(ambi, ir_low, fc, fs):
     """Fuse W and available world-frame channels. Other orders keep their geometric IR."""
     from ..wave.crossover import fuse_low_high
     lo = np.asarray(ir_low, dtype=np.float64)
-    if lo.ndim == 2 and lo.shape[1] in (6, 11):
+    if lo.ndim == 2 and lo.shape[1] in _PACKED_WIDTHS:
         width = min(ambi.shape[1], lo.shape[1] - 2)
         out = ambi.copy()
         low = lo[:, 2:2 + width]
@@ -230,7 +233,8 @@ def _probe_spectrum(cols, source, cfg, fc, receivers=1):
     # The FFT may vectorize across channels. Keep the original batch size and order
     # for the head probes so adding a directional channel cannot change rounding.
     width = cols.shape[1] // receivers
-    extra = {1: 6, 2: 18}[cfg.wave_ambi_order]
+    from ...wave_probes import probe_count
+    extra = probe_count(cfg.wave_ambi_order)
     head = np.tile(np.arange(width) < width - extra, receivers)
     out = np.empty_like(cols, dtype=np.float64)
     for mask in (head, ~head):
@@ -244,8 +248,11 @@ def wave_probes(rcv, cfg, fc, c):
     order = cfg.wave_ambi_order
     if not order:
         return base
-    if order not in (1, 2) or cfg.ambisonic_order < order or len(base) < 3:
+    if order not in range(1, 11) or cfg.ambisonic_order < order or len(base) < 3:
         raise ValueError("wave_ambi_order needs binaural probes and matching Ambisonic order")
+    if order > 2:
+        from ...wave_probes import spherical_probes
+        return base + list(spherical_probes(rcv.position, cfg, fc, c))
     world = wave_head_probes(rcv.position, [1, 0, 0], [0, 0, 1], fc, c, order)
     return base + world[1:]
 
@@ -254,13 +261,19 @@ def _decode_probes(cols, cfg, fc, c):
     """Pack the ears and W, then directional channels in world ACN/SN3D order."""
     if cols.ndim == 1 or cols.shape[1] == 1:
         return cols
-    n = {0: 0, 1: 6, 2: 18}[cfg.wave_ambi_order]
+    n = 0
+    if cfg.wave_ambi_order:
+        from ...wave_probes import probe_count
+        n = probe_count(cfg.wave_ambi_order)
     head = cols[:, :-n] if n else cols
     if head.shape[1] in HEAD_PROBES:
         head = wave_head_decode(head, cfg, fc, c)
     if not n:
         return head
     probes = np.column_stack([head[:, 2], cols[:, -n:]])
+    if cfg.wave_ambi_order > 2:
+        from ...wave_probes import decode_spherical
+        return np.column_stack([head[:, :2], decode_spherical(probes, cfg, fc, c)])
     return np.column_stack([head[:, :2], wave_head_ambi(probes, cfg.fs, fc, c)])
 
 

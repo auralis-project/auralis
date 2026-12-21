@@ -374,7 +374,7 @@ def sh_sn3d(directions, order: int = 2):
     return np.stack(cols, axis=1)
 
 
-MAX_AMBI_ORDER = 5
+MAX_AMBI_ORDER = 10
 BASE_NOISE_ORDER = 2       # synthesize_ambisonic: degrees whose late noise does not depend on the order
 
 

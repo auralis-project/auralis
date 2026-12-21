@@ -38,7 +38,7 @@ results = sim.run()
 | Open scene | automatic | Declare an object in free field, a street or an outdoor space. Image sources then use spherical-wave reflections (see {doc}`../engine/outdoor-ground`). |
 | Temperature, humidity | 20 °C, 50 % | Air absorption and speed of sound |
 | Head | Model | The head for binaural output (Model or FABIAN) |
-| Ambisonic order | 2 | Order of the Ambisonics responses, 1 to 5 (4 to 36 channels). See {doc}`../engine/binaural-ambisonics`. |
+| Ambisonic order | 2 | Order of the Ambisonics responses, 1 to 10 (4 to 121 channels). See {doc}`../engine/binaural-ambisonics`. |
 | Speech level, speech effort, background noise | talker, normal, none | Used for the STI. See {doc}`results` |
 | Size-dependent scattering | on | See {doc}`materials` |
 

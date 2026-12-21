@@ -36,7 +36,7 @@ def test_harmonics_up_to_order_5_are_sn3d():
     assert np.allclose(M @ sh_sn3d(u[None], 5)[0], sh_sn3d((rz @ ry @ rx @ u)[None], 5)[0],
                        atol=1e-12)
     with pytest.raises(ValueError):
-        sh_sn3d(d[:3], 6)
+        sh_sn3d(d[:3], 11)
 
 
 def _ild(order, az, bands):

@@ -874,7 +874,7 @@ y = h_{HP} * y_{geo} + h_{LP} * y_{wave} .
 $$
 
 For Ambisonics, the default crossover acts on W alone. With
-`wave_ambi_order` set to 1 or 2, the same equation applies to each channel
+`wave_ambi_order` set to 1 through 10, the same equation applies to each channel
 through that order. The remaining channels keep their geometric responses.
 See {doc}`binaural-ambisonics` for the decoding functions.
 

@@ -8,6 +8,10 @@ Room and Material <rooms>
 Source and Receiver <positions>
 Simulation <python-api>
 Results and audio <results>
+Devices <devices>
+Spatial fields <fields>
+Microphones and sensors <sensor>
+Wave probes <wave-probes>
 Vary and Study <studies>
 Model readers <models>
 Material library <materials-library>
@@ -15,6 +19,7 @@ Engine functions <api-reference>
 Engine settings <../reference/settings>
 Environment <../reference/environment>
 Command line <cli>
+Physics checks <validation>
 MCP tools <mcp-tools>
 JSON manifests <manifests>
 ```

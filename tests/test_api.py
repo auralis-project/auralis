@@ -170,6 +170,7 @@ def test_default_mode_with_a_coarse_wave_band_is_bake_pair_bit_for_bit():
         assert np.array_equal(p.ir, r.ir)
         assert json.dumps(p.parameters, sort_keys=True) == json.dumps(met, sort_keys=True)
         assert p.transition_hz == 150.0 and p.solver_omni is not None
+        np.testing.assert_allclose(p.crossover()["omni"], p.omni, atol=1e-7)
         # 150 Hz covers no whole octave: the wave part is masked, the geometrical one is not
         assert set(p.parameters["by_solver"]) == {"geo", "wave"}
         assert p.parameters["by_solver"]["wave"]["G_db"] == [None] * 7

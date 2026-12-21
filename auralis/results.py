@@ -125,6 +125,42 @@ class PairResult:
     def __getitem__(self, key):
         return self.parameters[key]
 
+    def crossover(self, transition_hz=None):
+        """Inspect or remix a hybrid pair on its original wave grid.
+
+        Return filtered mono IRs, their sum and raw wave versus geometric
+        differences in the 10 to 90 percent crossover region. Undefined
+        ratios and phases are NaN.
+        """
+        from .engine.wave.crossover import design_crossover
+
+        if self.solver_omni is None or not self.transition_hz:
+            raise ValueError("A hybrid pair with both solver responses is required")
+        fc = self.transition_hz if transition_hz is None else float(transition_hz)
+        if not 0 < fc < self.fs / 2 or fc > self.transition_hz:
+            raise ValueError("Use a positive transition within the original wave band")
+        wave, geo = (np.asarray(self.solver_omni[k]) for k in ("wave", "geo"))
+        n = len(geo)
+        if fc < self.fs / n:
+            raise ValueError("Transition is below the first FFT bin")
+        lp, hp, delay = design_crossover(fc, self.fs)
+        low = np.convolve(wave, lp)[delay:delay + n]
+        high = np.convolve(geo, hp)[delay:delay + n]
+        # Include the entire filter even when its support exceeds the IR length.
+        size = max(n, len(lp))
+        gain = abs(np.fft.rfft(lp, size))
+        overlap = (gain >= .1) & (gain <= .9)
+        w, g = (np.fft.rfft(ir, size)[overlap] for ir in (wave, geo))
+        valid = (abs(w) > 0) & (abs(g) > 0)
+        level = np.full(w.shape, np.nan)
+        level[valid] = 20 * np.log10(abs(w[valid]) / abs(g[valid]))
+        ew, eg = (np.sum(abs(x)**2) for x in (w, g))
+        return dict(wave=low, geo=high, omni=low + high,
+                    frequency_hz=np.fft.rfftfreq(size, 1 / self.fs)[overlap],
+                    phase_deg=np.where(valid, np.angle(w * g.conj(), deg=True), np.nan),
+                    level_db=level,
+                    energy_db=10 * np.log10(ew / eg) if ew and eg else np.nan)
+
     def table(self, parameters=None):
         """Parameters as a table: one row per parameter, one column per octave ("63" from the
         wave band when available) or "value" for overall ones. A pandas DataFrame when pandas
@@ -132,7 +168,11 @@ class PairResult:
         return _frame(_param_rows(self.parameters, parameters))
 
     def response(self, which="binaural"):
-        """One of the responses: "binaural" (n, 2), "omni" (n,) or "ambisonic" (n, ch)."""
+        """Return binaural, mono, Ambisonic or device samples, time first."""
+        if which == "device":
+            if getattr(self, "device_ir", None) is None:
+                raise ValueError("No device response for this pair")
+            return self.device_ir
         if which == "binaural":
             return self.ir
         if which == "omni":
@@ -141,7 +181,7 @@ class PairResult:
             if self.ambisonic is None:
                 raise ValueError("no ambisonic response for this pair")
             return self.ambisonic
-        raise ValueError("which: 'binaural', 'omni' or 'ambisonic'")
+        raise ValueError("which: 'binaural', 'omni', 'ambisonic' or 'device'")
 
     def save_wav(self, path, which="binaural", scale=1.0):
         """Write a response to a 32-bit float WAV file. scale multiplies it (1 keeps the
@@ -297,6 +337,9 @@ class Results:
                         continue
                     files[which] = stem + suffix + ".wav"
                     p.save_wav(os.path.join(folder, files[which]), which)
+                if getattr(p, "device_ir", None) is not None:
+                    files["device"] = stem + "_device.wav"
+                    p.save_wav(os.path.join(folder, files["device"]), "device")
             entries.append({"source": p.source, "receiver": p.receiver,
                             "source_id": p.source_id, "receiver_id": p.receiver_id,
                             "fs": p.fs, "transition_hz": p.transition_hz,
@@ -333,6 +376,8 @@ class Results:
                                     omni=arrays.get("omni"), transition_hz=e.get("transition_hz"),
                                     engine_used=e.get("engine_used"), source_id=e.get("source_id"),
                                     receiver_id=e.get("receiver_id")))
+            if "device" in arrays:
+                pairs[-1].device_ir = arrays["device"]
         return cls(pairs, doc.get("meta"))
 
 

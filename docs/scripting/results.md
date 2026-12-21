@@ -57,3 +57,19 @@ import auralis
 
 wet = auralis.auralize("first_room/S1__R1.wav", "speech.wav", path="listening.wav")
 ```
+
+## Inspect a hybrid pair
+
+Use a pair from a live hybrid run. Start at the highest transition you want to test.
+
+```python
+report = pair.crossover()
+lower = pair.crossover(1700)  # Hz, for a run at 2300 Hz
+```
+
+The grid stays fixed. `wave` and `geo` are the filtered mono responses.
+Their sum is `omni`. The inputs stay in `pair.solver_omni`.
+
+Where the low-pass gain is 10 to 90%, `level_db` and `phase_deg` compare the
+raw wave signal to the geometric signal at each `frequency_hz`.
+`energy_db` compares total energy in that range. Undefined values are NaN.
