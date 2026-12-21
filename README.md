@@ -55,6 +55,35 @@ python -m pip install -e .
 [Installation guide](https://auralis.readthedocs.io/en/latest/getting-started/installation.html) ·
 [Changelog](CHANGELOG.md)
 
+## Quickstart
+
+Place a talker and a listener in a small room. This runs on a CPU.
+
+```python
+import auralis
+
+room = auralis.Room.shoebox((7.0, 5.0, 3.0), materials={
+    "floor": "parquet", "ceiling": "acoustic_tile", "walls": "plaster"})
+talker = auralis.Source((1.5, 2.5, 1.6), directivity="voice")
+listener = auralis.Receiver((5.0, 2.0, 1.2), azimuth_deg=180)
+
+results = auralis.Simulation(room, [talker], [listener], mode="survey").run()
+print(results["S1", "R1"])
+results.save("first_room")
+```
+
+After a few progress messages, the last line sums up the response.
+
+```text
+PairResult(S1 -> R1, 1.00 s, T30 500-1k 0.56 s)
+```
+
+**T30** estimates how long the room rings. The `first_room` folder now holds the binaural
+impulse response (`S1__R1.wav`) and the acoustic parameters by frequency (`parameters.csv`).
+
+[Hear the room and go further](https://auralis.readthedocs.io/en/latest/getting-started/quickstart.html)
+
+
 <details>
 <summary>Licences and credits</summary>
 
