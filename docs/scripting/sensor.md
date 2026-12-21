@@ -17,7 +17,7 @@ sensor.reset(3)
 All inputs are float32 tensors or DLPack objects on that device.
 Each row holds two positions in metres, a unit XYZW local-to-world rotation
 and a mono block. Output shape is (batch, microphones, block).
-Send zeros to drain the tail. Reset clears both convolution histories.
+Send zeros to drain the tail. Reset clears the selected environments, including all source histories.
 
 By default the nearest field nodes and device direction apply to the whole block.
 Use `neighbors=2` for inverse-distance interpolation with fractional direct
@@ -29,6 +29,34 @@ This rotates the reflected sound with the listener too.
 
 `AcousticSensor.shards(["cuda:0", "cuda:1"], 4096, field=field, device=drtf)`
 returns one sensor per GPU. Feed each shard its local batch.
+
+## Multiple sources and spatial decoding
+
+```python
+sensor = AcousticSensor(field, drtf, batch_size=512, num_sources=2, block_size=320,
+                        ambisonic_order=2, hybrid=True, interpolation="simplex",
+                        device_id="cuda:0", cuda_graph=True)
+audio = sensor.step(sources, receivers, rotations, dry)
+sensor.reset(done_mask)
+```
+
+Use sources (B, S, 3), dry audio (B, S, T), receivers (B, 3) and rotations (B, 4).
+Keep each source in its slot. Send silence for inactive slots. Output sums the sources.
+
+Choose an order from 1 to 10 supported by the field and the device directions.
+Use `neighbors=2` for inverse-distance weights on arbitrary grids. Simplex mode
+requires uniform Cartesian grids in xyz order and clamps positions to their bounds.
+Both modes align travel times before mixing and restore the target delay.
+Stay inside the grid. Inverse-distance queries beyond the FFT delay range return silence.
+Full-length FFTs use more memory than the default renderer.
+Set `crossfade=False` to skip the one-block fade between poses.
+
+With `hybrid=True`, a dense interpolated DRTF filters the recorded direct sound.
+Ambisonics handles the remainder, including unresolved wave energy.
+Both paths retain the common device latency and relative microphone delays.
+For fields without path records, set `direct_window=(4, 10)` to estimate the direct
+pulse. This example keeps four samples on each side of the arrival and fades to
+zero at ten. Early reflections inside the window may leak into the estimate.
 
 ## Microphone electronics
 
