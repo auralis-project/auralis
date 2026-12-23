@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 # Add the repo root to the path
-_ROOT = Path(__file__).resolve().parent.parent.parent
+_ROOT = Path(__file__).resolve().parent.parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
