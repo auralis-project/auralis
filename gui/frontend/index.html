@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auralis Studio - Room Acoustics Simulator</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="/static/vendor/three.min.js"></script>
+    <script src="/static/vendor/OrbitControls.js"></script>
+    <script src="/static/vendor/chart.min.js"></script>
+</head>
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header id="header">
+            <div class="header-left">
+                <h1>Auralis Studio</h1>
+                <span class="subtitle">Room Acoustics Simulator</span>
+            </div>
+            <div class="header-right">
+                <span id="engine-status" class="status-badge">Connecting...</span>
+                <button id="btn-settings" class="btn-icon" title="Settings">&#9881;</button>
+            </div>
+        </header>
+
+        <!-- Main content -->
+        <div id="main-container">
+            <!-- Left sidebar: Scene tree and controls -->
+            <aside id="sidebar-left">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>Room</h2>
+                        <button id="btn-new-room" class="btn-small">+ New</button>
+                    </div>
+                    <div id="room-info" class="panel-content">
+                        <p class="placeholder">No room loaded</p>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>Sources</h2>
+                        <button id="btn-add-source" class="btn-small">+ Add</button>
+                    </div>
+                    <div id="sources-list" class="panel-content">
+                        <p class="placeholder">No sources</p>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>Receivers</h2>
+                        <button id="btn-add-receiver" class="btn-small">+ Add</button>
+                    </div>
+                    <div id="receivers-list" class="panel-content">
+                        <p class="placeholder">No receivers</p>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Center: 3D viewport -->
+            <main id="viewport-container">
+                <div id="viewport"></div>
+                <div id="viewport-toolbar">
+                    <button id="btn-view-perspective" class="btn-tool active" title="Perspective view">3D</button>
+                    <button id="btn-view-top" class="btn-tool" title="Top view">Top</button>
+                    <button id="btn-view-front" class="btn-tool" title="Front view">Front</button>
+                    <button id="btn-view-side" class="btn-tool" title="Side view">Side</button>
+                    <span class="toolbar-separator"></span>
+                    <button id="btn-toggle-grid" class="btn-tool active" title="Toggle grid">Grid</button>
+                    <button id="btn-toggle-axes" class="btn-tool active" title="Toggle axes">Axes</button>
+                    <button id="btn-reset-camera" class="btn-tool" title="Reset camera">Reset</button>
+                </div>
+                <div id="viewport-info">
+                    <span id="coord-display">X: 0.00  Y: 0.00  Z: 0.00</span>
+                </div>
+            </main>
+
+            <!-- Right sidebar: Properties and simulation -->
+            <aside id="sidebar-right">
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="tab-properties">Properties</button>
+                    <button class="tab-btn" data-tab="tab-simulation">Simulation</button>
+                    <button class="tab-btn" data-tab="tab-results">Results</button>
+                </div>
+
+                <!-- Properties tab -->
+                <div id="tab-properties" class="tab-content active">
+                    <div id="properties-content">
+                        <p class="placeholder">Select an object to edit its properties</p>
+                    </div>
+                </div>
+
+                <!-- Simulation tab -->
+                <div id="tab-simulation" class="tab-content">
+                    <div class="panel">
+                        <div class="panel-header"><h3>Simulation Settings</h3></div>
+                        <div class="panel-content">
+                            <div class="form-group">
+                                <label>Mode</label>
+                                <select id="sim-mode">
+                                    <option value="survey">Survey (rays only, fast)</option>
+                                    <option value="default" selected>Default (hybrid)</option>
+                                    <option value="advanced">Advanced</option>
+                                </select>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Temperature (&deg;C)</label>
+                                    <input type="number" id="sim-temp" value="20" step="0.5">
+                                </div>
+                                <div class="form-group">
+                                    <label>Humidity (%)</label>
+                                    <input type="number" id="sim-humidity" value="50" step="1">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Ambisonic Order</label>
+                                    <input type="number" id="sim-ambisonic" value="2" min="1" max="10">
+                                </div>
+                                <div class="form-group">
+                                    <label>Head</label>
+                                    <select id="sim-head">
+                                        <option value="model" selected>Model</option>
+                                        <option value="fabian">FABIAN</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group" id="advanced-settings" style="display:none;">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>Transition (Hz)</label>
+                                        <input type="number" id="sim-transition" placeholder="auto" step="50">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>IR Length (s)</label>
+                                        <input type="number" id="sim-ir-length" placeholder="auto" step="0.1">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header"><h3>Estimate</h3></div>
+                        <div class="panel-content">
+                            <button id="btn-estimate" class="btn-secondary btn-block">Estimate Cost</button>
+                            <div id="estimate-result" class="estimate-box" style="display:none;"></div>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header"><h3>Run</h3></div>
+                        <div class="panel-content">
+                            <button id="btn-run" class="btn-primary btn-block" disabled>Run Simulation</button>
+                            <div id="run-progress" style="display:none;">
+                                <div class="progress-bar">
+                                    <div id="progress-fill" class="progress-fill"></div>
+                                </div>
+                                <p id="progress-message" class="progress-message">Starting...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results tab -->
+                <div id="tab-results" class="tab-content">
+                    <div id="results-content">
+                        <p class="placeholder">Run a simulation to see results</p>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Status bar -->
+        <footer id="statusbar">
+            <span id="status-message">Ready</span>
+            <span id="status-right"></span>
+        </footer>
+    </div>
+
+    <!-- Modal: New Room -->
+    <div id="modal-new-room" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Create New Room</h2>
+                <button class="modal-close" data-modal="modal-new-room">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-tabs">
+                    <button class="form-tab-btn active" data-form="form-shoebox">Shoebox</button>
+                    <button class="form-tab-btn" data-form="form-import">Import OBJ</button>
+                </div>
+                <div id="form-shoebox" class="form-tab-content active">
+                    <div class="form-group">
+                        <label>Room Name</label>
+                        <input type="text" id="room-name" value="room">
+                    </div>
+                    <div class="form-group">
+                        <label>Dimensions (m)</label>
+                        <div class="form-row-3">
+                            <input type="number" id="room-lx" value="7" step="0.1" placeholder="Length X">
+                            <input type="number" id="room-ly" value="5" step="0.1" placeholder="Width Y">
+                            <input type="number" id="room-lz" value="3" step="0.1" placeholder="Height Z">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="room-split-walls"> Split walls into 4 layers
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label>Materials</label>
+                        <div id="room-materials-container"></div>
+                    </div>
+                </div>
+                <div id="form-import" class="form-tab-content">
+                    <div class="form-group">
+                        <label>OBJ File</label>
+                        <input type="file" id="room-file" accept=".obj">
+                    </div>
+                    <div class="form-group">
+                        <label>Room Name</label>
+                        <input type="text" id="import-room-name" value="imported">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" data-modal-close="modal-new-room">Cancel</button>
+                <button id="btn-create-room" class="btn-primary">Create Room</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Add Source -->
+    <div id="modal-add-source" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add Source</h2>
+                <button class="modal-close" data-modal="modal-add-source">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" id="source-name" value="source1">
+                </div>
+                <div class="form-group">
+                    <label>Position (m)</label>
+                    <div class="form-row-3">
+                        <input type="number" id="source-x" value="1.5" step="0.1">
+                        <input type="number" id="source-y" value="2.5" step="0.1">
+                        <input type="number" id="source-z" value="1.6" step="0.1">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Directivity</label>
+                    <select id="source-directivity">
+                        <option value="">Omnidirectional</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Gain (dB)</label>
+                        <input type="number" id="source-gain" value="0" step="1">
+                    </div>
+                    <div class="form-group">
+                        <label>SPL @ 1m (dB)</label>
+                        <input type="number" id="source-spl" value="94" step="1">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Azimuth (&deg;)</label>
+                        <input type="number" id="source-azimuth" value="0" step="15">
+                    </div>
+                    <div class="form-group">
+                        <label>Elevation (&deg;)</label>
+                        <input type="number" id="source-elevation" value="0" step="15">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" data-modal-close="modal-add-source">Cancel</button>
+                <button id="btn-create-source" class="btn-primary">Add Source</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Add Receiver -->
+    <div id="modal-add-receiver" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add Receiver</h2>
+                <button class="modal-close" data-modal="modal-add-receiver">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" id="receiver-name" value="listener1">
+                </div>
+                <div class="form-group">
+                    <label>Position (m)</label>
+                    <div class="form-row-3">
+                        <input type="number" id="receiver-x" value="5" step="0.1">
+                        <input type="number" id="receiver-y" value="2" step="0.1">
+                        <input type="number" id="receiver-z" value="1.2" step="0.1">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Head Model</label>
+                    <select id="receiver-head">
+                        <option value="">Simulation default</option>
+                        <option value="model">Model (spherical)</option>
+                        <option value="fabian">FABIAN (measured)</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Azimuth (&deg;)</label>
+                        <input type="number" id="receiver-azimuth" value="180" step="15">
+                    </div>
+                    <div class="form-group">
+                        <label>Elevation (&deg;)</label>
+                        <input type="number" id="receiver-elevation" value="0" step="15">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" data-modal-close="modal-add-receiver">Cancel</button>
+                <button id="btn-create-receiver" class="btn-primary">Add Receiver</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Material Picker -->
+    <div id="modal-material" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>Select Material</h2>
+                <button class="modal-close" data-modal="modal-material">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <input type="text" id="material-search" placeholder="Search materials..." class="search-input">
+                </div>
+                <div id="material-list" class="material-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Settings -->
+    <div id="modal-settings" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Settings</h2>
+                <button class="modal-close" data-modal="modal-settings">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Server URL</label>
+                    <input type="text" id="setting-server-url" value="http://localhost:8000">
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="setting-auto-refresh" checked> Auto-refresh simulation status
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" data-modal-close="modal-settings">Cancel</button>
+                <button id="btn-save-settings" class="btn-primary">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/scene3d.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
