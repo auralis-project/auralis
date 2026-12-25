@@ -9,12 +9,8 @@ print(pair.table(["T30", "C50", "STI"]))
 results.save("meeting_room")
 ```
 
-- **T30** tells you how long the room rings. A blank value can mean the response was too short.
-- **C50** compares early and late energy. Higher values mean a larger share arrives early.
-- **STI** is one speech intelligibility score for the whole signal.
-
-Open `meeting_room/parameters.csv` to compare positions. Use the
-[binaural response](listening.md) to listen.
+The octave-band table is saved in `meeting_room/parameters.csv`.
+Use the [binaural response](listening.md) for headphone playback.
 
 ## Parameters
 

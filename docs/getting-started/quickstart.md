@@ -1,16 +1,12 @@
 (your-first-simulation-in-5-minutes)=
-# Your first simulation
+# First simulation
 
-Build a small room, place a talker and a listener, and save a stereo response.
-Survey mode uses rays and runs on a CPU.
+A rectangular room measures 7 × 5 × 3 m. A directional source and a receiver
+are 3.56 m apart. Survey mode uses image sources and ray tracing.
 
-## Install
+## Python
 
-[Install Auralis](installation.md) once. Run the examples from the repository root.
-
-## In Python
-
-Save this as `first_room.py` and run `python first_room.py`.
+After [installation](installation.md), run the following script.
 
 ```python
 import auralis
@@ -27,10 +23,10 @@ results.save("first_room")
 ```
 
 Open `first_room/parameters.csv` to see the results by frequency.
-**T30** estimates how long the room rings. **C50** compares early and late sound.
+T30 is the estimated reverberation time in seconds. C50 is the early-to-late energy ratio in dB.
 The file `first_room/S1__R1.wav` is the binaural impulse response.
 
-## Hear the room
+## Binaural output
 
 Add this to the script and run it again. Listen to `speech_in_room.wav` on headphones.
 
@@ -50,9 +46,4 @@ Read the acoustic parameters from the saved omnidirectional response.
 auralis params first_room/S1__R1_omni.wav
 ```
 
-## Next steps
-
-- [Try the notebook](../tutorials/01_first_room.ipynb) to plot the same room.
-- [Import a model](../user-guide/models.md) to work with your own geometry.
-- [Choose a simulation mode](../user-guide/simulation-settings.md) to include low frequencies.
-- [Use the CLI](../scripting/cli.md) to run a saved scene.
+[Notebook](../tutorials/01_first_room.ipynb) · [Solver settings](../user-guide/simulation-settings.md)

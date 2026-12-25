@@ -1,7 +1,17 @@
 # Acoustics
 
-Auralis combines waves and rays into one impulse response.
-[See how a run works](overview.md) or look up a [term](../reference/glossary.md).
+The [simulation pipeline](overview.md) computes the response for each source and
+receiver. The [equations](equations.md) use the time convention $e^{+j\omega t}$.
+
+| Model | Topics |
+| --- | --- |
+| Wave propagation | [FDTD](wave-solver.md), [domain decomposition](large-scenes.md) |
+| Geometrical acoustics | [Reflections and diffraction](geometrical-solver.md), [crossover](hybrid.md) |
+| Radiation and reception | [Directivity](directivity-from-geometry.md), [spatial audio](binaural-ambisonics.md) |
+| Moving sources | [Delay and Doppler shift](moving-sources.md) |
+| Outdoor propagation | [Ground](outdoor-ground.md), [weather](outdoor-weather.md), [turbulence](outdoor-turbulence.md) |
+
+[Notation](../reference/glossary.md) · [Bibliography](../reference/bibliography.md)
 
 ```{toctree}
 :hidden:
@@ -21,28 +31,3 @@ Equations <equations>
 Glossary <../reference/glossary>
 References <../reference/bibliography>
 ```
-
-## How sound travels
-
-At low frequencies, [waves](wave-solver.md) form room modes.
-At high frequencies, [rays](geometrical-solver.md) trace reflections.
-
-![Filter gains. Both reach 0.5 at 500 Hz.](../figures/crossover.svg)
-
-In this example, both filters pass half the amplitude at 500 Hz.
-[How the crossover works](hybrid.md)
-
-## Sources and listeners
-
-[Speaker directivity](directivity-from-geometry.md) · [Motion](moving-sources.md) ·
-[Headphones and Ambisonics](binaural-ambisonics.md)
-
-## Outdoor sound
-
-[Ground reflections](outdoor-ground.md) · [Wind and temperature](outdoor-weather.md) ·
-[Turbulence](outdoor-turbulence.md)
-
-## Technical details
-
-[Large scenes](large-scenes.md) · [Equations](equations.md) ·
-[References](../reference/bibliography.md)

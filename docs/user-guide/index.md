@@ -1,7 +1,13 @@
-# User guide
+# Simulation
 
-Follow a sound from the source to the listener. If you have no model yet,
-[build a box room](../getting-started/quickstart.md) with three dimensions.
+| Stage | Inputs and outputs |
+| --- | --- |
+| Geometry | [Import a model](models.md) and check dimensions in metres. |
+| Boundaries | [Assign absorption and scattering](materials.md) by surface. |
+| Transducers | [Set positions, orientation and directivity](sources-receivers.md). |
+| Computation | [Choose a solver and estimate memory](simulation-settings.md). |
+| Analysis | [Read parameters](results.md) or [compare variants](parametric-studies.md). |
+| Auralization | [Convolve a dry recording](listening.md) with the response. |
 
 ```{toctree}
 :hidden:
@@ -14,16 +20,3 @@ Read results <results>
 Listen <listening>
 Compare designs <parametric-studies>
 ```
-
-## Set up the scene
-
-1. [Import a model](models.md) and check that the room is closed.
-2. [Assign materials](materials.md) to the floor, ceiling and walls.
-3. [Place a source and a listener](sources-receivers.md) in the air volume.
-
-## Run and compare
-
-- [Choose a simulation mode](simulation-settings.md) and estimate the cost.
-- [Read the results](results.md) to check speech clarity or reverberation time.
-- [Listen on headphones](listening.md) to hear a dry signal in the room.
-- [Compare designs](parametric-studies.md) by changing one setting at a time.

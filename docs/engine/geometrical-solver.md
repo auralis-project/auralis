@@ -1,18 +1,13 @@
-# Geometrical solver
+# Geometrical acoustics
 
-You hear a clap directly, then hear it reflected by nearby walls.
-Later, many reflections blend into reverberation.
-
-| Part of the sound | How Auralis models it |
+| Contribution | Method |
 | --- | --- |
-| Early reflections | Mirror the source in each wall to find the delay and direction. |
-| Sound around an edge | Trace paths that bend around the obstacle. |
-| Late reverberation | Follow rays and collect the energy that reaches the listener. |
+| Early specular reflections | Image sources with path visibility checks |
+| Edge diffraction | Diffracted paths around edges |
+| Late reverberation | Stochastic ray tracing and energy accumulation |
 
-**Survey** uses this solver across the full range.
-**Default** blends it with the [wave solver](wave-solver.md) at the [crossover](hybrid.md).
-
-[Ray count and accuracy](../validation/exact-solutions.md#ray-count).
+Survey mode uses geometrical acoustics across the full band. Default mode uses
+it above the [crossover](hybrid.md). See [ray convergence](../validation/exact-solutions.md#ray-count).
 
 ## Reflections
 

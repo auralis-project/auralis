@@ -1,8 +1,6 @@
 # Troubleshooting
 
-Auralis never fails silently. When it falls back to slower code or changes
-something on its own, it prints a message that starts with `[Auralis]`. Read
-these messages first.
+Run `auralis info` to check the installed version and native backends.
 
 ## The GPU is not used
 
@@ -27,7 +25,7 @@ even when `nvidia-smi` shows it. A restart of the machine fixes it.
 ## `nvcc` fails
 
 - An old CUDA Toolkit does not know recent GPUs. Install a recent nvcc in a
-  separate conda environment (see {doc}`../getting-started/installation`).
+  separate conda environment (see {doc}`../getting-started/native`).
 - An old nvcc can also refuse a recent gcc. The same fix applies.
 
 ## The wave solver is not available

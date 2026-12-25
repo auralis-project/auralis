@@ -10,7 +10,6 @@ copyright = "2026, Auralis contributors"
 
 extensions = [
     "myst_nb",
-    "sphinx_immaterial",
     "sphinx.ext.autodoc",
     "sphinx.ext.mathjax",
     "sphinx.ext.viewcode",
@@ -25,43 +24,8 @@ master_doc = "index"
 # the project journal is in French and stays outside the docs
 exclude_patterns = ["_build", "*.fr.md", "Thumbs.db", ".DS_Store"]
 
-html_theme = "sphinx_immaterial"
+html_theme = "basic"
 html_title = "Auralis"
-html_logo = "_static/auralis.svg"
-html_favicon = html_logo
-html_static_path = ["_static"]
-html_extra_path = ["_extra/search.html"]
-html_css_files = ["auralis.css"]
-html_js_files = ["sections.js"]
-html_theme_options = {
-    "font": False,
-    "toc_title": "On this page",
-    "features": ["navigation.tabs", "navigation.footer"],
-    "globaltoc_collapse": True,
-    "palette": [
-        {
-            "media": "(prefers-color-scheme: light)",
-            "scheme": "default",
-            "primary": "white",
-            "accent": "amber",
-            "toggle": {"icon": "material/weather-night", "name": "Use dark mode"},
-        },
-        {
-            "media": "(prefers-color-scheme: dark)",
-            "scheme": "slate",
-            "primary": "black",
-            "accent": "amber",
-            "toggle": {"icon": "material/weather-sunny", "name": "Use light mode"},
-        },
-    ],
-}
-
-# Keep method names in the page outline and omit individual arguments.
-object_description_options = [
-    ("py:.*", {"include_in_toc": False, "include_fields_in_toc": False}),
-    ("py:(method|classmethod|function)", {"include_in_toc": True}),
-]
-
 autodoc_member_order = "bysource"
 autodoc_typehints = "none"
 autodoc_default_options = {"members": True, "undoc-members": False}
@@ -85,3 +49,9 @@ def function_links(app, doctree):
 
 def setup(app):
     app.connect("doctree-read", function_links, priority=400)
+
+    sys.path.insert(0, os.path.dirname(__file__))
+    from site_theme import publish, write_article
+
+    app.connect("html-page-context", write_article)
+    app.connect("build-finished", publish)

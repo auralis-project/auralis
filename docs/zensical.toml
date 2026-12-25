@@ -1,0 +1,111 @@
+[project]
+site_name = "Auralis"
+site_description = "Room acoustics simulation, numerical methods and validation"
+use_directory_urls = false
+repo_url = "https://github.com/auralis-project/auralis"
+repo_name = "auralis"
+extra_css = ["auralis.css"]
+extra_javascript = ["sections.js", "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"]
+nav = [
+  { "Auralis" = "index.md" },
+  { "Getting started" = [
+    "getting-started/index.md",
+    { "Installation" = "getting-started/installation.md" },
+    { "First simulation" = "getting-started/quickstart.md" },
+    { "Native builds" = "getting-started/native.md" },
+    { "MCP setup" = "scripting/mcp.md" },
+    { "Notebooks" = [
+      "getting-started/tutorials.md",
+      { "First room" = "tutorials/01_first_room.md" },
+      { "BRAS seminar room" = "tutorials/02_bras_seminar_room.md" },
+      { "Materials and waves" = "tutorials/03_materials_and_wave_solver.md" },
+      { "Impulse responses" = "tutorials/04_impulse_response_parameters.md" },
+    ] },
+    { "Troubleshooting" = "reference/troubleshooting.md" },
+  ] },
+  { "Simulation" = [
+    "user-guide/index.md",
+    { "Import a model" = "user-guide/models.md" },
+    { "Assign materials" = "user-guide/materials.md" },
+    { "Sources and listeners" = "user-guide/sources-receivers.md" },
+    { "Simulation modes" = "user-guide/simulation-settings.md" },
+    { "Read results" = "user-guide/results.md" },
+    { "Listen" = "user-guide/listening.md" },
+    { "Compare designs" = "user-guide/parametric-studies.md" },
+  ] },
+  { "Acoustics" = [
+    "engine/index.md",
+    { "Overview" = "engine/overview.md" },
+    { "Wave solver" = "engine/wave-solver.md" },
+    { "Ray tracing" = "engine/geometrical-solver.md" },
+    { "Crossover" = "engine/hybrid.md" },
+    { "Directivity" = "engine/directivity-from-geometry.md" },
+    { "Motion" = "engine/moving-sources.md" },
+    { "Spatial audio" = "engine/binaural-ambisonics.md" },
+    { "Outdoor sound" = "engine/outdoor-ground.md" },
+    { "Weather" = "engine/outdoor-weather.md" },
+    { "Turbulence" = "engine/outdoor-turbulence.md" },
+    { "GPUs and large scenes" = "engine/large-scenes.md" },
+    { "Equations" = "engine/equations.md" },
+    { "Glossary" = "reference/glossary.md" },
+    { "References" = "reference/bibliography.md" },
+  ] },
+  { "Validation" = [
+    "validation/index.md",
+    { "BRAS measurements" = "validation/bras-results.md" },
+    { "Treble comparison" = "validation/bras-repeat.md" },
+    { "Solver accuracy" = "validation/exact-solutions.md" },
+    { "Data and licences" = "reference/data-licences.md" },
+  ] },
+  { "API reference" = [
+    "scripting/index.md",
+    { "Room and Material" = "scripting/rooms.md" },
+    { "Source and Receiver" = "scripting/positions.md" },
+    { "Simulation" = "scripting/python-api.md" },
+    { "Results and audio" = "scripting/results.md" },
+    { "Devices" = "scripting/devices.md" },
+    { "Spatial fields" = "scripting/fields.md" },
+    { "Microphones and sensors" = "scripting/sensor.md" },
+    { "Wave probes" = "scripting/wave-probes.md" },
+    { "Vary and Study" = "scripting/studies.md" },
+    { "Model readers" = "scripting/models.md" },
+    { "Material library" = "scripting/materials-library.md" },
+    { "Engine functions" = "scripting/api-reference.md" },
+    { "Engine settings" = "reference/settings.md" },
+    { "Environment" = "reference/environment.md" },
+    { "Command line" = "scripting/cli.md" },
+    { "Physics checks" = "scripting/validation.md" },
+    { "MCP tools" = "scripting/mcp-tools.md" },
+    { "JSON manifests" = "scripting/manifests.md" },
+  ] },
+]
+
+[project.theme]
+variant = "modern"
+logo = "auralis.svg"
+favicon = "auralis.svg"
+features = ["content.code.copy", "navigation.sections", "navigation.indexes",
+            "navigation.footer", "navigation.path", "navigation.top", "search.highlight"]
+
+[project.theme.font]
+text = "Inter"
+code = "JetBrains Mono"
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.markdown_extensions]
+attr_list = {}
+toc.permalink = true
+toc.toc_depth = 2

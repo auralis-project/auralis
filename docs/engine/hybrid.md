@@ -1,15 +1,21 @@
-# Joining the two bands
+# Crossover
 
-The crossover sets how much each solver contributes at each frequency.
-The wave filter fades out as the ray filter fades in. Their gains add up to one.
+A complementary pair of filters combines the pressure spectra of the wave and
+geometrical solvers.
 
-![Wave and ray filter gains with a 500 Hz crossover](../figures/crossover.svg)
+$$
+P(f) = H_{\mathrm{LP}}(f)P_{\mathrm{wave}}(f)
+     + [1-H_{\mathrm{LP}}(f)]P_{\mathrm{geo}}(f).
+$$
 
-At **500 Hz** in this example, the gains are equal. When the two solvers agree,
-the blend keeps the same amplitude.
+![Filter gains for a 500 Hz transition](../figures/crossover.svg)
 
-In **Default** mode Auralis chooses the frequency. Use **Advanced** to set it
-yourself.
+At the transition both gains are 0.5. Equal complex pressures reconstruct exactly.
+A phase difference can reduce the combined magnitude.
+
+## Transition frequency
+
+Default mode estimates the transition. In advanced mode, specify it in Hz.
 
 ```python
 sim = auralis.Simulation(room, [source], [receiver], mode="advanced", transition_hz=500)

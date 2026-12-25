@@ -1,15 +1,19 @@
-# Wave-based solver (FDTD)
+# Wave solver (FDTD)
 
-In a room, bass can sound loud at one seat and weak at the next.
-The wave solver tracks pressure on a grid to capture these differences.
+The finite-difference time-domain solver discretizes the acoustic wave equation
+on a Cartesian grid. For transition frequency $f_c$, sound speed $c$ and $N$
+points per wavelength, the target spacing is
 
-![Room modes compared with the exact frequencies of a box](../figures/verification/box_modes.png)
+$$
+h = \frac{c}{1.5\,N f_c}.
+$$
 
-The peaks are room modes. In a simple box, we can calculate where they
-should fall and [check the solver](../validation/exact-solutions.md#wave-solver).
+With $c=343$ m/s, $N=9$ and $f_c=500$ Hz, $h$ is approximately 51 mm.
 
-With a 500 Hz crossover, each grid cell is about **5 cm** wide at the default
-resolution. A finer grid takes more memory. [Check the cost](large-scenes.md).
+![Numerical and analytical eigenfrequencies of a rectangular room](../figures/verification/box_modes.png)
+
+[Stability and dispersion](equations.md#stability-and-dispersion) ·
+[Modal errors](../validation/exact-solutions.md#wave-solver) · [Memory](large-scenes.md)
 
 ## Low frequencies
 
