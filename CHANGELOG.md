@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+- Add rigid sphere and BEM device models, DRTF filters and SOFA support.
+- Extend Ambisonic wave probes to order 10.
+- Add adaptive acoustic fields, dynamic scenes and microphone electronics.
+- Support multisource GPU streaming and hybrid decoding in `AcousticSensor`.
+- Expand physical validation with BRAS and HUTUBS.
+- Simplify documentation navigation and API parameter tables.
+
+Linux only. The x86_64 wheel includes the CPU library. Build from source for CUDA.
+
 ## 0.1.0
 
 First public release of Auralis.

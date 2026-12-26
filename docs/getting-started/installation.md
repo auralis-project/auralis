@@ -1,12 +1,18 @@
 # Installation
 
-Requires Linux and Python 3.9 or later. Install `auralis-acoustics` from GitHub.
-The distribution is currently unavailable on PyPI. The command `pip install auralis`
-selects an unrelated [text-to-speech project](https://pypi.org/project/auralis/).
+Requires Linux and Python 3.9 or later.
+
+```bash
+python -m pip install auralis-acoustics
+auralis info
+```
+
+Use `import auralis` in Python. The command `pip install auralis` installs
+an unrelated [text-to-speech project](https://pypi.org/project/auralis/).
 
 ## Linux CPU wheel
 
-Download the `linux_x86_64.whl` file from
+Download the `manylinux` wheel for x86_64 from
 [GitHub Releases](https://github.com/auralis-project/auralis/releases).
 The wheel includes the native CPU library.
 

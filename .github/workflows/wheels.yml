@@ -2,8 +2,8 @@ name: wheels
 
 on:
   workflow_dispatch:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -23,12 +23,17 @@ jobs:
           AURALIS_BUILD_CUDA: "0"
           AURALIS_BUILD_EMU: "0"
         run: |
-          python -m pip install --upgrade pip build
+          python -m pip install --upgrade pip build "auditwheel>=6.8" patchelf twine
           python -m build
+          auditwheel repair -w packages dist/*.whl
+          mv dist/*.tar.gz packages/
+          python -m twine check --strict packages/*
       - name: Check the installed wheel outside the source tree
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         shell: bash
         run: |
-          python -m pip install dist/*.whl
+          python -m pip install packages/*.whl
           cd "$RUNNER_TEMP"
           python -m pip check
           auralis info
@@ -41,19 +46,43 @@ jobs:
 
           assert native_available(), "Missing CPU library"
           assert version("auralis-acoustics") == auralis.__version__
-          if os.environ["GITHUB_REF_TYPE"] == "tag":
+          if os.environ["GITHUB_EVENT_NAME"] == "release":
               expected = "v" + auralis.__version__
-              assert os.environ["GITHUB_REF_NAME"] == expected, f"Expected tag {expected}"
+              assert os.environ["RELEASE_TAG"] == expected, f"Expected tag {expected}"
           PY
       - uses: actions/upload-artifact@v7
         with:
-          path: dist/*.whl
-          archive: false
+          name: distributions
+          path: packages/
           if-no-files-found: error
           retention-days: 14
-      - uses: actions/upload-artifact@v7
+
+  assets:
+    needs: wheel
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
         with:
-          path: dist/*.tar.gz
-          archive: false
-          if-no-files-found: error
-          retention-days: 14
+          name: distributions
+          path: dist
+      - run: gh release upload "$RELEASE_TAG" dist/* --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+
+  publish:
+    needs: assets
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: distributions
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
