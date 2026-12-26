@@ -37,20 +37,20 @@ def _special():
 
 @dataclass
 class Turbulence:
-    """Statistics of the fluctuating index of refraction mu along a path.
+    """Refractive index fluctuations along a sound path.
 
-    mu2: variance of its scalar part, from temperature: sigma_T^2 / (4 T0^2).
-    mu2_wind: variance of the wind part, (sigma_u / c0)^2 with sigma_u the standard deviation of
-    the wind component along the path. Its correlations are those of a solenoidal field.
-    scale: the length of the spectrum, in m. Gaussian: L0 of the correlation exp(-r^2 / L0^2),
-    the outer scale of Clifford and Lataitis. Von Karman: its length l_K.
-    half_separation: halve the path separation, which Daigle found closer to measurements.
-    cn2, cv2: structure parameters of the index (m^-2/3) and of the wind (m^4/3 s^-2) for the
-    scattering into shadow zones. None: from mu2, mu2_wind and scale through the inertial range
-    of a von Karman spectrum (C^2 = 1.91 sigma^2 scale^(-2/3)), whatever the spectrum above.
-    shadow_floor: add the energy scattered into the shadow of a screen or of upward refraction.
-    With the von Karman spectrum its cross-section stops growing at eddies larger than scale.
-    ground_image_energy: energy reflection of the ground for the scattered paths (1: rigid).
+    Both variances are dimensionless. Zero disables the corresponding fluctuation.
+
+    Args:
+        mu2: Variance due to temperature.
+        mu2_wind: Variance due to wind along the path.
+        scale: Positive correlation length in metres.
+        spectrum: Correlation model, ``gaussian`` or ``von_karman``.
+        half_separation: Halve the separation used in the coherence calculation.
+        cn2: Index structure parameter (m⁻²⁄³). None infers it from temperature variance.
+        cv2: Wind structure parameter (m⁴⁄³ s⁻²). None infers it from wind variance.
+        shadow_floor: Include scattering into screen and refraction shadows.
+        ground_image_energy: Ground energy reflection factor from 0 to 1. Use 1 for rigid ground.
     """
     mu2: float = 0.0
     mu2_wind: float = 0.0
@@ -143,13 +143,15 @@ def plane_correlation(x, spectrum: str, wind: bool = False):
 
 
 def spherical_correlation(h, scale: float, spectrum: str, wind: bool = False, shift=0.0):
-    """Phase correlation of two paths from one point source that part linearly.
+    """Mean phase correlation of two paths diverging linearly from one source.
 
-    h is their largest separation in m, at the receiver end. The result is the mean of
-    plane_correlation over the path. shift is an extra transverse offset, the same all along
-    (frozen eddies carried by the wind). For the scalar Gaussian without shift this is
-    Eq. 10.20 of Attenborough, Li and Horoshenkov, Predicting Outdoor Sound (2007):
-    sqrt(pi)/2 (L0/h) erf(h/L0)."""
+    Args:
+        h: Maximum separation at the receiver (m).
+        scale: Correlation length (m).
+        spectrum: Correlation model, ``gaussian`` or ``von_karman``.
+        wind: Use the solenoidal wind correlation.
+        shift: Uniform transverse displacement of the eddies (m).
+    """
     h = np.asarray(h, dtype=np.float64)
     shift = np.asarray(shift, dtype=np.float64)
     if spectrum == "gaussian" and not np.any(shift):
@@ -196,10 +198,15 @@ def decorrelation(h, turb: Turbulence, shift=0.0):
 
 
 def coherence(f, R: float, h: float, turb: Turbulence, c: float):
-    """Coherence factor T of the cross term of two paths, Eq. 10.17.
+    """Return the factor multiplying the interference term of two paths.
 
-    T = exp(-sigma^2 (1 - rho)), with sigma^2 = A phase_variance. f is in Hz, R is the range
-    and h the largest path separation in m, halved when turb.half_separation is set."""
+    Args:
+        f: Frequency (Hz).
+        R: Propagation range (m).
+        h: Maximum path separation before any halving (m).
+        turb: Turbulence statistics.
+        c: Sound speed (m/s).
+    """
     if turb.half_separation:
         h = 0.5 * h
     sig2 = a_factor(f, R, turb.scale, c) * phase_variance(f, R, turb, c)
@@ -213,12 +220,17 @@ def separation_two_path(hs: float, hr: float) -> float:
 
 
 def mean_square_two_path(f, hs: float, hr: float, d: float, Q, T, c: float):
-    """Mean-square pressure of a direct and a ground-reflected wave, Eq. 10.15.
+    """Return mean-square pressure for direct and reflected waves with unit source strength.
 
-    For a unit source with 1/R spreading:
-    ``1/R1^2 + |Q|^2/R2^2 + 2 |Q|/(R1 R2) cos(k (R2 - R1) - theta) T``, with
-    ``Q = |Q| exp(i theta)`` in the engine convention exp(+j w t). The book's theta has the
-    sign of its exp(-i w t)."""
+    Args:
+        f: Frequency (Hz).
+        hs: Source height (m).
+        hr: Receiver height (m).
+        d: Horizontal range (m).
+        Q: Complex reflection factor for the positive time convention.
+        T: Coherence factor of the two paths.
+        c: Sound speed (m/s).
+    """
     k = 2.0 * np.pi * np.asarray(f, dtype=np.float64) / c
     r1 = math.hypot(d, hs - hr)
     r2 = math.hypot(d, hs + hr)
@@ -343,13 +355,16 @@ def incoherent_fir(band_energy, fs: float, seed: int, spread: float = 0.010):
 # Scattering into shadow zones.
 
 def cross_section(theta, f, cn2: float, cv2: float, c: float, outer: Optional[float] = None):
-    """Scattering cross-section per unit volume and solid angle (1/m) of Kolmogorov turbulence.
+    """Return the scattering cross-section per unit volume and solid angle (m⁻¹).
 
-    Eq. 10.30 of Predicting Outdoor Sound:
-    1.52 k^(1/3) cos^2(theta) [0.13 C_n^2 + C_v^2 / (4 c^2) cos^2(theta/2)] (2 sin(theta/2))^(-11/3).
-    outer is the length of a von Karman spectrum, beyond which the eddies stop growing. The
-    Bragg wavenumber q = 2 k sin(theta/2) then sees (q^2 + 1/outer^2)^(-11/6) instead of
-    q^(-11/3), which bounds the forward lobe."""
+    Args:
+        theta: Scattering angle (rad).
+        f: Frequency (Hz).
+        cn2: Index structure parameter (m⁻²⁄³).
+        cv2: Wind structure parameter (m⁴⁄³ s⁻²).
+        c: Sound speed (m/s).
+        outer: Outer length (m) limiting forward scattering. None uses Kolmogorov scaling.
+    """
     th = np.asarray(theta, dtype=np.float64)
     k = 2.0 * np.pi * np.asarray(f, dtype=np.float64) / c
     s = np.maximum(2.0 * np.sin(0.5 * th), 1e-6)
@@ -402,26 +417,27 @@ def refraction_visibility(c0: float, gradient: float):
 def scattered_floor(zs: float, zr: float, d: float, turb: Turbulence, c: float, air_db_per_m,
                     bin_dt: float, n_bins: int, screen=None, refraction=None,
                     n=(150, 110, 110), extent: float = 4.0, freqs=CENTERS, info=None):
-    """Energy scattered by turbulence from a unit point source (free field 1/r^2) to a receiver,
-    per band and time bin, and its mean arrival direction per bin.
+    """Return scattered energy by band and time bin, and the mean direction per bin.
 
-    Single scattering in the common volume that both ends see, in bistatic form:
-    <p^2> = sum over source and image, receiver and image of int sigma(theta) / (r1^2 r2^2) dV.
-    It uses the cross-section of Eq. 10.30, straight paths and air absorption over r1 + r2.
-    Paths that bounce on the ground take the energy reflection ground_image_energy.
+    Specify a screen or refraction shadow. Near the direct path the single-scattering
+    model overestimates energy. Use the coherence model there.
 
-    The source is at (0, 0, zs), the receiver at (d, 0, zr) and the ground at z = 0.
-    screen=(x_e, z_e) or refraction=(c0, gradient) decides the visibility. With neither,
-    everything is lit and the result diverges near the direct line, since forward scattering
-    belongs to the coherence model. The volume spans `extent` times the range around the pair.
-    With the von Karman spectrum the cross-section has its outer length (cross_section).
-
-    info is an optional dict that receives the smallest scattering angle met
-    ("theta_min_deg"). Small angles mean forward scattering near the edge of the lit zone,
-    where single scattering overestimates: there is no extinction, and the Kolmogorov
-    cross-section grows without bound.
-
-    Returns (hist (len(freqs), n_bins), dirs (n_bins, 3) of local energy-weighted directions)."""
+    Args:
+        zs: Source height (m).
+        zr: Receiver height (m).
+        d: Horizontal range (m).
+        turb: Turbulence statistics, including ground reflection.
+        c: Sound speed (m/s).
+        air_db_per_m: Atmospheric loss per band (dB/m).
+        bin_dt: Time bin width (s).
+        n_bins: Number of time bins.
+        screen: Screen edge position and height in metres.
+        refraction: Ground sound speed (m/s) and vertical gradient (s⁻¹).
+        n: Integration grid dimensions.
+        extent: Integration span as a multiple of the range.
+        freqs: Band centre frequencies (Hz).
+        info: Optional output dictionary for the minimum scattering angle in degrees.
+    """
     cn2, cv2 = turb.structure_parameters(c)
     air = np.asarray(air_db_per_m, dtype=np.float64) * (math.log(10.0) / 10.0)
     freqs = np.asarray(freqs, dtype=np.float64)
@@ -571,20 +587,18 @@ class Fluctuations:
 def fluctuation_series(paths: Sequence, turb: Turbulence, duration: float, c: float,
                        advection: float = 1.0, rate: float = 200.0, ref_hz: float = 1000.0,
                        seed: int = 0) -> Fluctuations:
-    """Gaussian time series of the travel time of each path and of a common log-amplitude.
+    """Generate correlated travel times and a shared log-amplitude on a uniform time grid.
 
-    The phase of a path is k times the line integral of the index of refraction, so its
-    fluctuation is a travel-time fluctuation of variance A 2 R <mu^2> L / c^2, the same at
-    every frequency (A of Eq. 10.19 at ref_hz). Frozen eddies carried across the paths at
-    `advection` m/s give the time correlation. Two paths at separation h and time lag tau have
-    the correlation spherical_correlation(h, shift=advection * tau). At zero lag the ensemble
-    mean of the cross term of two paths is then exactly the coherence factor of Eq. 10.17.
-
-    The log-amplitude chi is common to all paths, so it leaves that factor intact. Its
-    variance is the share 1 - A of the phase variance at ref_hz (the diffraction regime splits
-    it equally), capped at the saturation of strong scattering. The series come from a
-    circulant embedding of the space-time covariance, so the statistics are exact on the
-    sampled grid."""
+    Args:
+        paths: Path polylines with coordinates in metres.
+        turb: Turbulence statistics.
+        duration: Signal duration (s).
+        c: Sound speed (m/s).
+        advection: Positive transverse speed of the frozen eddies (m/s).
+        rate: Sampling rate of the fluctuations (Hz).
+        ref_hz: Frequency used to split phase and amplitude variance (Hz).
+        seed: Random seed.
+    """
     paths = [np.asarray(p, dtype=np.float64) for p in paths]
     n_p = len(paths)
     if n_p == 0:
@@ -641,12 +655,19 @@ def event_paths(events, src, rcv) -> List[np.ndarray]:
 
 def render_fluctuating(dry, fs: int, events, adm_table, fl: Fluctuations, tail=None,
                        seed: int = 0):
-    """Mono render of a dry signal through the deterministic events of a static bake.
+    """Render a mono signal with variable path delays and a shared gain.
 
-    Each event is read through a variable delay line that follows its fluctuating travel
-    time, and all are scaled by the common gain. tail is an optional IR of the late field,
-    added unmodulated. The events must not carry the mean coherence loss (BakeConfig.turbulence
-    off), since the fluctuations produce it."""
+    Disable mean turbulence loss in the static simulation to avoid applying it twice.
+
+    Args:
+        dry: Mono input samples.
+        fs: Audio sample rate (Hz).
+        events: Deterministic arrivals from the static simulation.
+        adm_table: Surface admittance table.
+        fl: Fluctuating travel times and gain.
+        tail: Optional late impulse response, added without modulation.
+        seed: Random seed.
+    """
     from ..rendering.ir_synthesis import synthesize_mono
     from ..rendering.motion import _vdelay
     if any(getattr(ev, "turbulent", None) is not None for ev in events):

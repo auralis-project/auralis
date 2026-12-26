@@ -1109,13 +1109,20 @@ def ensemble_low_bands(scene: SceneData, sources: List[SourceDef],
                        receivers: List[ReceiverDef], config: BakeConfig = None,
                        fallback: bool = False, domain_sources: Optional[List[SourceDef]] = None,
                        progress: Optional[Callable[[int, int], None]] = None) -> dict:
-    """Wave band of every source for all receivers: {source name: (low, error)} as
-    source_low_bands gives them, by the path of wave_plan. The direct path is
-    source_low_bands itself, source by source. The reciprocal path (reciprocal_low_bands)
-    falls back to it, loudly, for a source it cannot place and for every source when a
-    listener's run is impossible (probe outside the air, grid too large). An unstable wave
-    band (the watchdog's RuntimeError) with `fallback` fails every source, as each direct
-    run on that grid would."""
+    """Return each source's wave band and error for all receivers.
+
+    If reciprocal placement fails, the solver warns and uses direct runs for the
+    affected sources. An unstable reciprocal grid affects all point sources.
+
+    Args:
+        scene: Scene geometry and materials.
+        sources: Sources to simulate.
+        receivers: Listener probes.
+        config: Simulation settings.
+        fallback: Report a failed wave band per source instead of raising a runtime error.
+        domain_sources: Sources defining the reciprocal grid. None uses all input sources.
+        progress: Callback receiving the run index and total run count.
+    """
     cfg = config or BakeConfig()
     plan = wave_plan(scene, sources, receivers, cfg)
     out = {}

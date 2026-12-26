@@ -225,18 +225,21 @@ class Model:
 
 
 def load_model(path, unit="m", up_axis="z", ifc_space=None, ifc_exclude=None):
-    """Read a model file into a `Model` (metres, Z up). The extension selects the reader.
+    """Read a model in metres with Z up. The file extension selects the reader.
 
-    unit: "m", "cm" or "mm", the unit of the file's coordinates (OBJ, Par, DXF, 3DM).
-    up_axis: "z" or "y". A Y-up model is turned Z-up (OBJ, Par, DXF, 3DM).
-    ifc_space: GlobalId of an IfcSpace whose closed shell becomes the room, each face on the
-    layer of the nearest building element. Several GlobalIds (a list, or one comma-separated
-    string) join their spaces into one room (coupled rooms): faces where two spaces touch
-    are open, and an opening element between two chosen spaces is an open passage unless a
-    window fills it. None reads the building elements themselves.
-    ifc_exclude: IFC classes left out (default: ifc.DEFAULT_EXCLUDE).
-    IFC and SketchUp files are in metres with Z up by definition. Formats that need an
-    optional package raise ImportError naming it when it is missing."""
+    Unit and axis overrides apply to OBJ, Par, DXF and 3DM. IFC and SketchUp use metres
+    and Z up. Missing optional readers raise ImportError.
+
+    An IFC space takes its layers from the nearest building elements. Joining spaces
+    opens their shared faces and connecting passages unless a window fills the opening.
+
+    Args:
+        path: Model file.
+        unit: Coordinate unit, ``m``, ``cm`` or ``mm``.
+        up_axis: Vertical axis, ``z`` or ``y``.
+        ifc_space: Space GlobalId, list or comma-separated IDs. None reads building elements.
+        ifc_exclude: IFC classes to skip. None uses ``ifc.DEFAULT_EXCLUDE``.
+    """
     path = os.fspath(path)
     check_frame(unit, up_axis)
     v, f, fl, names, notes, rep, fmt = _read_any(path, unit, up_axis, ifc_space, ifc_exclude)

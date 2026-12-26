@@ -58,6 +58,25 @@ level = res.level_re_free_field()[:, 0]     # dB, one value per range step
 .. autofunction:: auralis.engine.propagation.pe.transfer_function
 ```
 
+<details>
+<summary>Phase screen and range of validity</summary>
+
+Each step propagates the direct, reflected and surface waves in a uniform
+atmosphere. Half the phase correction is applied on each side of the step.
+For local wavenumber $k(z)$ and reference wavenumber $k_a$, the corrections
+per metre are
+
+$$
+\Delta k_{\mathrm{linear}}=k(z)-k_a, \qquad
+\Delta k_{\mathrm{quadratic}}=\frac{k(z)^2-k_a^2}{2k_a}.
+$$
+
+The linear form is exact for horizontal propagation. Both starters assume
+normal incidence for the image source. This approximation loses accuracy
+within a fraction of a wavelength of soft ground.
+
+</details>
+
 ## Curved rays
 
 ```python

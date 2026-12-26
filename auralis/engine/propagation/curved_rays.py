@@ -143,19 +143,19 @@ def _make_ray(fr, rho, xc1, n, s2, r, zs, zr, c0, g):
 
 def eigenrays(r: float, zs: float, zr: float, c0: float, gradient: float,
               max_bounces: Optional[int] = None) -> List[Eigenray]:
-    """All rays from a source at height zs to a receiver at height zr, at horizontal range r.
+    """Find circular ray paths over flat ground in a linear sound speed profile.
 
-    The profile is c(z) = c0 + gradient z over a flat reflecting ground. In a linear profile
-    the rays are arcs of circles centred where c would vanish (Salomons, Computational
-    Atmospheric Acoustics, 2001; Attenborough, Li and Horoshenkov, Predicting Outdoor Sound,
-    2007, ch. 11). The direct ray is the circle through both points, and reflected rays chain
-    equal arcs at mirrored angles. In upward refraction (gradient < 0) there is at most one
-    reflection, and no direct ray in the shadow zone. In downward refraction rays may bounce
-    many times.
+    Upward refraction allows at most one bounce and no direct ray in the shadow.
+    Downward refraction allows repeated bounces. Ray amplitudes diverge at caustics.
 
-    Travel times are closed forms. Amplitudes come from the ray tube, with
-    p^2 = c_r cos(theta_s) / (c_s r abs(dr/dtheta_s) sin(theta_r)) for a unit source. Rays at
-    a caustic have infinite amplitude, since ray theory does not hold there."""
+    Args:
+        r: Horizontal range (m).
+        zs: Source height (m).
+        zr: Receiver height (m).
+        c0: Sound speed at ground level (m/s).
+        gradient: Vertical sound speed gradient (s⁻¹). Negative bends rays upward.
+        max_bounces: Optional limit on ground reflections.
+    """
     r, zs, zr, c0, g = float(r), float(zs), float(zr), float(c0), float(gradient)
     if r <= 0.0 or zs < 0.0 or zr < 0.0:
         raise ValueError("range must be positive and heights above the ground")

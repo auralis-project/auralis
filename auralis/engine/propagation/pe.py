@@ -105,37 +105,30 @@ def gfpe(frequency: float, source_height: float, max_range: float, heights,
          layer_wavelengths: float = 50.0, layer_strength: float = 1.0,
          starter: str = "wide", screen: str = "linear",
          record_every: int = 1) -> PEResult:
-    """Sound field of a point source above a flat, locally reacting ground in a vertically
-    stratified atmosphere, by the Green's function parabolic equation.
+    """Compute a single-frequency field by the Green's function parabolic equation.
 
-    Two-dimensional in range and height, one frequency, axisymmetric about the source. Each
-    range step propagates the field exactly in a uniform atmosphere above the impedance plane
-    (direct and reflected plane waves through FFTs, plus the surface wave pole). It then
-    applies the sound speed profile as a phase screen, half before and half after (Gilbert
-    and Di, JASA 94, 1993; Salomons, Computational Atmospheric Acoustics, 2001). The
-    homogeneous step is exact at all angles. The phase screen holds within about 30 degrees of
-    the horizontal. screen="linear" advances each height by k(z) - k_a, which is exact for a
-    wave running horizontally there (turning points). "quadratic" uses the classical
-    (k^2 - k_a^2) / (2 k_a), which drifts when the sound speed changes by tens of percent.
+    Assume flat, locally reacting ground and a vertically stratified atmosphere.
+    Use results beyond three wavelengths and within about 30° of horizontal.
 
-    Parameters:
-
-    - frequency in Hz, source_height and max_range in m.
-    - heights: output heights in m. The first one lies exactly on the grid.
-    - profile: effective sound speed, uniform 343 m/s by default.
-    - ground: see ground_admittance. air_db_per_m: atmospheric absorption.
-    - c_ref: reference sound speed, the ground value by default.
-    - dz, dr: grid steps, lambda / 10 and 5 lambda by default.
-    - z_top: height where the absorbing layer starts. By default 30 wavelengths, at least
-      200 m and three times the highest point. The layer is layer_wavelengths thick and adds
-      up to layer_strength Np/m of loss, growing as the square of the depth into it.
-    - starter: "wide" (Salomons' wide-angle Gaussian) or "gaussian". Both add an image source
-      with the normal-incidence plane-wave reflection factor. That factor is off when the
-      source is within a fraction of a wavelength of a soft ground (0.4 dB over snow at
-      100 Hz with the source at 1 m, 0.06 dB at 2 m).
-    - record_every: keep every n-th range step. The last one is always kept.
-
-    Results hold from about three wavelengths of range."""
+    Args:
+        frequency: Source frequency (Hz).
+        source_height: Point source height (m).
+        max_range: Maximum horizontal range (m).
+        heights: Output heights (m). The first lies on the grid.
+        profile: Effective sound speed profile. None gives a uniform 343 m/s.
+        ground: Ground model passed to ``ground_admittance``.
+        air_db_per_m: Atmospheric loss (dB/m).
+        c_ref: Reference speed (m/s). None uses the ground value.
+        dz: Vertical step (m). None uses one tenth of a wavelength.
+        dr: Range step (m). None uses five wavelengths.
+        z_top: Absorber base (m). Defaults to the largest of 30 wavelengths, 200 m and
+            three times the highest point.
+        layer_wavelengths: Absorber thickness in wavelengths.
+        layer_strength: Peak loss (Np/m), increasing quadratically with depth.
+        starter: Initial field, ``wide`` or ``gaussian``.
+        screen: Phase correction, ``linear`` or ``quadratic``.
+        record_every: Save every nth range step and always the last.
+    """
     f = float(frequency)
     zs = float(source_height)
     prof = profile if profile is not None else homogeneous(343.0)

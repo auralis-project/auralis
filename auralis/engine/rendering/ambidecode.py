@@ -103,13 +103,20 @@ def _magls_spectra(order, h, fs, dirs, f_cut, latency=0.0):
 
 def decoder_filters(order, fs, speed_of_sound=343.0, n_taps=256, hrtf_set=None,
                     crossover_hz=CROSSOVER_HZ, method="dual"):
-    """Binaural decoding filters (n_ch, 2, n_taps) and the latency in samples they add.
+    """Return binaural filters of shape (channels, 2, taps) and latency in samples.
 
-    Each ear is ear_e = sum_ch filters[ch, e] * ambi_ch. hrtf_set is a measured head, or
-    None for the engine's head model. method "dual" uses virtual loudspeakers, with mode
-    matching below crossover_hz and max-rE above. method "magls" is fitted on the HRTFs with
-    magnitude least squares above magls_cutoff: the interaural phase that the order cannot
-    follow is given up for the magnitudes."""
+    Dual decoding uses mode matching below the crossover and max-rE above it.
+    MagLS fits high-frequency magnitudes when the order cannot resolve phase.
+
+    Args:
+        order: Ambisonic order.
+        fs: Sample rate (Hz).
+        speed_of_sound: Sound speed (m/s).
+        n_taps: Filter length in samples.
+        hrtf_set: Measured head responses. None uses the model head.
+        crossover_hz: Transition frequency for dual decoding (Hz).
+        method: Decoder, ``dual`` or ``magls``.
+    """
     if hrtf_set is not None:
         # A measured event FIR is about twice its taps, centred: leave room after the latency.
         n_ev = min(2 * int(hrtf_set.n_taps) + 1, 449)

@@ -42,21 +42,20 @@ def _field(obj, key, default=None):
 
 
 class Material:
-    """Acoustic material of a layer, per octave band 125 Hz - 8 kHz.
+    """Acoustic properties of a surface from 125 Hz to 8 kHz.
 
-    absorption: 7 random-incidence alphas (or one value for all bands), 0-1.
-    scattering: one value or 7 values, 0-1 (share of the reflected energy scattered).
-    transmission: one value or 7 values, 0-1 (share of the energy passing through).
-    name: optional name, shown in tables.
-    absorption_63: optional alpha at 63 Hz, used by the wave solver only.
-    physical: optional physical model in the material library's format, for example
-    {"type": "porous", "model": "miki", "sigma": ..., "thickness_mm": ..., "air_gap_mm": ...}.
-    The wave solver and the complex reflections use it, the rays keep `absorption`.
-    absorption_thirds: optional {"f", "alpha"} third-octave table behind `absorption`. The
-    wave solver follows it instead of the octaves.
+    Use one coefficient or seven octave values between 0 and 1 for each energy fraction.
+    The wave solver infers a physical model when only absorption is available.
 
-    In the wave solver, a material given by alpha only gets the physical model that
-    reproduces its alphas (the engine's material inference)."""
+    Args:
+        absorption: Random-incidence absorption coefficient.
+        scattering: Fraction of reflected energy scattered.
+        transmission: Fraction of incident energy transmitted.
+        name: Label in result tables.
+        absorption_63: Absorption at 63 Hz for the wave solver.
+        physical: Impedance model for waves and complex reflections. Rays use absorption.
+        absorption_thirds: Third-octave table (``f``, ``alpha``) overriding octaves for waves.
+    """
 
     def __init__(self, absorption, scattering=0.1, transmission=0.0, name=None,
                  absorption_63=None, physical=None, absorption_thirds=None):
@@ -81,11 +80,18 @@ class Material:
     @classmethod
     def porous(cls, sigma, thickness_mm, air_gap_mm=0.0, model="miki", scattering=0.1,
                name=None):
-        """A porous layer on a rigid backing, with an optional air gap behind it.
+        """Create a porous layer on rigid backing with an optional air gap.
 
-        sigma: flow resistivity (Pa s/m^2, 200 - 5e6). thickness_mm, air_gap_mm: in mm.
-        model: "miki" or "jca". scattering, name: as for Material. The wave solver uses the
-        model's complex impedance, the rays its diffuse-field alphas."""
+        Waves use the complex impedance. Rays use diffuse-field absorption.
+
+        Args:
+            sigma: Flow resistivity in Pa s/m², from 200 to 5 × 10⁶.
+            thickness_mm: Layer thickness (mm).
+            air_gap_mm: Air gap behind the layer (mm).
+            model: Impedance model, ``miki`` or ``jca``.
+            scattering: Fraction of reflected energy scattered.
+            name: Label in result tables.
+        """
         from .engine.acoustics import poromat
         model = str(model or "miki").lower()
         if model not in ("miki", "jca"):

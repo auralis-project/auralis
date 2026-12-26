@@ -86,15 +86,25 @@ def _as_2d(x):
 
 
 class PairResult:
-    """The responses and parameters of one source-receiver pair.
+    """Impulse responses and room parameters for one source and receiver.
 
-    ir: binaural impulse response (n, 2), left and right ear. omni: omnidirectional response
-    (n,), the ambisonic W channel the parameters are measured on. ambisonic: (n, channels)
-    ACN/SN3D, or None. fs: sample rate (Hz). parameters: room parameters, one value per
-    octave 125 Hz - 8 kHz (None where undefined), or one overall value (SPL_dba ...). T20,
-    T30 and EDT are in s, C50, C80, G_db, SPL_db and LJ_db in dB, Ts_ms in ms. D50, JLF and
-    STI go from 0 to 1. solver_omni: {"geo", "wave"} omni response of each solver before the
-    crossover (hybrid only)."""
+    Parameters are per octave from 125 Hz to 8 kHz or broadband. Undefined values are None.
+
+    Args:
+        source: Source name.
+        receiver: Receiver name.
+        ir: Left and right impulse responses, shape ``(samples, 2)``.
+        fs: Sample rate (Hz).
+        parameters: Room metrics measured on the omnidirectional response.
+        ambisonic: ACN/SN3D response, shape ``(samples, channels)``.
+        omni: Mono response. Defaults to the W channel or the stereo mean.
+        solver_omni: Geometrical and wave responses before the hybrid crossover.
+        transition_hz: Crossover frequency (Hz).
+        engine_used: Solver information for this pair.
+        source_id: Source identifier, defaulting to its name.
+        receiver_id: Receiver identifier, defaulting to its name.
+        bake_result: Underlying engine result.
+    """
 
     def __init__(self, source, receiver, ir, fs, parameters, ambisonic=None, omni=None,
                  solver_omni=None, transition_hz=None, engine_used=None, source_id=None,

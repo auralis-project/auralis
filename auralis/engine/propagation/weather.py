@@ -86,14 +86,21 @@ def effective(c_ground: float = 343.0, temperature_c: float = 20.0,
               lapse_rate: float = -0.0098, temperature_log: float = 0.0,
               wind_ref: float = 0.0, wind_height: float = 10.0, roughness: float = 0.1,
               wind_angle_deg: float = 0.0) -> SoundSpeedProfile:
-    """Effective sound speed c_eff(z) = c(T(z)) + u(z) cos(phi) from weather data.
+    """Build an effective sound speed profile from temperature and wind.
 
-    T(z) = T_ground + lapse_rate z + temperature_log ln(1 + z / roughness) (degC; the dry
-    adiabatic lapse rate is -0.0098 K/m, an inversion has lapse_rate > 0). c(T) scales the
-    ground value with sqrt(T / T_ground) in kelvin, so the engine's own speed of sound (dry or
-    humid) can be given as c_ground. u(z) is the neutral logarithmic wind profile through
-    wind_ref at wind_height. wind_angle_deg is the angle between the wind direction (where it
-    blows to) and the direction of propagation: 0 downwind, 180 upwind, 90 crosswind."""
+    Sound speed scales with the square root of absolute temperature. The profile
+    adds the component of logarithmic wind velocity along the propagation path.
+
+    Args:
+        c_ground: Sound speed at ground level (m/s).
+        temperature_c: Ground temperature (°C).
+        lapse_rate: Linear temperature gradient (K/m). Positive for an inversion.
+        temperature_log: Logarithmic temperature coefficient (K).
+        wind_ref: Wind speed at the reference height (m/s).
+        wind_height: Reference height (m).
+        roughness: Aerodynamic roughness length (m).
+        wind_angle_deg: Angle to propagation, 0° downwind, 90° crosswind or 180° upwind.
+    """
     t0 = float(temperature_c) + 273.15
     cg, a, bt = float(c_ground), float(lapse_rate), float(temperature_log)
     z0 = float(roughness)

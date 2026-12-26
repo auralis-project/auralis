@@ -19,14 +19,11 @@ __all__ = ["ALPHA_MAX", "BANDS_HZ", "LibraryMaterial", "categories", "get", "lib
 
 @dataclass(frozen=True)
 class LibraryMaterial:
-    """One library entry.
+    """Material coefficients and their provenance.
 
-    absorption: random-incidence alpha in the 7 octaves BANDS_HZ (125 Hz-8 kHz), clipped to
-    ALPHA_MAX (`clipped` says so). absorption_63: alpha at 63 Hz when the source gives it (the
-    wave band uses it), else None. scattering: one broadband scattering coefficient.
-    transmission: per octave (zero unless the source gives it). physical: the physical model
-    behind the curve when there is one (grounds), else None. source and license name where
-    the data comes from. redistributable is False for local-only libraries (Odeon)."""
+    Absorption covers seven octaves from 125 Hz to 8 kHz. The clipped flag indicates
+    a value capped at ALPHA_MAX. Local entries have redistributable set to False.
+    """
     id: str
     name: str
     library: str

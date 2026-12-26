@@ -30,14 +30,17 @@ from .crossover import (
 
 
 def surface_taps(grid, scene, mat_k: int):
-    """(cells, weights) of a vibrating surface of material mat_k.
+    """Return air cells and source weights for a vibrating surface.
 
-    The faces between an air cell and a solid cell whose nearest triangle (from the face
-    centre, within two cells) is of material mat_k, each weighted by abs(n . axis) of that
-    triangle (its true area). Weights are summed per air cell, normalised to 1 (the volume
-    velocity of the unit point source) and divided by the cells' volumes phi.
-    The material comes from the geometry, not the voxels: an edge cell holds one material
-    only, so part of the rim would be missed and a uniform wall would excite transverse modes."""
+    The nearest triangle within two cells identifies each face material. This keeps
+    the rim of a vibrating surface even where a voxel contains several materials.
+    Weights use projected area and sum to one before division by cell volume.
+
+    Args:
+        grid: Wave solver grid.
+        scene: Triangulated geometry.
+        mat_k: Material index of the vibrating surface.
+    """
     vox = grid.vox
     ci = grid.cell_index
     dx = float(vox.dx)

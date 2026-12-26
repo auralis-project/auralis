@@ -276,23 +276,27 @@ def _far(faces, spec, k, u, dx):
 def far_field(scene, sources, dx, f_max=None, freqs=None, theta_step=1.0, phi_step=7.5,
               speed_of_sound=343.0, gap_cells=4, pml_cells=14, conformal="off",
               engine="auto", tail_s=0.004, dispersion=True):
-    """Complex far-field patterns of the sources of a rigid scene in free field.
+    """Compute the complex far field of each source on a rigid body.
 
-    sources maps names to taps(grid) functions (disc_source, layer_source, point_source).
-    Each source is one run of the wave solver with a CPML around the scene. The pressure is
-    recorded on a closed box 4 cells thick, gap_cells outside the scene, and turned into the
-    far field by the Kirchhoff integral (4th-order average and normal derivative across the
-    layers). The probes stay close to the body, so the domain does not have to reach the far
-    field (2 D^2 / lambda: 7 m for a 0.4 m cabinet at 8 kHz).
+    Each source runs once. A Kirchhoff integral converts pressure on a closed box
+    four cells thick into ``H[name]`` with axes frequency, theta and phi.
 
-    conformal is "off" (staircase), "aniso" or "default". Against the closed form of a
-    vibrating cap on a sphere, the staircase is the most accurate at every octave (the
-    corrections overstate the rear of the pattern), so it is the default. With dispersion,
-    the transform uses the grid's own wavenumber (grid_wavenumber) instead of 2 pi f / c.
-
-    Returns a namespace with freqs, octave (index per frequency), per_octave (samples each
-    octave needs), theta_deg, phi_deg, H {name: (n_freqs, n_theta, n_phi) complex}, dx,
-    f_max (the frequency limit kept) and info."""
+    Args:
+        scene: Rigid geometry in free space.
+        sources: Mapping from source names to functions that return grid taps.
+        dx: Cell spacing (m).
+        f_max: Upper frequency (Hz). None sets ten cells per wavelength.
+        freqs: Frequencies (Hz). None samples the octave bands.
+        theta_step: Angular step in theta (degrees).
+        phi_step: Angular step in phi (degrees).
+        speed_of_sound: Sound speed (m/s).
+        gap_cells: Clearance between geometry and recording box (cells).
+        pml_cells: Absorbing layer thickness (cells).
+        conformal: Boundary treatment, ``off`` (staircase), ``aniso`` or ``default``.
+        engine: Wave solver backend.
+        tail_s: Additional recording time (s).
+        dispersion: Use the numerical grid wavenumber in the transform.
+    """
     t0 = time.time()
     c = float(speed_of_sound)
     if freqs is None:

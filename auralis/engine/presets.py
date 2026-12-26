@@ -98,18 +98,16 @@ def clean_weather(w):
 
 
 def engine_settings(settings, open_scene=False, hrtf_path=""):
-    """Engine settings of a simulation: (dict of BakeConfig fields, IR length in s or None).
+    """Return BakeConfig fields and the impulse response length in seconds or None.
 
-    Mode "survey" runs the geometrical solver only, "default" the hybrid with an automatic
-    transition, and "advanced" takes every setting as given. hrtf_path is the measured head
-    (.npz), or '' for the model head.
+    Survey uses geometrical acoustics. Default selects the hybrid crossover
+    automatically. Advanced uses the supplied settings.
 
-    An open scene gets the anisotropic conformal correction (cut layer and tangential
-    apertures). The default correction degrades open scenes with sharp edges, while this one
-    is better on RS7 and neutral on RS6. Closed rooms keep the default (CR2: 1.07 against
-    1.24 JND). An open scene also gets spherical-wave reflections on its image sources. They
-    carry the ground effect of a point source, which plane-wave reflections miss by up to
-    10 dB."""
+    Args:
+        settings: Simulation mode and options.
+        open_scene: Enable anisotropic conformal correction and spherical image reflections.
+        hrtf_path: Measured head file (.npz). An empty path selects the model head.
+    """
     mode = settings.get("mode", "survey")
     if mode not in MODES:
         raise ValueError("unknown mode '%s'" % mode)

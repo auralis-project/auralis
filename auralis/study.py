@@ -393,18 +393,17 @@ def _moved(point, specs):
 
 
 class Study:
-    """A parametric study: the simulation run once for every value of one or two parameters.
+    """Run each combination of one or two simulation parameters.
 
-    simulation: an auralis.Simulation (built in Python or from a manifest). vary: a Vary, or a
-    list of one or two (two make a grid: every combination). name: shown in reports (default
-    "<room name> study"). batch_positions: when only positions differ between variants, run
-    them as one simulation with every position. The wave solver then runs once per source, or
-    once per receiver probe by reciprocity, for all of them. False runs each variant on its
-    own.
+    Variants with shared geometry reuse edges and surface areas. With the same cell size,
+    they also reuse the voxel grid, conformal corrections and calibration.
 
-    Variants that share the geometry reuse the engine's caches: edges and surface sizes, and
-    the voxel grid, conformal corrections and calibration of the wave solver when the cell size
-    is the same. StudyResults.reuse reports what was reused."""
+    Args:
+        simulation: Base simulation built in Python or loaded from a manifest.
+        vary: One Vary object or a list of one or two.
+        name: Report title. Defaults to the room name followed by “study”.
+        batch_positions: Combine position changes into one run per source or reciprocal probe.
+    """
 
     def __init__(self, simulation, vary, name=None, batch_positions=True):
         from .simulation import Simulation
@@ -640,11 +639,17 @@ def _mean(values, energetic):
 
 
 class StudyResults:
-    """The results of a study: one auralis.Results per variant, in Study.variants order.
+    """Results in the order of the study variants.
 
-    study: the Study (None after load). vary: its Vary list. variants: index tuples.
-    results: Results per variant. reuse: what the engine reused ({"runs", "variants",
-    "batched_positions", "caches": {cache: {"hit", "miss"}}, "per_run"})."""
+    Args:
+        study: Original study, or None after loading saved results.
+        results: One Results object per variant.
+        reuse: Run counts, batched positions and cache hits and misses.
+        duration_s: Elapsed time (s).
+        vary: Parameter definitions, inherited from the study if omitted.
+        variants: Index tuples, inherited from the study if omitted.
+        name: Report title, inherited from the study if omitted.
+    """
 
     def __init__(self, study, results, reuse, duration_s=None, vary=None, variants=None,
                  name=None):

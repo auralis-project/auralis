@@ -208,18 +208,17 @@ def _sigma_of(ground):
 
 
 def ground_spec(ground, roughness=None, alpha_e=None, bosses=None) -> dict:
-    """Physical material of a ground.
+    """Build a ground material from its flow resistivity and surface properties.
 
-    ground is a Nord2000 class letter, an effective flow resistivity in Pa.s/m2, or a key of
-    GROUND_PRESETS, which then gives alpha_e too. Without alpha_e the ground follows the
-    Delany-Bazley model on a semi-infinite layer, as the Nord2000 classes do. alpha_e, in 1/m,
-    is the effective rate at which the porosity falls with depth (negative if it grows). With
-    it, the ground follows Attenborough's two-parameter variable porosity model.
+    Without a porosity gradient, the model uses a Delany-Bazley half-space.
+    A gradient selects Attenborough's variable porosity model.
 
-    roughness is a Nord2000 roughness class (N, S, M, L) or the standard deviation of the
-    height variations in m. It makes the reflection partly incoherent, in spherical-wave
-    reflections only. bosses describes small hemispheres or semi-cylinders on the surface
-    (poromat.boss_parameters), which change the admittance itself."""
+    Args:
+        ground: Nord2000 class, flow resistivity (Pa s/m²) or preset key.
+        roughness: Nord2000 class (N, S, M, L) or height deviation (m). Affects spherical waves.
+        alpha_e: Porosity decay rate (m⁻¹). Negative for increasing porosity. Presets can set it.
+        bosses: Hemispheres or half-cylinders that modify the surface admittance.
+    """
     if isinstance(ground, str) and ground.strip() in GROUND_PRESETS:
         preset = GROUND_PRESETS[ground.strip()]
         ground = preset["sigma"]

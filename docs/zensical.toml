@@ -9,13 +9,13 @@ extra_javascript = ["sections.js", "https://cdn.jsdelivr.net/npm/mathjax@3/es5/t
 nav = [
   { "Auralis" = "index.md" },
   { "Getting started" = [
-    "getting-started/index.md",
+    { "Overview" = "getting-started/index.md" },
     { "Installation" = "getting-started/installation.md" },
     { "First simulation" = "getting-started/quickstart.md" },
     { "Native builds" = "getting-started/native.md" },
     { "MCP setup" = "scripting/mcp.md" },
     { "Notebooks" = [
-      "getting-started/tutorials.md",
+      { "Overview" = "getting-started/tutorials.md" },
       { "First room" = "tutorials/01_first_room.md" },
       { "BRAS seminar room" = "tutorials/02_bras_seminar_room.md" },
       { "Materials and waves" = "tutorials/03_materials_and_wave_solver.md" },
@@ -24,7 +24,7 @@ nav = [
     { "Troubleshooting" = "reference/troubleshooting.md" },
   ] },
   { "Simulation" = [
-    "user-guide/index.md",
+    { "Overview" = "user-guide/index.md" },
     { "Import a model" = "user-guide/models.md" },
     { "Assign materials" = "user-guide/materials.md" },
     { "Sources and listeners" = "user-guide/sources-receivers.md" },
@@ -34,8 +34,8 @@ nav = [
     { "Compare designs" = "user-guide/parametric-studies.md" },
   ] },
   { "Acoustics" = [
-    "engine/index.md",
-    { "Overview" = "engine/overview.md" },
+    { "Overview" = "engine/index.md" },
+    { "Simulation pipeline" = "engine/overview.md" },
     { "Wave solver" = "engine/wave-solver.md" },
     { "Ray tracing" = "engine/geometrical-solver.md" },
     { "Crossover" = "engine/hybrid.md" },
@@ -51,14 +51,14 @@ nav = [
     { "References" = "reference/bibliography.md" },
   ] },
   { "Validation" = [
-    "validation/index.md",
+    { "Overview" = "validation/index.md" },
     { "BRAS measurements" = "validation/bras-results.md" },
     { "Treble comparison" = "validation/bras-repeat.md" },
     { "Solver accuracy" = "validation/exact-solutions.md" },
     { "Data and licences" = "reference/data-licences.md" },
   ] },
   { "API reference" = [
-    "scripting/index.md",
+    { "Overview" = "scripting/index.md" },
     { "Room and Material" = "scripting/rooms.md" },
     { "Source and Receiver" = "scripting/positions.md" },
     { "Simulation" = "scripting/python-api.md" },
@@ -84,7 +84,7 @@ nav = [
 variant = "modern"
 logo = "auralis.svg"
 favicon = "auralis.svg"
-features = ["content.code.copy", "navigation.sections", "navigation.indexes",
+features = ["content.code.copy",
             "navigation.footer", "navigation.path", "navigation.top", "search.highlight"]
 
 [project.theme.font]

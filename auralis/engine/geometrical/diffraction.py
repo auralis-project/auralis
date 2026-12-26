@@ -343,13 +343,25 @@ def compute_diffraction(scene: SceneData, tracer, edges: List[DiffEdge],
                         refl_amp: Optional[np.ndarray] = None,
                         planes=None, tri_plane=None, adm_table=None,
                         spherical: bool = False) -> List[AcousticEvent]:
-    """First-order paths source -> edge -> receiver, validated by ray casts.
+    """Trace paths from source to receiver via one edge.
 
-    refl_amp is (n_mats, N_BANDS) in amplitude, None for a rigid wedge. With planes and
-    tri_plane, the paths with one reflection on a plane before or after the edge, or both,
-    are added through the image of the source or the receiver. This is the four-path model of
-    a screen on a ground. spherical makes exact events, with the complex UTD coefficient and
-    the spherical-wave coefficient of the reflections."""
+    Ground reflections on either side of the edge give the four-path screen model.
+
+    Args:
+        scene: Scene geometry and materials.
+        tracer: Ray tracer for visibility checks.
+        edges: Candidate diffraction edges.
+        src: Source position (m).
+        rcv: Receiver position (m).
+        air_db_per_m: Atmospheric loss per band (dB/m).
+        speed_of_sound: Sound speed (m/s).
+        min_amp: Amplitude cutoff.
+        refl_amp: Reflection amplitudes by material and band. None assumes rigid wedges.
+        planes: Reflecting planes for image paths before or after diffraction, or both.
+        tri_plane: Plane index for each triangle.
+        adm_table: Surface admittance table.
+        spherical: Use complex diffraction and spherical-wave reflection coefficients.
+    """
     src = np.asarray(src, dtype=np.float64)
     rcv = np.asarray(rcv, dtype=np.float64)
     k = 2.0 * np.pi * np.asarray(CENTERS, dtype=np.float64) / speed_of_sound
@@ -932,16 +944,27 @@ def compute_double_diffraction(scene: SceneData, tracer, edges: List[DiffEdge], 
                                refl_amp: Optional[np.ndarray] = None, planes=None,
                                tri_plane=None, adm_table=None, spherical: bool = False,
                                pairs=None, between: bool = True) -> List[AcousticEvent]:
-    """Paths over two parallel edges, source -> edge 1 -> edge 2 -> receiver, ray-validated.
+    """Trace paths over two parallel edges of a thick barrier or separate screens.
 
-    They cross a thick screen, a wall top or two screens in a row. With planes and tri_plane,
-    the paths with one reflection on a plane before the first edge, after the second, or both
-    are added (four paths on a ground). With between, so are those reflected on the ground
-    between two screens (eight paths). Over five cases of two screens, against exact and wave
-    solutions, the eight paths gave a mean error of 1.5 dB (worst 5.2 dB) and the four
-    1.6 dB (worst 5.7 dB). spherical makes exact events with the complex coefficient and the
-    spherical-wave reflection coefficient. pairs is the result of _edge_pairs(edges), to
-    reuse between calls."""
+    Ground reflections between screens extend the four-path model to eight paths.
+
+    Args:
+        scene: Scene geometry and materials.
+        tracer: Ray tracer for visibility checks.
+        edges: Candidate diffraction edges.
+        src: Source position (m).
+        rcv: Receiver position (m).
+        air_db_per_m: Atmospheric loss per band (dB/m).
+        speed_of_sound: Sound speed (m/s).
+        min_amp: Amplitude cutoff.
+        refl_amp: Reflection amplitudes by material and band. None assumes rigid wedges.
+        planes: Reflecting planes for image paths before or after diffraction, or both.
+        tri_plane: Plane index for each triangle.
+        adm_table: Surface admittance table.
+        spherical: Use complex diffraction and spherical-wave reflection coefficients.
+        pairs: Precomputed edge pairs to reuse across calls.
+        between: Include ground reflections between the two edges.
+    """
     src = np.asarray(src, dtype=np.float64)
     rcv = np.asarray(rcv, dtype=np.float64)
     c = float(speed_of_sound)
