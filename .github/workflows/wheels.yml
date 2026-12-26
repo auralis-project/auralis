@@ -2,19 +2,38 @@ name: wheels
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Published release tag to upload to GitHub and PyPI (blank for build only)"
+        type: string
+        required: false
   release:
     types: [published]
 
 permissions:
   contents: read
 
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag || '' }}
+
 jobs:
   wheel:
     name: Linux x86_64
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
+      - name: Check the release before a manual upload
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        shell: bash
+        run: |
+          [[ "$GITHUB_REF" == "refs/heads/main" ]]
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          url="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG"
+          curl -fsS "$url" | jq -e --arg tag "$RELEASE_TAG" \
+            '.tag_name == $tag and .draft == false and .prerelease == false'
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -29,8 +48,6 @@ jobs:
           mv dist/*.tar.gz packages/
           python -m twine check --strict packages/*
       - name: Check the installed wheel outside the source tree
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
         shell: bash
         run: |
           python -m pip install packages/*.whl
@@ -46,7 +63,7 @@ jobs:
 
           assert native_available(), "Missing CPU library"
           assert version("auralis-acoustics") == auralis.__version__
-          if os.environ["GITHUB_EVENT_NAME"] == "release":
+          if os.environ["RELEASE_TAG"]:
               expected = "v" + auralis.__version__
               assert os.environ["RELEASE_TAG"] == expected, f"Expected tag {expected}"
           PY
@@ -59,7 +76,9 @@ jobs:
 
   assets:
     needs: wheel
-    if: github.event_name == 'release' && !github.event.release.prerelease
+    if: >-
+      (github.event_name == 'release' && !github.event.release.prerelease) ||
+      (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -71,11 +90,9 @@ jobs:
       - run: gh release upload "$RELEASE_TAG" dist/* --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
 
   publish:
     needs: assets
-    if: github.event_name == 'release' && !github.event.release.prerelease
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
