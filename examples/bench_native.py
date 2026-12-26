@@ -56,11 +56,7 @@ def main():
         eng.close()
         ref = ref if ref is not None else h
 
-    emu = os.path.join(os.path.dirname(os.path.dirname(
-        os.path.abspath(__file__))), "auralis", "lib",
-        native.platform_tag(), "libauralis_cuda_emu" +
-        (".dylib" if sys.platform == "darwin" else
-         ".dll" if sys.platform.startswith("win") else ".so"))
+    emu = os.path.join(native.lib_dir(), "libauralis_cuda_emu.so")
     if os.path.isfile(emu):
         eng = native.NativeEngine(sc, lib_path=emu)
         n_small = min(n_rays, 60_000)

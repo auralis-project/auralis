@@ -45,6 +45,8 @@ Odeon A/S supplied the model and the Technical University of Denmark’s anechoi
 
 ## Install
 
+Auralis supports Linux only. Use Python 3.9 or later and a C++17 compiler.
+
 ```bash
 git clone https://github.com/auralis-project/auralis.git
 cd auralis

@@ -5,7 +5,6 @@ from __future__ import annotations
 import ctypes
 import os
 import platform
-import sys
 from typing import Optional
 
 import numpy as np
@@ -57,33 +56,7 @@ class AurRbs(ctypes.Structure):
 def platform_tag() -> str:
     machine = platform.machine().lower()
     machine = {"amd64": "x86_64", "x64": "x86_64", "arm64": "aarch64"}.get(machine, machine)
-    if sys.platform.startswith("linux"):
-        osname = "linux"
-    elif sys.platform == "darwin":
-        osname = "macos"
-        if machine == "aarch64":
-            machine = "arm64"
-    elif sys.platform.startswith("win"):
-        osname = "windows"
-    else:
-        osname = sys.platform
-    return "%s-%s" % (osname, machine)
-
-
-def _lib_filename() -> str:
-    if sys.platform.startswith("win"):
-        return "auralis.dll"
-    if sys.platform == "darwin":
-        return "libauralis.dylib"
-    return "libauralis.so"
-
-
-def _gpu_lib_filename() -> str:
-    if sys.platform.startswith("win"):
-        return "auralis_cuda.dll"
-    if sys.platform == "darwin":
-        return "libauralis_cuda.dylib"
-    return "libauralis_cuda.so"
+    return "linux-" + machine
 
 
 def lib_dir() -> str:
@@ -99,17 +72,12 @@ def _find(fname: str, env_var: str) -> Optional[str]:
     if env and os.path.isfile(env):
         return env
     pkg_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    names = [fname]
-    # build.bat and CMake name the CPU library libauralis.dll
-    if sys.platform.startswith("win") and not fname.startswith("lib"):
-        names.append("lib" + fname)
-    candidates = []
-    for n in names:
-        candidates += [
-            os.path.join(lib_dir(), n),
-            os.path.join(os.path.dirname(pkg_root), "native", "build", n),
-            os.path.join(os.path.dirname(pkg_root), "native", n),
-        ]
+    native_dir = os.path.join(os.path.dirname(pkg_root), "native")
+    candidates = (
+        os.path.join(lib_dir(), fname),
+        os.path.join(native_dir, "build", fname),
+        os.path.join(native_dir, fname),
+    )
     for c in candidates:
         if os.path.isfile(c):
             return c
@@ -133,11 +101,11 @@ def build_report() -> Optional[dict]:
 
 
 def find_library() -> Optional[str]:
-    return _find(_lib_filename(), "AURALIS_NATIVE_LIB")
+    return _find("libauralis.so", "AURALIS_NATIVE_LIB")
 
 
 def find_gpu_library() -> Optional[str]:
-    return _find(_gpu_lib_filename(), "AURALIS_CUDA_LIB")
+    return _find("libauralis_cuda.so", "AURALIS_CUDA_LIB")
 
 
 _LIBS = {}

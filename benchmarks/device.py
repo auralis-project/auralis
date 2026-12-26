@@ -15,7 +15,6 @@ from .rigid_sphere import directions, sphere
 def measure(job):
     """Report one solver's error against the exact sphere, including phase."""
     import resource
-    import sys
 
     solver, engine, dx, limit = job
     device = Device(sphere(2))
@@ -34,7 +33,7 @@ def measure(job):
     result = device.compute_drtf(**options, engine=engine, solver=solver, dx=dx)
     seconds = perf_counter() - start
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    host = peak / (1024**2 if sys.platform == "darwin" else 1024)
+    host = peak / 1024
     error = np.linalg.norm(result.ir - reference.ir) / np.linalg.norm(reference.ir)
     return {
         "solver": solver,

@@ -21,24 +21,15 @@ except ImportError:                       # setuptools < 70.1
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NATIVE = os.path.join(HERE, "native")
-IS_WIN = sys.platform.startswith("win")
+if sys.platform != "linux":
+    raise SystemExit("Auralis requires Linux")
 
 
 def platform_tag():
     """The folder name auralis/engine/native.py searches (kept identical to its platform_tag)."""
     machine = platform.machine().lower()
     machine = {"amd64": "x86_64", "x64": "x86_64", "arm64": "aarch64"}.get(machine, machine)
-    if sys.platform.startswith("linux"):
-        osname = "linux"
-    elif sys.platform == "darwin":
-        osname = "macos"
-        if machine == "aarch64":
-            machine = "arm64"
-    elif IS_WIN:
-        osname = "windows"
-    else:
-        osname = sys.platform
-    return "%s-%s" % (osname, machine)
+    return "linux-" + machine
 
 
 def find_nvcc():
@@ -49,7 +40,7 @@ def find_nvcc():
     for var in ("CUDA_HOME", "CUDA_PATH"):
         root = os.environ.get(var)
         if root:
-            c = os.path.join(root, "bin", "nvcc.exe" if IS_WIN else "nvcc")
+            c = os.path.join(root, "bin", "nvcc")
             if os.path.isfile(c):
                 return c
     return None
@@ -89,8 +80,6 @@ def plan_build(nvcc):
         plan["libauralis_cuda_emu"] = (False, False, "AURALIS_BUILD_EMU=0")
     elif emu == "1":
         plan["libauralis_cuda_emu"] = (True, True, "")
-    elif IS_WIN:
-        plan["libauralis_cuda_emu"] = (False, False, "no emulation build on Windows")
     else:
         wanted = plan["libauralis_cuda"][0]
         plan["libauralis_cuda_emu"] = (wanted, False, "" if wanted else
@@ -100,9 +89,6 @@ def plan_build(nvcc):
 
 
 def _command(name):
-    if IS_WIN:
-        return {"libauralis": ["cmd", "/c", "build.bat"],
-                "libauralis_cuda": ["cmd", "/c", "build_cuda.bat"]}[name]
     script = {"libauralis": ["build.sh"], "libauralis_cuda": ["build_cuda.sh"],
               "libauralis_cuda_emu": ["build_cuda.sh", "--emulate"]}[name]
     return ["bash", os.path.join(NATIVE, script[0])] + script[1:]
@@ -115,7 +101,7 @@ def _banner(lines):
 
 
 class build_native(Command):
-    """Compile libauralis (and the CUDA library when possible) into auralis/lib/<platform>/."""
+    """Compile libauralis (and the CUDA library when possible) into auralis/lib/linux-<arch>/."""
 
     description = "build the Auralis native libraries with the scripts in native/"
     user_options = []
@@ -180,7 +166,7 @@ class build_native(Command):
             # move the fresh libraries in only now: a failed build never leaves a half-written
             # file in place of a working one
             for fn in sorted(os.listdir(out)):
-                if fn.endswith((".so", ".dylib", ".dll")):
+                if fn.endswith(".so"):
                     dst = os.path.join(target, fn)
                     shutil.copy2(os.path.join(out, fn), dst + ".new")
                     os.replace(dst + ".new", dst)
@@ -194,8 +180,7 @@ class build_native(Command):
         cpu_ok = report["libraries"]["libauralis"]["status"] == "built"
         if not cpu_ok:
             problems.insert(0, "No CPU library: Auralis is installed in PURE PYTHON and is much "
-                               "slower. Install a C++17 compiler (g++ or clang++; Visual Studio "
-                               "on Windows) and reinstall.")
+                               "slower. Install a C++17 compiler (g++ or clang++) and reinstall.")
         if problems:
             _banner(["Auralis native build: WARNING"] + problems +
                     ["Report: %s" % rep, "Run 'auralis info' to see what the engine loads."])
@@ -221,12 +206,10 @@ class build_native(Command):
 
     @staticmethod
     def _warn_stale(target, name, problems):
-        for ext in (".so", ".dylib", ".dll"):
-            for fn in (name + ext, name[3:] + ext):
-                old = os.path.join(target, fn)
-                if os.path.isfile(old):
-                    problems.append("An older %s stays in %s; if its version differs from the "
-                                    "fresh libraries, the engine warns and falls back." % (fn, target))
+        fn = name + ".so"
+        if os.path.isfile(os.path.join(target, fn)):
+            problems.append("An older %s stays in %s. If its version differs from the "
+                            "fresh libraries, the engine warns and falls back." % (fn, target))
 
     def get_outputs(self):
         # editable installs keep the libraries in the source tree, outside the wheel
@@ -253,7 +236,7 @@ class BinaryDistribution(Distribution):
 cmdclass = {"build": build, "build_native": build_native}
 if _bdist_wheel is not None:
     class bdist_wheel(_bdist_wheel):
-        """py3-none-<platform>: the libraries are loaded with ctypes, not bound to a CPython ABI."""
+        """py3-none-linux_<arch>: the libraries are loaded with ctypes, not bound to a CPython ABI."""
 
         def get_tag(self):
             _, _, plat = super().get_tag()

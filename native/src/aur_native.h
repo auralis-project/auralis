@@ -4,11 +4,7 @@
 
 #include <stdint.h>
 
-#if defined(_WIN32)
-  #define AUR_API __declspec(dllexport)
-#else
-  #define AUR_API __attribute__((visibility("default")))
-#endif
+#define AUR_API __attribute__((visibility("default")))
 
 #ifdef __cplusplus
 extern "C" {

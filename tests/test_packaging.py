@@ -4,6 +4,7 @@
 import importlib.util
 import json
 import os
+import runpy
 import sys
 
 import pytest
@@ -22,8 +23,45 @@ def _load_setup():
     return mod
 
 
-def test_setup_platform_tag_matches_engine():
-    assert _load_setup().platform_tag() == native.platform_tag()
+def test_import_requires_linux(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "unsupported")
+    with pytest.raises(ImportError, match="requires Linux"):
+        runpy.run_path(os.path.join(ROOT, "auralis", "__init__.py"))
+
+
+def test_build_requires_linux(monkeypatch):
+    _load_setup()
+    monkeypatch.setattr(sys, "platform", "unsupported")
+    with pytest.raises(SystemExit, match="requires Linux"):
+        _load_setup()
+
+
+@pytest.mark.parametrize("machine, tag", [
+    ("x86_64", "linux-x86_64"),
+    ("amd64", "linux-x86_64"),
+    ("arm64", "linux-aarch64"),
+    ("aarch64", "linux-aarch64"),
+])
+def test_setup_platform_tag_matches_engine(monkeypatch, machine, tag):
+    setup = _load_setup()
+    monkeypatch.setattr(native.platform, "machine", lambda: machine)
+    assert setup.platform_tag() == native.platform_tag() == tag
+
+
+def test_linux_libraries(monkeypatch, tmp_path):
+    monkeypatch.setattr(native, "lib_dir", lambda: str(tmp_path))
+    for find, variable, name in [
+        (native.find_library, "AURALIS_NATIVE_LIB", "libauralis.so"),
+        (native.find_gpu_library, "AURALIS_CUDA_LIB", "libauralis_cuda.so"),
+    ]:
+        monkeypatch.delenv(variable, raising=False)
+        path = tmp_path / name
+        path.touch()
+        assert find() == str(path)
+        override = tmp_path / ("override-" + name)
+        override.touch()
+        monkeypatch.setenv(variable, str(override))
+        assert find() == str(override)
 
 
 @pytest.mark.parametrize("cuda, emu, nvcc, expect", [
@@ -36,7 +74,6 @@ def test_setup_platform_tag_matches_engine():
 ])
 def test_build_plan(monkeypatch, cuda, emu, nvcc, expect):
     S = _load_setup()
-    monkeypatch.setattr(S, "IS_WIN", False)
     monkeypatch.setenv("AURALIS_BUILD_CUDA", cuda)
     monkeypatch.setenv("AURALIS_BUILD_EMU", emu)
     plan = S.plan_build(nvcc)

@@ -19,8 +19,7 @@ extra in the same environment as the `auralis` command.
 ## Connect an assistant
 
 Choose a stdio server in your client. Replace the sample paths with absolute
-paths. Find the executable with `command -v auralis` on Linux or macOS,
-or `where auralis` on Windows.
+paths. Find the executable with `command -v auralis`.
 
 ```json
 {
@@ -36,20 +35,13 @@ or `where auralis` on Windows.
 Your client starts the server. Restart the client after editing the configuration.
 
 <details>
-<summary>Claude Code and Claude Desktop</summary>
-
-**Claude Code:**
+<summary>Claude Code</summary>
 
 ```bash
 claude mcp add auralis -- /path/to/venv/bin/auralis mcp --root /path/to/auralis-work
 ```
 
 Add `--scope project` to save it in the `.mcp.json` file of the current project.
-
-**Claude Desktop:** open the configuration file. It is
-`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS and
-`%APPDATA%\Claude\claude_desktop_config.json` on Windows. Add the server, then
-restart the app.
 
 </details>
 

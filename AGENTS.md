@@ -16,7 +16,8 @@ an `auralis` command, and an MCP server for AI assistants.
 
 ## Install
 
-Install from a clone for development. The distribution is named `auralis-acoustics`.
+Auralis supports Linux only. Install from a clone for development.
+The distribution is named `auralis-acoustics`.
 The Python import and command are both `auralis`.
 
 ```bash
@@ -35,7 +36,7 @@ bash native/build_cuda.sh             # GPU library (needs nvcc)
 bash native/build_cuda.sh --emulate   # CPU copy of the GPU code, used by the tests
 ```
 
-The libraries go to `auralis/lib/<platform>/`. If one is older than the others, the engine
+The libraries go to `auralis/lib/linux-<arch>/`. If one is older than the others, the engine
 warns about the version mismatch and falls back to slower code. Rebuild them after any change
 in `native/`.
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 400" width="1180" height="400" role="img" aria-label="Auralis engine overview: the scene feeds a wave-based FDTD solver and a geometrical-acoustics solver, joined by a zero-phase complementary crossover at the transition frequency; the hybrid impulse responses give the room-acoustic parameters and the auralisation."><title>Auralis engine overview</title><style>
 .bg { fill: #ffffff; stroke: #d0d7de; }
-text { font-family: -apple-system, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+text { font-family: system-ui, sans-serif;
   font-size: 12.5px; fill: #1f2328; }
 text.t1 { font-weight: 600; }
 text.lab { font-size: 11.5px; fill: #59636e; }

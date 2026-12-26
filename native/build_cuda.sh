@@ -1,22 +1,28 @@
 #!/usr/bin/env bash
-# Build the Auralis CUDA core into auralis/lib/<os>-<arch>/.
+# Build the Auralis CUDA core into auralis/lib/linux-<arch>/.
 #   ./build_cuda.sh            -> libauralis_cuda.so     (GPU, nvcc)
 #   ./build_cuda.sh --emulate  -> libauralis_cuda_emu.so (CPU, g++, no GPU needed)
 # Architecture: -arch=native, else sm_89, sm_86, sm_75; force with AUR_CUDA_ARCH=sm_86.
 # Requires CUDA >= 11.8 for sm_89 (Ada), and a toolkit no newer than the driver (nvidia-smi).
 set -euo pipefail
 cd "$(dirname "$0")"
+if [ "$(uname -s)" != Linux ]; then
+  echo "Auralis requires Linux" >&2
+  exit 1
+fi
 
-OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
-# the same platform tag as auralis/engine/native.py: linux-aarch64, macos-arm64
-ARCH="$(uname -m)"; case "$ARCH" in amd64|x86_64) ARCH=x86_64;; arm64|aarch64) ARCH=aarch64;; esac
-case "$OS" in darwin) OS=macos; EXT=dylib; [ "$ARCH" = aarch64 ] && ARCH=arm64;; *) OS=linux; EXT=so;; esac
+ARCH="$(uname -m)"
+case "$ARCH" in
+  amd64|x64|x86_64) ARCH=x86_64 ;;
+  arm64|aarch64) ARCH=aarch64 ;;
+esac
+
 # AURALIS_LIB_DIR (absolute) redirects the output, as the pip build does
-OUT_DIR="${AURALIS_LIB_DIR:-../auralis/lib/${OS}-${ARCH}}"
+OUT_DIR="${AURALIS_LIB_DIR:-../auralis/lib/linux-${ARCH}}"
 mkdir -p "$OUT_DIR"
 
 if [ "${1:-}" = "--emulate" ]; then
-  OUT="$OUT_DIR/libauralis_cuda_emu.$EXT"
+  OUT="$OUT_DIR/libauralis_cuda_emu.so"
   # no FMA contraction: the emulation is the bit-exact reference of the split runs, and aarch64
   # contracts a*b+c by default, differently in two loops of the same arithmetic
   g++ -O2 -std=c++17 -shared -fPIC -pthread -ffp-contract=off -DAUR_EMU -x c++ src/aur_cuda.cu -o "$OUT"
@@ -50,7 +56,7 @@ if [ "${MAJ:-0}" -lt 11 ] || { [ "${MAJ}" = 11 ] && [ "${MIN:-0}" -lt 8 ]; }; th
   fi
 fi
 
-OUT="$OUT_DIR/libauralis_cuda.$EXT"
+OUT="$OUT_DIR/libauralis_cuda.so"
 # -pthread: the multi-GPU code runs one host thread per device
 FLAGS=(-O3 -std=c++17 --shared -Xcompiler -fPIC -Xcompiler -pthread)
 ERRLOG="$(mktemp)"

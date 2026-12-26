@@ -22,7 +22,7 @@ source_suffix = {".md": "myst-nb", ".ipynb": "myst-nb", ".rst": "restructuredtex
 nb_execution_mode = "off"
 master_doc = "index"
 # the project journal is in French and stays outside the docs
-exclude_patterns = ["_build", "*.fr.md", "Thumbs.db", ".DS_Store"]
+exclude_patterns = ["_build", "*.fr.md"]
 
 html_theme = "basic"
 html_title = "Auralis"

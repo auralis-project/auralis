@@ -9,7 +9,7 @@ LH = 14
 
 FILE_STYLE = """<style>
 .bg { fill: #ffffff; stroke: #d0d7de; }
-text { font-family: -apple-system, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+text { font-family: system-ui, sans-serif;
   font-size: 12.5px; fill: #1f2328; }
 text.t1 { font-weight: 600; }
 text.lab { font-size: 11.5px; fill: #59636e; }

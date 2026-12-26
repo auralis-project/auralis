@@ -1,6 +1,11 @@
 # -*- coding: utf-8 -*-
 """Auralis: hybrid wave and ray acoustics of rooms and open scenes (engine: auralis.engine)."""
 
+import sys as _sys
+
+if _sys.platform != "linux":
+    raise ImportError("Auralis requires Linux")
+
 __version__ = "0.1.0"
 
 _LAZY = {

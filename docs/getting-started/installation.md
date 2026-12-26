@@ -1,6 +1,6 @@
 # Installation
 
-Requires Python 3.9 or later. Install `auralis-acoustics` from GitHub.
+Requires Linux and Python 3.9 or later. Install `auralis-acoustics` from GitHub.
 The distribution is currently unavailable on PyPI. The command `pip install auralis`
 selects an unrelated [text-to-speech project](https://pypi.org/project/auralis/).
 
@@ -16,7 +16,7 @@ python -m pip install ./auralis_acoustics-*.whl
 
 ## From source
 
-Use a source build for CUDA, development or other platforms.
+Use a source build for CUDA, development or other Linux architectures.
 
 ```bash
 git clone https://github.com/auralis-project/auralis.git

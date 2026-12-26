@@ -27,8 +27,7 @@ bash native/build_cuda.sh
 bash native/build_cuda.sh --emulate
 ```
 
-On Windows use `native/build.bat` and `native/build_cuda.bat`.
-Rebuild all three libraries in `auralis/lib/<platform>/` after a native change.
+Rebuild all three libraries in `auralis/lib/linux-<arch>/` after a native change.
 The engine warns on incompatible versions and selects a slower backend.
 
 ## Tests

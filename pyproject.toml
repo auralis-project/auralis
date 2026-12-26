@@ -16,6 +16,7 @@ keywords = ["acoustics", "room acoustics", "auralization", "FDTD", "ray tracing"
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Programming Language :: C++",
     "Topic :: Multimedia :: Sound/Audio :: Analysis",
