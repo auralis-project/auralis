@@ -20,6 +20,8 @@ print(results.table(["C50", "STI"]))
 
 [Parameter keys and units](../user-guide/results.md#parameters)
 
+[Multi-channel microphone output](../user-guide/microphone-arrays.md)
+
 ```python
 ir = pair.response("omni")
 pair.save_wav("seat.wav")

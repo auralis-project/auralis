@@ -26,5 +26,6 @@ Use `elevation_deg` for tilt, from −90° down to +90° up.
 
 At 180° the listener looks along −X. You can also use `forward=(-1, 0, 0)`.
 Set `head` on a receiver to override the simulation head model.
+For multiple channels, see [Microphone arrays](microphone-arrays.md).
 
 [Choose a simulation mode](simulation-settings.md) or [move the listener](../engine/moving-sources.md).

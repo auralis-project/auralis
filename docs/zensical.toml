@@ -28,6 +28,7 @@ nav = [
     { "Import a model" = "user-guide/models.md" },
     { "Assign materials" = "user-guide/materials.md" },
     { "Sources and listeners" = "user-guide/sources-receivers.md" },
+    { "Microphone arrays" = "user-guide/microphone-arrays.md" },
     { "Simulation modes" = "user-guide/simulation-settings.md" },
     { "Read results" = "user-guide/results.md" },
     { "Listen" = "user-guide/listening.md" },
