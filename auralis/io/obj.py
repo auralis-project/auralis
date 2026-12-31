@@ -25,13 +25,21 @@ def read_obj(path: str):
                 # the whole name: "Wall A" and "Wall B" are two layers
                 cur = line.split(None, 1)[1].strip() if len(t) > 1 else ""
             elif t[0] == "f":
-                idx = [int(w.split("/")[0]) for w in t[1:]]
-                idx = [i - 1 if i > 0 else len(verts) + i for i in idx]
+                idx = []
+                for w in t[1:]:
+                    i = int(w.split("/")[0])
+                    if i == 0 or i < -len(verts):
+                        raise ValueError("face index %d does not refer to a vertex "
+                                         "(%d defined so far)" % (i, len(verts)))
+                    idx.append(i - 1 if i > 0 else len(verts) + i)
                 for k in range(1, len(idx) - 1):
                     tris.append([idx[0], idx[k], idx[k + 1]])
                     layer.append(cur)
-    return (np.asarray(verts, dtype=np.float64),
-            np.asarray(tris, dtype=np.int64).reshape(-1, 3), layer)
+    faces = np.asarray(tris, dtype=np.int64).reshape(-1, 3)
+    if len(faces) and faces.max() >= len(verts):
+        raise ValueError("face index %d does not refer to a vertex "
+                         "(%d in the file)" % (faces.max() + 1, len(verts)))
+    return np.asarray(verts, dtype=np.float64), faces, layer
 
 
 def check_frame(unit, up_axis):

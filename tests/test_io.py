@@ -94,6 +94,17 @@ def test_obj_layers_types_and_default_layer(tmp_path):
     assert m.face_layer.tolist() == [0, 0, 1, 1, 2, 2, 3, 3, 1, 1, 4, 4]
 
 
+def test_obj_out_of_range_face_indices_are_refused(tmp_path):
+    # -4 reaches before the first of three vertices: it used to convert to -1 and
+    # NumPy indexing then wrapped it to the last vertex, silently changing the face
+    head = "v 0 0 0\nv 1 0 0\nv 0 1 0\n"
+    for face in ("f -4 1 2", "f 0 1 2", "f 4 1 2"):
+        with pytest.raises(ValueError, match="face index"):
+            aio.read_obj(_write(tmp_path, "bad.obj", head + face + "\n"))
+    _v, f, _layer = aio.read_obj(_write(tmp_path, "ok.obj", head + "f -3 -2 -1\n"))
+    assert f.tolist() == [[0, 1, 2]]
+
+
 def test_units_and_up_axis(tmp_path):
     p = _write(tmp_path, "m.obj", OBJ)
     base = aio.load_model(p)
