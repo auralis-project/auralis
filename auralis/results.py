@@ -392,7 +392,8 @@ class Results:
 
 
 def _safe(name):
-    return re.sub(r"[^A-Za-z0-9._-]+", "_", str(name)).strip("_") or "pair"
+    # Keep letters such as É; only replace characters that cannot live in a file name.
+    return re.sub(r"[^\w._-]+", "_", str(name), flags=re.UNICODE).strip("_") or "pair"
 
 
 def _jsonable(x):
