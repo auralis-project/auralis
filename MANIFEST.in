@@ -4,3 +4,4 @@ include native/CMakeLists.txt native/build.sh native/build_cuda.sh
 recursive-include native/src *.cpp *.h *.cu
 prune auralis/lib
 prune tests
+include tools/sofa_to_npz.py

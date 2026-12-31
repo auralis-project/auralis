@@ -67,6 +67,10 @@ include = ["auralis", "auralis.*"]
 [tool.setuptools.package-data]
 auralis = ["data/*.json", "data/*.txt"]
 
+# Ship the SOFA converter with the wheel, not only the git tree.
+[tool.setuptools.data-files]
+"share/auralis/tools" = ["tools/sofa_to_npz.py"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
