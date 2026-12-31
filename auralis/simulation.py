@@ -131,13 +131,31 @@ def _bake_fields():
     return {f.name for f in dataclasses.fields(BakeConfig)} | {"wave_ambi_radius"}
 
 
+def _coerce_override(cur, val):
+    """Keep bool fields as bools: bool("false") is True in Python."""
+    if cur is None or val is None or isinstance(cur, (tuple, dict)):
+        return val
+    if isinstance(cur, bool):
+        if isinstance(val, bool):
+            return val
+        if isinstance(val, str):
+            s = val.strip().lower()
+            if s in ("true", "1", "yes", "on"):
+                return True
+            if s in ("false", "0", "no", "off"):
+                return False
+        if isinstance(val, (int, float)) and val in (0, 1) and not isinstance(val, bool):
+            return bool(val)
+        raise ValueError("engine override: expected a boolean, got %r" % (val,))
+    return type(cur)(val)
+
+
 def _apply_overrides(cfg, overrides):
     for key, val in overrides.items():
         if not hasattr(cfg, key):
             raise ValueError("%s: unknown BakeConfig field" % key)
         cur = getattr(cfg, key)
-        setattr(cfg, key, type(cur)(val) if cur is not None and val is not None
-                and not isinstance(cur, (tuple, dict)) else val)
+        setattr(cfg, key, _coerce_override(cur, val))
     return cfg
 
 
