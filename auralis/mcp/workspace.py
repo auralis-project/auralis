@@ -575,13 +575,34 @@ class Workspace:
         except (TypeError, ValueError, KeyError) as exc:
             raise ToolError("generate_room %s: %s" % (kind, exc))
         v, f, fl, names = _mesh_of(made)
-        self._room_file(name)
         obj = os.path.join(self.root, ROOMS, name + ".obj")
+        spec_path = self._room_file(name)
+        backups = {}
+        for path in (obj, spec_path):
+            if os.path.exists(path):
+                bak = path + ".bak"
+                os.replace(path, bak)
+                backups[path] = bak
         os.makedirs(os.path.dirname(obj), exist_ok=True)
-        write_obj(obj, v, f, fl, names, header="Auralis room generator: %s %s"
-                  % (kind, json.dumps(params, sort_keys=True)))
-        return self.build_room(name, model=self.rel(obj), materials=materials, sources=sources,
-                               receivers=receivers)
+        try:
+            write_obj(obj, v, f, fl, names, header="Auralis room generator: %s %s"
+                      % (kind, json.dumps(params, sort_keys=True)))
+            result = self.build_room(name, model=self.rel(obj), materials=materials,
+                                     sources=sources, receivers=receivers)
+        except Exception:
+            for path, bak in backups.items():
+                if os.path.exists(path):
+                    os.remove(path)
+                os.replace(bak, path)
+            if not backups:
+                for path in (obj, spec_path):
+                    if os.path.exists(path):
+                        os.remove(path)
+            raise
+        for bak in backups.values():
+            if os.path.exists(bak):
+                os.remove(bak)
+        return result
 
     # Runs
     def _file_settings(self, engine, where):
