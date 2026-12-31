@@ -366,7 +366,7 @@ def main(argv=None):
            "materials": _cmd_materials, "validate": command}[args.command]
     try:
         return cmd(args)
-    except (ValueError, FileNotFoundError, ImportError, KeyError) as exc:
+    except (ValueError, FileNotFoundError, ImportError, KeyError, OSError, IndexError, TypeError) as exc:
         print("auralis %s: %s" % (args.command, exc), file=sys.stderr)
         return 2
 
