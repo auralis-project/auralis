@@ -345,9 +345,15 @@ class Results:
                                       ("ambisonic", "_ambi")):
                     if which == "ambisonic" and p.ambisonic is None:
                         continue
+                    try:
+                        arr = np.asarray(p.response(which))
+                    except ValueError:
+                        continue
+                    if arr.size == 0:
+                        continue
                     files[which] = stem + suffix + ".wav"
                     p.save_wav(os.path.join(folder, files[which]), which)
-                if getattr(p, "device_ir", None) is not None:
+                if getattr(p, "device_ir", None) is not None and np.asarray(p.device_ir).size:
                     files["device"] = stem + "_device.wav"
                     p.save_wav(os.path.join(folder, files["device"]), "device")
             entries.append({"source": p.source, "receiver": p.receiver,
