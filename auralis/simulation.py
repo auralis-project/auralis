@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import deque
+import copy
 from contextlib import ExitStack
 import dataclasses
 import os
@@ -115,6 +116,8 @@ def _named(items, cls, prefix):
     for k, x in enumerate(items or []):
         if not isinstance(x, cls):
             x = cls(x)
+        else:
+            x = copy.copy(x)
         if x.name is None:
             x.name = "%s%d" % (prefix, k + 1)
         if x.id is None:
