@@ -309,6 +309,8 @@ class Room:
             raise ImportError("reading %s files needs the model readers of auralis.io, which "
                               "are not installed; convert the model to OBJ or install "
                               "auralis with its model readers" % (ext or "these"))
+        if materials is not None and not isinstance(materials, dict):
+            materials = {n: materials for n in room.layer_names}
         if materials is not None:
             room.set_materials(materials)
         return room
